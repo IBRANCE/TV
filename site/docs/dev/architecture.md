@@ -146,7 +146,7 @@ server/host/src/
 | 组件 | 位置 | 规模（实测） |
 |---|---|---|
 | **Web 前端** | `client/apps/web/` | 209 个 `.vue`/`.ts`（72 vue + 137 ts，不含 `.d.ts`；2026-12-19 复核，复核用 `find` 按扩展名统计），17 条页面路由（含 `/ext-play` 投屏接收、`/podcast` 播客、`/diagnostics` 诊断中心）。拆分子目录：`views/` 17 个页面、`components/settings/` 15 个分区组件 + 8 个共享状态模块、`components/play/` 8 个播放页界面块、`composables/play/` 14 个播放域策略/副作用模块 |
-| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.tv.player`，`src-tauri/src/` 13 个 Rust 模块；只出 `deb` |
+| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.tv.player`，`src-tauri/src/` 13 个 Rust 模块；出 `deb` + Arch pacman 包（`makepkg` 预构建二进制打包） |
 | **本地插件** | `server/plugin-manifests/` | 4 份 manifest：apiserver / drpy / pyrt / danmu-api（node / ffmpeg 由构建脚本生成） |
 
 ### 1.3 启动序列

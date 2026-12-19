@@ -26,7 +26,7 @@
 | 目录 | 是什么 | 能不能改 |
 |---|---|---|
 | `client/apps/web/` | Vue 3 + Vite 前端（被桌面壳内置） | ✅ 主战场 |
-| `client/apps/desktop/` | Tauri 2 壳 + 插件管理 + 内置 MCP；只出 Linux deb | ✅ |
+| `client/apps/desktop/` | Tauri 2 壳 + 插件管理 + 内置 MCP；出 Linux deb + Arch pacman 包 | ✅ |
 | `server/host/` | JVM 宿主（`ApiServer.java` + `routes/` + `core/` + `sources/`）+ `android.*` stub | ✅ |
 | `server/drpy/` | drpy 外挂 Node 运行时（打成插件用） | ✅ |
 | `server/pyrt/` | Python 源运行时（打成插件用） | ✅ |
@@ -48,7 +48,7 @@
 
 | 你要做什么 | 放哪 | git |
 |---|---|---|
-| 发版产物（deb、插件 zip、`packages.json`） | `release/vX.Y.Z/` | 忽略 |
+| 发版产物（deb、pacman 包、插件 zip、`packages.json`） | `release/vX.Y.Z/` | 忽略 |
 | 中间产物、一次性脚本、抓包、调试截图 | `tmp/` | 忽略 |
 | 有长期价值的分析结论 | 写进 `site/docs/` 现有文档，**不要新建** | 入库 |
 | 某模块的长期说明 | 该模块目录下的 `README.md` | 入库 |
@@ -431,7 +431,7 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 ### 5.0 发版：本地优先，CI 由维护者触发（★ 红线）
 
 - 本地构建：一键编排 `bash deploy/scripts/release-linux.sh`（完整门禁 → web → 单测 →
-  deb → 插件 → 清单 → 载荷对账）。它默认要求工作区干净（`--allow-dirty` 显式放行）；
+  deb → Arch 包（有 makepkg 时）→ 插件 → 清单 → 载荷对账）。它默认要求工作区干净（`--allow-dirty` 显式放行）；
   单跑 `bash client/apps/desktop/build-linux.sh` + `bash deploy/scripts/build-plugins-linux.sh`
   时没有这些门禁。
 - **不要主动运行 `release.yml`**，哪怕只是“验证一下能不能过”：它会真的建 draft Release
@@ -452,6 +452,10 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 ```bash
 bash client/apps/desktop/build-linux.sh
 # 产物：client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb
+
+# Arch / Omarchy 可直接 pacman -U 的包（仅 x86_64 + makepkg）
+bash deploy/scripts/build-arch-pkg.sh
+# 产物：release/v<版本>/tv-<版本>-1-x86_64.pkg.tar.zst
 ```
 
 **必须自己跑过再汇报。** 不要把“代码改好了”当结论；实测过的和没实测的分开说。
@@ -516,6 +520,7 @@ bash server/host/dev-clean.sh --apply --include-unregistered
 | 只重编 web + deb、不重编插件 | `SKIP_PLUGINS=1 bash client/apps/desktop/build-linux.sh && bash deploy/scripts/install-local.sh --no-plugins` |
 | 一键全量发版产物 → `release/v<版本>/` | `bash deploy/scripts/release-linux.sh` |
 | 只出桌面 deb | `bash client/apps/desktop/build-linux.sh` |
+| Arch / Omarchy pacman 包（仅 Arch 系构建机） | `bash deploy/scripts/build-arch-pkg.sh` |
 | 构建本地插件（按 `deploy/units.json`） | `bash deploy/scripts/build-plugins-linux.sh [--only drpy,ffmpeg]` |
 | 部署自检 | `bash deploy/scripts/verify.sh --fast` |
 | 版本号校验 / 一次改齐 | `bash deploy/scripts/bump-version.sh --check` / `--version x.y.z` |

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TV
+Comment=TV Linux 桌面影视客户端
+Exec=tv-player
+Icon=tv-player
+Terminal=false
+Categories=AudioVideo;Video;Player;
+StartupWMClass=tv-player

@@ -133,7 +133,7 @@ chk_syntax() {
     while IFS=$'\x1f' read -r cname script; do
         [ -n "$script" ] && files+=("$script")
     done < <(units_chain_rows)
-    files+=('deploy/scripts/build-plugins-linux.sh' 'deploy/scripts/release-linux.sh' 'deploy/scripts/install-local.sh' 'server/build-release-linux.sh')
+    files+=('deploy/scripts/build-plugins-linux.sh' 'deploy/scripts/release-linux.sh' 'deploy/scripts/install-local.sh' 'deploy/scripts/build-arch-pkg.sh' 'server/build-release-linux.sh' 'deploy/arch/PKGBUILD.in')
 
     for f in "${files[@]}"; do
         [ -n "$f" ] || continue

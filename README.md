@@ -88,11 +88,18 @@ Tauri 2 壳（WebView，内置 Vue 前端）
 
 要求：**Linux x86_64**、**Java 21+**（`java -version` 可验证）。
 
-1. 从 [Releases](https://github.com/IBRANCE/TV/releases) 下载 `TV_<版本>_amd64.deb`。
+1. 从 [Releases](https://github.com/IBRANCE/TV/releases) 下载对应系统的包：
+   - Debian / Ubuntu：`TV_<版本>_amd64.deb`
+   - Arch / Omarchy：`tv-<版本>-1-x86_64.pkg.tar.zst`
 2. 安装并启动：
 
    ```bash
+   # Debian / Ubuntu
    sudo apt install ./TV_<版本>_amd64.deb
+
+   # Arch / Omarchy
+   sudo pacman -U ./tv-<版本>-1-x86_64.pkg.tar.zst
+
    tv-player   # 或从应用菜单打开「TV」
    ```
 
@@ -100,7 +107,7 @@ Tauri 2 壳（WebView，内置 Vue 前端）
    也可以填自建 `packages.json`；没有服务器时用「粘贴 JSON」+「导入本地包」离线安装。
 4. 进入 **设置 → 搜索与源**，导入你自己的源包，见 [导入源包](site/docs/guide/source-pack.md)。
 
-升级：应用内更新已移除。下载新版 deb 覆盖安装即可，数据目录保留；插件在「本机插件」里单独更新。
+升级：应用内更新已移除。下载新版 deb / pacman 包覆盖安装即可，数据目录保留；插件在「本机插件」里单独更新。
 
 ---
 
@@ -136,8 +143,11 @@ cp -a ~/.local/share/com.tv.player/data ~/tv-data-backup
 # 1. 前端依赖
 cd client && pnpm install
 
-# 2. 出 deb（内部依次构建 web、apiserver 插件、Tauri 壳）
+# 2. 出桌面包（内部依次构建 web、apiserver 插件、Tauri 壳）
 bash client/apps/desktop/build-linux.sh
+
+# Arch / Omarchy：再打可直接 pacman -U 的包（Debian/Ubuntu 构建机跳过）
+bash deploy/scripts/build-arch-pkg.sh
 
 # 3. 可选：构建其余本地插件
 bash deploy/scripts/build-plugins-linux.sh
@@ -146,6 +156,7 @@ bash deploy/scripts/build-plugins-linux.sh
 产物：
 
 - 安装包：`client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb`
+- Arch 包：`release/v<版本>/tv-<版本>-1-x86_64.pkg.tar.zst`
 - 插件：`server/build/plugins/<id>/`
 - 插件清单：`bash server/build-release-linux.sh -o release/v<版本>`
 
@@ -230,7 +241,7 @@ TV/
 不会。源包、spider jar、站点配置和令牌都由用户自行准备。
 
 **怎么升级？**
-下载新版 deb 覆盖安装，数据目录保留；插件在「本机插件」里单独更新。应用内更新已移除。
+下载新版 deb / pacman 包覆盖安装，数据目录保留；插件在「本机插件」里单独更新。应用内更新已移除。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: tv-release
-description: 发布TV Linux 桌面版时使用：确定版本号、写更新说明、本地构建 deb 与插件、上传 GitHub Release、核对 packages.json。用户说“发版/发个版/出新资产/提交推送并 tag”时先读本技能。
+description: 发布TV Linux 桌面版时使用：确定版本号、写更新说明、本地构建 deb / Arch pacman 包与插件、上传 GitHub Release、核对 packages.json。用户说“发版/发个版/出新资产/提交推送并 tag”时先读本技能。
 metadata:
   type: skill
   version: "2.0.0"
@@ -45,12 +45,16 @@ git status --short
 git add <本次文件>                 # 不要 git add -A
 git commit -m "chore(release): x.y.z"
 
-# 3. 本地构建（完整门禁 → web → 单测 → deb → 插件 → packages.json → release/vx.y.z/）
+# 3. 本地构建（完整门禁 → web → 单测 → deb → Arch 包 → 插件 → packages.json → release/vx.y.z/）
 #    要求工作区干净（产物对应 HEAD）；确有需要加 --allow-dirty
+#    Arch 包需要 x86_64 + makepkg，非 Arch 构建机会自动跳过
 bash deploy/scripts/release-linux.sh
 
-# 4. 验收 deb（干净用户目录或测试机）
+# 4. 验收安装包（干净用户目录或测试机）
+#    Debian/Ubuntu：
 sudo apt install ./release/vx.y.z/TV_x.y.z_amd64.deb
+#    Arch/Omarchy：
+sudo pacman -U ./release/vx.y.z/tv_x.y.z-1-x86_64.pkg.tar.zst
 # 启动 → 设置里装插件 → 导入源包 → 搜索/播放一条
 ```
 
@@ -59,6 +63,7 @@ sudo apt install ./release/vx.y.z/TV_x.y.z_amd64.deb
 ```
 release/vx.y.z/
 ├── TV_x.y.z_amd64.deb
+├── tv_x.y.z-1-x86_64.pkg.tar.zst   # 仅 x86_64 + makepkg 的构建机产出
 ├── apiserver-*.zip / drpy-*.zip / pyrt-*.zip / ffmpeg-*.zip / node-*.zip
 │   （danmu-api 是可选增强件，公开构建不含）
 ├── packages.json
@@ -78,12 +83,12 @@ gh release create release-vx.y.z release/vx.y.z/* \
 ```
 
 - `packages.json` **必须上传**，客户端按固定名查找。
-- Linux 安装包不承诺应用内自动升级；新版 deb 覆盖安装，数据目录保留。
+- Linux 安装包不承诺应用内自动升级；新版 deb / pacman 包覆盖安装，数据目录保留。
 - 应用内「检查更新」读 `packages.json`，当前主要服务插件清单。
 
 ## CI（需要维护者同意）
 
-`.github/workflows/release.yml` 只做 Linux 单链：deb + 插件 + `packages.json`。
+`.github/workflows/release.yml` 只做 Linux 单链：deb + Arch 包 + 插件 + `packages.json`。
 **仅 `workflow_dispatch` 手动触发**（Actions → Run workflow），只从 `main` 构建；
 `inputs.version` 必须与 `client/package.json` 一致（留空则读文件），不一致直接失败。
 工作流只创建 **draft** Release（tag 为 `release-v<版本>`，绑定实际构建的 commit），
@@ -99,7 +104,8 @@ gh release create release-vx.y.z release/vx.y.z/* \
   `release-linux.sh` 与 `release.yml` 已自动跑 `detect-changed-plugins.sh` +
   `check-plugin-versions.sh`；手查时三个参数都要给：
   `check-plugin-versions.sh --changed-ids <ids> --version <壳版本> --baseline <上一版 packages.json>`。
-- **deb 缺系统 Java**：安装包不带 JRE，目标机必须有 Java 21+。
+- **deb / pacman 包缺系统 Java**：安装包不带 JRE，目标机必须有 Java 21+。
+  Arch 侧用虚拟依赖 `java-runtime>=21`，装任一提供它的 JDK/JRE 即可。
 - **`release/` 是 gitignore 的**：产物不进 git；需要留档就上传 Release。
 
 ## 更多细节

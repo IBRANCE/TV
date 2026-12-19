@@ -54,7 +54,7 @@ bash deploy/scripts/release-linux.sh
 # 只看会执行什么
 bash deploy/scripts/release-linux.sh --plan
 
-# 只出 deb（不构建插件）
+# 只出桌面包（deb + Arch 包，不构建插件）
 bash deploy/scripts/release-linux.sh --skip-plugins
 
 # 复用已有 web/dist（仍跑单测）
@@ -80,6 +80,7 @@ commit；脚本会打印 HEAD，分支不是 `main` 时给出警告。
 ```
 release/v<版本>/
 ├── TV_<版本>_amd64.deb
+├── tv-<版本>-1-x86_64.pkg.tar.zst   # 仅 Arch 系构建机（有 makepkg）产出
 ├── apiserver-<版本>.zip
 ├── drpy-<版本>.zip
 ├── pyrt-<版本>.zip
@@ -124,7 +125,23 @@ TV_SKIP_WEB_BUILD=1 bash client/apps/desktop/build-linux.sh # 复用 web/dist
 
 产物：`client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb`。
 
-### 3.2 本地插件
+### 3.2 Arch / Omarchy pacman 包
+
+```bash
+bash deploy/scripts/build-arch-pkg.sh                     # 产物写到 release/v<版本>/
+bash deploy/scripts/build-arch-pkg.sh --out /path/to/out  # 指定输出目录
+bash deploy/scripts/build-arch-pkg.sh --pkgrel 2          # 同版本重打包
+```
+
+- 只能在 **Arch 系（Omarchy）** 上跑：依赖 `makepkg` + `fakeroot`，只支持 x86_64。
+  Debian/Ubuntu 构建机没有这些工具时，`release-linux.sh` 会自动跳过，不影响 deb 发版。
+- 打包内容与 deb 一致：`/usr/bin/tv-player`、`/usr/share/applications/TV.desktop`、
+  hicolor 图标；元数据由 `deploy/arch/PKGBUILD.in` 生成（依赖名已映射为 Arch 包名，
+  Java 用虚拟包 `java-runtime>=21`）。
+- 安装：`sudo pacman -U release/v<版本>/tv-<版本>-1-x86_64.pkg.tar.zst`。
+  这是系统级安装；只想装到用户目录时仍可用 `install-local.sh`（见 §十）。
+
+### 3.3 本地插件
 
 ```bash
 bash deploy/scripts/build-plugins-linux.sh
@@ -147,7 +164,7 @@ SKIP=danmu,ffmpeg bash deploy/scripts/build-plugins-linux.sh
 加密 Guard 源所需的 Guard 支持包（unidbg + dex2jar）不随公开仓库分发，构建链也不产出；
 宿主保留 `jvm.GuardShell` 识别与适配，找不到该支持包时对 Guard 源优雅降级（不崩、提示不可用）。
 
-### 3.3 插件 zip 与清单
+### 3.4 插件 zip 与清单
 
 ```bash
 bash server/build-release-linux.sh -o release/v<版本>
@@ -214,7 +231,7 @@ bash deploy/scripts/verify.sh --fast    # 跳过源目录审计等耗时项
 
 1. `units.json` 可读
 2. `units.json` 引用的构建单元脚本存在
-3. 所有 `.sh` 通过 `bash -n`
+3. 所有 `.sh` 与 `deploy/arch/PKGBUILD.in` 通过 `bash -n`
 4. 载荷契约映射完整，源目录无未归属文件
 5. 依赖方向门禁（`check-deps.mjs --strict`，前端/后端单向依赖）
 6. 版本号 7 处一致
@@ -238,8 +255,8 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
 ## 七、发布
 
 1. 确认版本号已提升，工作区改动已提交（发布产物必须对应一个 commit）。
-2. 本地构建，检查 `release/v<版本>/` 的 deb、插件 zip、`packages.json`、`SHA256SUMS.txt`。
-3. 在干净机/新用户目录安装 deb，导入源包，确认 `/api/health` 与一条播放链路。
+2. 本地构建，检查 `release/v<版本>/` 的 deb、Arch 包（Arch 构建机）、插件 zip、`packages.json`、`SHA256SUMS.txt`。
+3. 在干净机/新用户目录安装 deb 或 pacman 包，导入源包，确认 `/api/health` 与一条播放链路。
 4. 手工上传 GitHub Release 资产；`packages.json` 必须上传到**公开** Release，客户端按固定名查找。
    没上传 `packages.json` 时，官方插件源地址会 404——设置页因此不自动预置，用户需自备源。
 5. 需要 CI 发版时，先征得维护者同意，再到 Actions 页手动运行 `release.yml`
@@ -248,7 +265,7 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
    工作流只创建 **draft** Release（tag 绑定实际构建的 commit），核对资产后由维护者手动 Publish。
    只想跑校验、不产生 Release，运行 `ci.yml`。
 
-> Linux 安装包不承诺应用内自动升级：新版 deb 覆盖安装即可，数据目录保留。
+> Linux 安装包不承诺应用内自动升级：新版 deb / pacman 包覆盖安装即可，数据目录保留。
 > 应用内更新已移除，「本机插件」里的检查只服务插件清单。
 
 ---
@@ -261,6 +278,7 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
 | `java: not found` / 启动即失败 | 运行期需要系统 `java`；装 JRE 21+ |
 | `javac --release 21` 报无效 | JDK 低于 21 |
 | deb 没生成 | 看 `build-linux.sh` 的输出；`bundle.targets` 只配了 `deb` |
+| Arch 包没生成 | 构建机不是 Arch 系，或缺 `makepkg` / `fakeroot`；在 Omarchy 上重跑 `build-arch-pkg.sh` |
 | `drpy 插件缺 xxx.js` | 源目录文件缺失或被打包脚本排除；查 `deploy/payloads/drpy.json` |
 | 插件列表为空 | 该版本 Release 还没上传 `packages.json`，或插件源地址错误；设置页不自动预置，点「填入官方源」或自备源 / 用「粘贴 JSON」 |
 | `Cannot find module` | 前端依赖没装：`cd client && pnpm install` |
@@ -288,7 +306,15 @@ rm -rf client/apps/desktop/src-tauri/target
 
 ## 十、本机安装（Omarchy / Arch）
 
-Omarchy 是 Arch 系，不能直接 `apt install` deb。用本地安装脚本解包 deb 到用户目录：
+Omarchy 是 Arch 系，不能直接 `apt install` deb。有两种装法：
+
+**系统级（推荐，进 pacman 数据库）**：用发布产物里的 pacman 包，依赖由 pacman 解析：
+
+```bash
+sudo pacman -U release/v<版本>/tv-<版本>-1-x86_64.pkg.tar.zst
+```
+
+**用户级（不改系统、不需要 sudo）**：用本地安装脚本把 deb 解包到 `~/.local`：
 
 ```bash
 # 用已有 deb 安装（默认找 release/v<版本>/TV_*_amd64.deb 或 target/bundle/deb）

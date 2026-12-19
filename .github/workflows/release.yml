@@ -1,6 +1,6 @@
 name: release
 
-# Linux 桌面版发布：deb + 本地插件 zip + packages.json。
+# Linux 桌面版发布：deb + Arch/Omarchy pacman 包 + 本地插件 zip + packages.json。
 # 源包（spider jar / 站点配置）不在仓库，也不进 Release。
 #
 # ★ 发布由维护者手动触发（Actions → Run workflow），不随 tag 自动发版；
@@ -177,14 +177,63 @@ jobs:
           path: release/out/*
           if-no-files-found: error
 
+      # Arch/Omarchy 包要把已编译的壳交给 makepkg；单独上传二进制，
+      # 不进 Release 资产（Release 只要 deb / pacman 包 / 插件）。
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-player-bin
+          path: client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/tv-player
+          if-no-files-found: error
+
+  archpkg:
+    name: Arch/Omarchy 包
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # pacman 包必须用 makepkg 生成 .PKGINFO / .MTREE；Ubuntu runner 上没有，
+    # 用官方 Arch 容器。容器默认 root，而 makepkg 禁止 root，所以建 builder 用户。
+    container:
+      image: archlinux:base-devel
+      options: --user root
+    steps:
+      # archlinux 官方镜像不带 git，checkout 之前先补上。
+      - name: 安装 git
+        run: pacman -Syu --noconfirm git
+
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-player-bin
+          path: .bin
+
+      - name: 构建 pacman 包
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          # 登录 shell 才有可写的 HOME；版本号显式传入，容器里没有 node。
+          su - builder -c "cd '$GITHUB_WORKSPACE' && bash deploy/scripts/build-arch-pkg.sh --binary '$GITHUB_WORKSPACE/.bin/tv-player' --version '${{ needs.build.outputs.version }}' --out '$GITHUB_WORKSPACE/release/out'"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-arch
+          path: release/out/*.pkg.tar.zst
+          if-no-files-found: error
+
   publish:
     name: 建 draft Release
-    needs: build
+    needs: [build, archpkg]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: tv-linux
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-arch
           path: out
 
       - name: 生成 SHA256SUMS
@@ -206,6 +255,9 @@ jobs:
           body: |
             Linux 桌面版 ${{ needs.build.outputs.version }}。
 
-            安装：下载 deb 后 `sudo apt install ./TV_<版本>_amd64.deb`。
+            安装：
+            - Debian / Ubuntu：`sudo apt install ./TV_<版本>_amd64.deb`
+            - Arch / Omarchy：`sudo pacman -U tv-<版本>-1-x86_64.pkg.tar.zst`
+
             运行时需要系统 Java 21+；后端与运行时插件在应用内「设置 → 本机插件」安装。
             本 Release 不含源包（spider jar / 站点配置）。

@@ -88,18 +88,25 @@ Known limits:
 
 Requirements: **Linux x86_64** and **Java 21+** (`java -version`).
 
-1. Download `TV_<version>_amd64.deb` from [Releases](https://github.com/IBRANCE/TV/releases).
+1. Download the package for your system from [Releases](https://github.com/IBRANCE/TV/releases):
+   - Debian / Ubuntu: `TV_<version>_amd64.deb`
+   - Arch / Omarchy: `tv-<version>-1-x86_64.pkg.tar.zst`
 2. Install and launch:
 
    ```bash
+   # Debian / Ubuntu
    sudo apt install ./TV_<version>_amd64.deb
+
+   # Arch / Omarchy
+   sudo pacman -U ./tv-<version>-1-x86_64.pkg.tar.zst
+
    tv-player
    ```
 
 3. The package contains only the shell. Open **Settings → Local plugins** and click "Fill official source" (published with each Release, not preconfigured), then download "影视后端" plus the runtimes you need. You can also add your own `packages.json`; without a server, use "Paste JSON" + "Import local package".
 4. Open **Settings → Search & Sources** and import your own source pack: [Import a source pack](site/docs/guide/source-pack.md).
 
-Upgrades: install the newer deb over the old one; the data directory is preserved. The in-app updater has been removed; plugins are updated separately under "Local plugins".
+Upgrades: install the newer deb / pacman package over the old one; the data directory is preserved. The in-app updater has been removed; plugins are updated separately under "Local plugins".
 
 ---
 
@@ -134,12 +141,14 @@ Requirements:
 ```bash
 cd client && pnpm install
 bash client/apps/desktop/build-linux.sh          # web + apiserver plugin + deb
+bash deploy/scripts/build-arch-pkg.sh            # Arch/Omarchy pacman package (Arch hosts only)
 bash deploy/scripts/build-plugins-linux.sh       # optional: other plugins
 ```
 
 Artifacts:
 
 - Package: `client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb`
+- Arch package: `release/v<version>/tv-<version>-1-x86_64.pkg.tar.zst`
 - Plugins: `server/build/plugins/<id>/`
 - Plugin index: `bash server/build-release-linux.sh -o release/v<version>`
 
@@ -224,7 +233,7 @@ No. Only the Linux x86_64 desktop build is published.
 No. Source packs, spider jars, site configs and tokens are all provided by the user.
 
 **How do I upgrade?**
-Install the newer deb over the old one; the data directory is preserved. Plugins update separately under "Local plugins". The in-app updater has been removed.
+Install the newer deb / pacman package over the old one; the data directory is preserved. Plugins update separately under "Local plugins". The in-app updater has been removed.
 
 ---
 

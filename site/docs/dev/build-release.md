@@ -22,9 +22,9 @@
   发版主链路与开发实例脚本全部是 bash，构建/发版不再依赖 PowerShell。
 - `release-linux.sh` 默认要求 git 工作区干净（`--allow-dirty` 显式放行）、打印 HEAD，
   然后按「完整 `verify.sh` → 版本校验 → 插件版本守卫 → 构建 web → vitest → deb →
-  插件 → 清单 → 载荷产物对账 → SHA256SUMS」执行。**单测在 web 构建之后**，
+  Arch 包（有 `makepkg` 时，否则跳过）→ 插件 → 清单 → 载荷产物对账 → SHA256SUMS」执行。**单测在 web 构建之后**，
   保证 `legacy-compat` 读到的是本次 dist。
-  其他开关：`--plan`、`--skip-plugins`（只出 deb）、`--skip-web`（复用 dist，仍跑单测）、
+  其他开关：`--plan`、`--skip-plugins`（只出桌面包：deb + Arch 包）、`--skip-web`（复用 dist，仍跑单测）、
   `--baseline <packages.json>`、`--allow-missing-plugins`。
   它**不** commit / tag / 推送，也不上传 —— 发布节奏由维护者控制。
 - **运行期依赖系统 Java 21+**（安装包不打包 JRE）。`javac --release 21` 只锁构建期字节码版本，

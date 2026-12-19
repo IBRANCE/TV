@@ -1,21 +1,30 @@
 # 快速开始
 
-Linux 桌面版只有一条路线：**装 deb → 装本机插件 → 导入源包**。
+Linux 桌面版只有一条路线：**装系统包（deb 或 pacman）→ 装本机插件 → 导入源包**。
 
 ## 开始之前
 
-- **Linux x86_64**：deb 面向 Debian / Ubuntu 系，其他发行版不保证能直接装。
+- **Linux x86_64**：Debian / Ubuntu 用 deb；Arch / Omarchy 用 pacman 包。
 - **Java 21+**：终端里 `java -version` 要能跑并显示 21 或更高。安装包不打包 JRE，也不会替你装 Java。
 - **能访问 GitHub**：安装包在 GitHub 上；官方插件清单随 Release 发布，也可自备源。网络不通时先在 设置 →「网络与加速」里配 GitHub 加速或代理。
 
 ## 一、安装
 
-1. 到 [Releases](https://github.com/IBRANCE/TV/releases) 下载 `TV_<版本>_amd64.deb`（版本号以页面实际资产为准）。
-2. 安装（`apt` 会一并补上 WebKitGTK 等系统依赖）：
+1. 到 [Releases](https://github.com/IBRANCE/TV/releases) 下载对应系统的包（版本号以页面实际资产为准）：
+   - Debian / Ubuntu：`TV_<版本>_amd64.deb`
+   - Arch / Omarchy：`tv-<版本>-1-x86_64.pkg.tar.zst`
+2. 安装：
 
    ```bash
+   # Debian / Ubuntu
    sudo apt install ./TV_<版本>_amd64.deb
+
+   # Arch / Omarchy
+   sudo pacman -U ./tv-<版本>-1-x86_64.pkg.tar.zst
    ```
+
+   `apt` / `pacman` 会一并补上 WebKitGTK、GStreamer 等系统依赖。**Java 21+ 仍需自行安装**：
+   pacman 包声明了 `java-runtime>=21`（会提示选择一个提供者），deb 不声明。
 
 3. 从应用菜单打开「TV」；终端里也可以直接跑 `tv-player`。
 

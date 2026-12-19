@@ -1,0 +1,48 @@
+# 由 deploy/scripts/build-arch-pkg.sh 生成，占位符 @PKGVER@ / @PKGREL@ / @STAGE@
+# 不要直接在这里改版本；版本真源是 client/package.json。
+#
+# 这是「已构建二进制」的打包模板：桌面壳由 release-linux.sh / build-linux.sh
+# 先编译好，makepkg 只负责元数据、fakeroot 归属和 .MTREE。不要在 package()
+# 里重新编译——Tauri 构建链依赖 pnpm/cargo/JDK，不适合塞进 makepkg。
+pkgname=tv
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='TV Linux 桌面影视客户端'
+arch=('x86_64')
+url='https://github.com/IBRANCE/TV'
+license=('GPL-3.0-only')
+
+# 与 deb 的 Depends 对齐；Arch 的包名不同：
+#   libwebkit2gtk-4.1-0      → webkit2gtk-4.1
+#   libayatana-appindicator3-1 → libayatana-appindicator
+#   libgtk-3-0               → gtk3
+#   gstreamer1.0-plugins-bad → gst-plugins-bad（播放解码）
+# Java 是后端 apiserver 的硬前提（应用不打包 JRE），用虚拟包名让用户自选实现。
+depends=(
+    'webkit2gtk-4.1'
+    'libayatana-appindicator'
+    'gtk3'
+    'gst-plugins-bad'
+    'librsvg'
+    'java-runtime>=21'
+)
+optdepends=(
+    'gst-plugins-good: 常见视频解码'
+    'gst-libav: 使用 FFmpeg 解码'
+)
+
+# 二进制是 Tauri 已 strip 过的 release 产物，再 strip 既慢又可能破坏调试符号；
+# !debug 避免生成无用的 debug 包。
+options=('!strip' '!debug')
+
+package() {
+    install -Dm755 '@STAGE@/usr/bin/tv-player' "$pkgdir/usr/bin/tv-player"
+    install -Dm644 '@STAGE@/usr/share/applications/TV.desktop' \
+        "$pkgdir/usr/share/applications/TV.desktop"
+    install -Dm644 '@STAGE@/usr/share/icons/hicolor/32x32/apps/tv-player.png' \
+        "$pkgdir/usr/share/icons/hicolor/32x32/apps/tv-player.png"
+    install -Dm644 '@STAGE@/usr/share/icons/hicolor/128x128/apps/tv-player.png' \
+        "$pkgdir/usr/share/icons/hicolor/128x128/apps/tv-player.png"
+    install -Dm644 '@STAGE@/usr/share/icons/hicolor/256x256/apps/tv-player.png' \
+        "$pkgdir/usr/share/icons/hicolor/256x256/apps/tv-player.png"
+}

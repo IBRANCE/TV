@@ -1,5 +1,6 @@
 #!/bin/bash
-# 本地发版总编排（Linux）：门禁 → web → 单测 → deb → 插件 → 清单 → 汇总到 release/v<版本>/。
+# 本地发版总编排（Linux）：门禁 → web → 单测 → deb → Arch 包 → 插件 → 清单 → 汇总到 release/v<版本>/。
+# Arch/Omarchy 包需要 makepkg；在 Debian/Ubuntu 构建机上自动跳过，不阻断 deb 发版。
 #
 # 为什么不调 CI：CI 要额度、要盯；本地跑同一批脚本，产物一样。
 # 不 git commit / tag / 上传——提交与发布节奏由维护者控制。
@@ -7,7 +8,7 @@
 # 用法：
 #   bash deploy/scripts/release-linux.sh                 # 全量（完整门禁 + 版本守卫）
 #   bash deploy/scripts/release-linux.sh --plan          # 只打印步骤
-#   bash deploy/scripts/release-linux.sh --skip-plugins  # 只出 deb
+#   bash deploy/scripts/release-linux.sh --skip-plugins  # 只出桌面包（deb + Arch 包）
 #   bash deploy/scripts/release-linux.sh --skip-web      # 复用 web/dist（仍跑单测）
 #   bash deploy/scripts/release-linux.sh --allow-dirty   # 允许未提交改动（不推荐）
 #   bash deploy/scripts/release-linux.sh --baseline <packages.json>  # 指定上一版清单
@@ -68,10 +69,11 @@ if [ "$PLAN" = "1" ]; then
     echo "  4) 插件版本守卫：detect-changed-plugins.sh + check-plugin-versions.sh"
     echo "  5) 构建前端产物（--skip-web 则复用）→ vitest 全量"
     echo "  6) 桌面 deb：bash client/apps/desktop/build-linux.sh（web 不重复构建）"
-    [ "$SKIP_PLUGINS" = "0" ] && echo "  7) 本地插件：bash deploy/scripts/build-plugins-linux.sh"
-    [ "$SKIP_PLUGINS" = "0" ] && echo "  8) 插件清单：bash server/build-release-linux.sh -o $OUT --require $REQUIRE"
-    [ "$SKIP_PLUGINS" = "0" ] && echo "  9) 载荷产物对账：verify-payloads.sh --artifact-dir $OUT"
-    echo " 10) 汇总 deb + SHA256SUMS"
+    echo "  7) Arch/Omarchy 包：bash deploy/scripts/build-arch-pkg.sh（仅 x86_64 + makepkg）"
+    [ "$SKIP_PLUGINS" = "0" ] && echo "  8) 本地插件：bash deploy/scripts/build-plugins-linux.sh"
+    [ "$SKIP_PLUGINS" = "0" ] && echo "  9) 插件清单：bash server/build-release-linux.sh -o $OUT --require $REQUIRE"
+    [ "$SKIP_PLUGINS" = "0" ] && echo " 10) 载荷产物对账：verify-payloads.sh --artifact-dir $OUT"
+    echo " 11) 汇总 deb + Arch 包 + SHA256SUMS"
     exit 0
 fi
 
@@ -146,6 +148,15 @@ DEB_DIR="$ROOT/client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/rel
 DEB="$(find "$DEB_DIR" -maxdepth 1 -name '*.deb' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2- || true)"
 [ -n "$DEB" ] || { echo "没找到 deb（$DEB_DIR）" >&2; exit 1; }
 cp "$DEB" "$OUT/"
+
+# Arch/Omarchy 直接安装包。只有 Arch 系构建机有 makepkg；其它构建机跳过，
+# 不改变 deb / 插件发版结果。
+if [ "$(uname -m)" = "x86_64" ] && command -v makepkg >/dev/null 2>&1; then
+    echo "Arch/Omarchy pacman 包"
+    bash "$ROOT/deploy/scripts/build-arch-pkg.sh" --out "$OUT"
+else
+    echo "跳过 Arch/Omarchy 包：需要 x86_64 + makepkg（仅 Arch 系构建机可出）"
+fi
 
 ( cd "$OUT" && sha256sum * > SHA256SUMS.txt )
 echo

@@ -139,8 +139,8 @@ Tauri 2 的 Linux 构建依赖（Debian/Ubuntu）：
 ### 2.3 写测试
 
 放在 `client/apps/web/tests/**/*.test.ts`（含 `tests/views/` 的页面挂载冒烟），
-`describe` 用中文描述行为，用真实形状的数据。2026-12-18 实测 **201 个 `*.test.ts`**
-（`tests/` 根 193 + `tests/views/` 8），另有 3 个辅助文件。
+`describe` 用中文描述行为，用真实形状的数据。2026-12-19 实测 **212 个 `*.test.ts`**
+（`tests/` 根 203 + `tests/views/` 9），另有 3 个辅助文件。
 
 ```bash
 cd client/apps/web
@@ -174,7 +174,7 @@ curl -s http://127.0.0.1:<PORT>/api/health
 | 禁止 | 原因 |
 |---|---|
 | 代理不要自行 commit / tag / push | 提交与发版节奏由维护者控制；要提交/发版等明确指令 |
-| **不要自行打 tag 触发 CI 发版** | 发版由维护者明确触发；普通 PR 只跑校验 |
+| **不要自行运行 `release.yml` 发版** | 发版由维护者明确触发；普通 PR 只跑 `ci.yml` 校验 |
 | 不要擅自上传安装包或发布产物 | 默认以源码/本地验收，发版要维护者开口 |
 | 不要杀端口上“看起来多余”的进程 | 可能是别人在测试。只停自己启动的，记 PID |
 | 不要修改 `research/upstream/` | 只读对照 |
@@ -431,9 +431,11 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 ### 5.0 发版：本地优先，CI 由维护者触发（★ 红线）
 
 - 本地构建：`bash client/apps/desktop/build-linux.sh` + `bash deploy/scripts/build-plugins-linux.sh`。
-- **不要主动打 tag 触发 CI 发版**，哪怕只是“验证一下能不能过”。
+- **不要主动运行 `release.yml`**，哪怕只是“验证一下能不能过”：它会真的建 draft Release
+  （tag push 已不触发发布，打 tag 同样不会发版）。
 - 只有维护者明确要求时才发版；发布前先说明将产出哪些产物、推到哪。
-- 想验流程但不发版：在 Actions 页面用 **Run workflow** 手动跑校验。
+  发版入口是 Actions → `release.yml` → **Run workflow**，产物为 draft，核对后手动 Publish。
+- 想验流程但不发版：在 Actions 页面用 `ci.yml` 的 **Run workflow** 跑校验。
 - 改了插件源码必须同时升插件版本（`server/drpy` → `drpy.manifest.json`；
   danmu-api 同名 manifest；ffmpeg 用 `server/build-plugin-ffmpeg-linux.sh` 里的 version）；
   客户端只按版本号判断更新，**改了内容不升版本 = 用户永远收不到**。

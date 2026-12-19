@@ -1,7 +1,7 @@
 # Linux 桌面版前端手册
 
-> 范围：`client/apps/web/src`，197 个 `.vue`/`.ts`（69 vue + 128 ts）、77,769 行
-> （2026-12-18 复核）；测试在 `client/apps/web/tests`（200 个 `*.test.ts`）。
+> 范围：`client/apps/web/src`，211 个 `.vue`/`.ts`（72 vue + 139 ts，含 `.d.ts`）、83,164 行
+> （2026-12-19 复核）；测试在 `client/apps/web/tests`（212 个 `*.test.ts`）。
 > 当前唯一交付形态是 **Tauri 2 桌面壳内嵌这同一份 Web 前端**；浏览器只是开发与验收态。
 > 端身份只有 `web` / `tauri`，形态只有 `narrow` / `compact` / `desktop`（见
 > [端与尺寸适配](./device-adaptive.md)）。
@@ -50,37 +50,37 @@
 
 ```
 src/
-├── api/          17 个模块：index（请求封装 + 端点函数）、backendProfile、changelog、
-│                 gitAccel、health、library、liveMerge、logs、nativeBridge、
-│                 networkRetry、playExtras、playerEvents、pluginSource、privacy、
-│                 searchRank、sourceProbe、types
+├── api/          21 个模块：index（请求封装 + 端点函数）、backendProfile、browserSniff、
+│                 changelog、gitAccel、health、library、liveMerge、logs、mpv、
+│                 nativeBridge、networkRetry、playExtras、playerEvents、pluginSource、
+│                 podcast、privacy、remux、searchRank、sourceProbe、types
 │                 （searchAffinity / githubToken 已下沉 stores/）
 ├── ai/           意图解析、编排、工具、摘要、诊断、桥接、斜杠命令
-├── components/   52 个 .vue：settings 15、common 19、play 8、layout 5、library 2、
-│                 player 2、ai 1
-├── composables/  10 个通用钩子（useCardCols、useReturnRestore、useWindowDrag、
+├── components/   54 个 .vue：settings 15、common 19、play 8、layout 5、player 4、
+│                 library 2、ai 1
+├── composables/  11 个通用钩子（useCardCols、useReturnRestore、useWindowDrag、
 │                 useConfirm、useOverlayHost、useReducedMotion、useBackendRecovery …）
-│                 + play/ 13 个播放域模块
-├── stores/       20 个
-├── views/        16 个路由视图
+│                 + play/ 14 个播放域模块
+├── stores/       22 个
+├── views/        17 个路由视图
 ├── styles/       tokens.css（主题与断点的唯一运行时真源）
 ├── utils/        下集预取、弹幕候选标题清洗、历史分组、互斥播放、二维码、电源动作等
-└── tests/        测试与 src/ 平级：client/apps/web/tests，200 个 *.test.ts
-                  （tests/ 根 192 + tests/views/ 8，另有 3 个辅助文件）
+└── tests/        测试与 src/ 平级：client/apps/web/tests，212 个 *.test.ts
+                  （tests/ 根 203 + tests/views/ 9，另有 3 个辅助文件）
 ```
 
 **先认这几个大文件**（行数会漂，改前用 `wc -l` 复核）：
 
 | 文件 | 约行数 | 职责 |
 |---|---|---|
-| `views/SettingsView.vue` | 1,070 | 设置页骨架，15 个导航项（分区在 `components/settings/`） |
-| `components/player/VideoPlayer.vue` | 11,281 | 播放器核心：hls、看门狗、字幕、跳过、进度、电源定时 |
-| `views/PlayView.vue` | 2,100 | 页面骨架：取地址/换线/转码/投屏的编排（策略在 `composables/play/`） |
+| `views/SettingsView.vue` | 1,082 | 设置页骨架，15 个导航项（分区在 `components/settings/`） |
+| `components/player/VideoPlayer.vue` | 11,770 | 播放器核心：hls、看门狗、字幕、跳过、进度、电源定时 |
+| `views/PlayView.vue` | 2,525 | 页面骨架：取地址/换线/转码/投屏的编排（策略在 `composables/play/`） |
 | `views/LiveView.vue` | 3,839 | 直播，自带独立的最小 hls.js 播放器 |
-| `api/index.ts` | 2,856 | `request()` 封装 + 大量端点函数 |
+| `api/index.ts` | 2,887 | `request()` 封装 + 大量端点函数 |
 | `views/LibraryView.vue` | 1,795 | 本地 / NAS 片库 |
 | `components/player/danmaku.ts` | 1,527 | 弹幕解析与 Canvas 渲染 |
-| `stores/prefs.ts` | 954 | 近 50 个设置字段 |
+| `stores/prefs.ts` | 972 | 近 50 个设置字段 |
 
 `stores` 一览：`app`（站点与当前源）、`prefs`（**单一 `tv.prefs` JSON**，不是按语义分键）、
 `history`、`favorites`、`favUpdates`、`sync`、`autoCache`、`theme`、`wallpapers`、
@@ -100,6 +100,7 @@ src/
 | `/me` | `MeView` | 「我的」一级入口：历史 + 收藏内嵌，分区写进 `?tab=` |
 | `/history` | `HistoryView` | 历史 + 观看统计 |
 | `/live` | `LiveView` | 直播（分组 + 频道格 + hls.js） |
+| `/podcast` | `PodcastView` | 播客资料库：RSS 订阅、单集列表、常驻播放器（`App.vue` 内，切页不中断）；订阅与进度存 localStorage，Feed 走 `/api/podcast/feed` |
 | `/library` | `LibraryView` | 本地 / NAS 片库（根层级带「我的缓存」）；添加/编辑是页内弹框 `LibraryAddDialog`，不占路由 |
 | `/offline` | `OfflineView` | 薄壳，挂载后 `router.replace` 到 `/library?tab=cache`，兼容旧深链 |
 | `/favorites` | `FavoritesView` | 收藏 |

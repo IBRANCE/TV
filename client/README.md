@@ -92,6 +92,7 @@ hash 路由（Tauri 加载本地文件，history 模式会 404）：
 | `/search` | 搜索 |
 | `/me`、`/history`、`/favorites` | 我的 / 历史 / 收藏 |
 | `/live` | 直播 |
+| `/podcast` | 播客 |
 | `/library`、`/offline` | 片库 / 离线缓存 |
 | `/settings` | 设置 |
 | `/diagnostics`、`/logs` | 诊断中心 / 运行日志 |

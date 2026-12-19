@@ -221,7 +221,10 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
 3. 在干净机/新用户目录安装 deb，导入源包，确认 `/api/health` 与一条播放链路。
 4. 手工上传 GitHub Release 资产；`packages.json` 必须上传到**公开** Release，客户端按固定名查找。
    没上传 `packages.json` 时，官方插件源地址会 404——设置页因此不自动预置，用户需自备源。
-5. 需要 CI 发版时，先征得维护者同意，再打 `release-v<版本>` tag。
+5. 需要 CI 发版时，先征得维护者同意，再到 Actions 页手动运行 `release.yml`
+   （**Run workflow**，版本号留空则读 `client/package.json`）。tag push 不再触发发布；
+   工作流只创建 **draft** Release，核对资产后由维护者手动 Publish。
+   只想跑校验、不产生 Release，运行 `ci.yml`。
 
 > Linux 安装包不承诺应用内自动升级：新版 deb 覆盖安装即可，数据目录保留。
 > 应用内更新已移除，「本机插件」里的检查只服务插件清单。
@@ -276,7 +279,7 @@ bash deploy/scripts/install-local.sh --build
 bash deploy/scripts/install-local.sh --no-restart
 
 # 指定 deb
-bash deploy/scripts/install-local.sh --deb release/v1.5.11/TV_1.5.11_amd64.deb
+bash deploy/scripts/install-local.sh --deb release/v<版本>/TV_<版本>_amd64.deb
 ```
 
 `--build` 会依次跑 `build-linux.sh`（web + deb）、`build-plugins-linux.sh`（按 units.json 构建全部插件）、

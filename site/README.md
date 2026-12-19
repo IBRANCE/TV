@@ -96,8 +96,8 @@ pnpm run preview    # 本地预览产物
 
 `.github/workflows/pages.yml`：
 
-- 触发：**只认 tag**（不监听 main 推送）
-  - 发版 tag：`release-v*`
-  - 纯文档重建：`site-*`
+- 触发：**push 到 `main`**（`site/**` 合并即重建），也可在 Actions 页面手动 dispatch。
+  发布与站点部署已解耦，**tag 不触发**。
 - 构建 → `upload-pages-artifact` → `deploy-pages`
-- 更新日志页只列「已有发版资产」的版本；不要监听 main，否则 tag 之前会白跑一次。
+- 更新日志页只列「已有发版资产」的版本；未发布版本由页面自身过滤，
+  不需要靠 tag 控制构建时机。

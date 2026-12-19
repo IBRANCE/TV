@@ -730,10 +730,11 @@ id 由我们自己的 `/list` 或 `/search` 生成，不依赖上游临时地址
 
 ## 附录 A 显式路由全表
 
-`equals(path)` 显式路由约 80 条 + 少量前缀兜底；准确数量以 `ApiServer.java` 的路由表为准。
+`equals(path)` 显式路由 90 余条 + 少量前缀兜底；准确数量以 `ApiServer.java` 的路由表为准
+（2026-12-19 实测 95 处 `"...".equals(path)`）。
 **路径即契约**：新增固定端点必须写进显式表，否则会掉到 `/api/{site}/{action}` 被当成站点名。
 
-下表的显式路由清单与 `tmp/2026-12-14-docs-cleanup/GROUND-TRUTH.md` 第 5 节一致；
+下表按 `ApiServer.handleInner()` 的显式 `equals(path)` 分支整理；
 `/api/sites`、`/api/config`、`/api/search`、`/api/live`、`/spider-latest.jar` 是历史契约，
 一并保留。
 
@@ -752,6 +753,7 @@ id 由我们自己的 `/list` 或 `/search` 生成，不依赖上游临时地址
 | 内容 | GET/DELETE | `/api/search/cache` |
 | 内容 | GET/POST/DELETE | `/api/lives` |
 | 内容 | POST | `/api/live`、`/api/live/playlist` |
+| 内容 | GET/POST | `/api/podcast/feed`（`?url=` 抓取并解析 RSS/Atom） |
 | 解析 | POST | `/api/parse` |
 | 代理 | GET | `/proxy`、`/api/proxy/stream`、`/api/proxy/image`、`/api/proxy/danmaku`、`/api/proxy/danmaku/search`、`/api/proxy/danmaku/list`、`/api/proxy/danmaku/xml` |
 | 代理 | POST | `/api/proxy/danmaku/prefetch`、`/api/proxy/test`（`{"url":"https://…"}`，只回出口类型/状态码/耗时，不回正文；目标限公网 http(s)） |
@@ -766,6 +768,8 @@ id 由我们自己的 `/list` 或 `/search` 生成，不依赖上游临时地址
 | 本地 | POST | `/api/webdav`、`/api/llm/relay` |
 | 本地 | GET | `/api/dns/resolve`、`/api/transcode/status`、`/api/transcode/{id}/index.m3u8`、`/api/transcode/{id}/{seg}` |
 | 本地 | GET/POST/DELETE | `/api/cache`、`/api/transcode`、`/api/scrape` |
+| 本地 | POST | `/api/remux`（在线源 `-c copy` 成可 seek 的渐进式 MP4） |
+| 本地 | GET | `/api/remux/status`、`/api/remux/{id}/full.mp4` |
 | 本地 | POST/GET | `/api/cache/batch`、`/api/cache/status`、`/api/cache/tasks`、`/api/cache/resume`、`/api/cache/control`、`/api/cache/grouped`、`/api/cache/poster` |
 | 本地 | GET/POST | `/api/cache/export`、`/api/cache/export-to` |
 | 运维 | POST | `/api/egress/scan`、`/api/egress/audit`、`/api/egress/observe` |

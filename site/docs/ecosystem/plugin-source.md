@@ -112,7 +112,7 @@ plugins/
 ├── packages.json
 ├── apiserver-x.y.z.zip
 ├── drpy-x.y.z.zip
-└── danmu-api-1.0.0.zip
+└── danmu-api-x.y.z.zip
 ```
 
 用任意静态服务器（nginx、Caddy、Python `http.server`）或对象存储的静态托管即可。

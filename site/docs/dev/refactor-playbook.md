@@ -1,8 +1,8 @@
 # 重构拆分 playbook：从大文件里搬出一个域
 
 > 四期真实搬移沉淀的纪律：`ApiServer.java` 的域逐个搬进 `routes/*Routes.java`
-> （22,210 → 11,651 行，2026-12-18 实测）、`SettingsView.vue` → `components/settings/`
-> （9,636 → 1,070 行，15 个分区组件 + 8 个共享状态模块）；播放页按同一判据把策略与
+> （22,210 → 11,894 行，2026-12-19 实测）、`SettingsView.vue` → `components/settings/`
+> （9,636 → 1,082 行，15 个分区组件 + 8 个共享状态模块）；播放页按同一判据把策略与
 > 界面块下沉到 `composables/play/` + `components/play/`。
 > 搬移的目标是「行为不变，文件变小」：搬移 diff 里出现逻辑改动，就算失败。
 
@@ -61,7 +61,7 @@
 - 前端拆页：`client/apps/web/src/components/settings/`（15 个分区组件 +
   `prefsState` / `policyState` / `pluginState` / `connState` / `sourceState` /
   `egressState` / `aboutState` / `common` 共 8 个共享模块），主文件
-  `client/apps/web/src/views/SettingsView.vue`（1,070 行）。
+  `client/apps/web/src/views/SettingsView.vue`（1,082 行）。
 - 前端拆页（播放）：`client/apps/web/src/composables/play/`（策略与副作用：`lineSwitch` /
   `transcode` / `audioRoute` / `castState` …）+ `components/play/`（界面块：`PlayErrorState` /
   `SilentHintBar` / `CastPanel` …），主文件 `client/apps/web/src/views/PlayView.vue`。

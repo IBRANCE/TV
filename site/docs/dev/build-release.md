@@ -98,8 +98,9 @@ bash deploy/scripts/bump-version.sh --version x.y.z  # 一次改齐
 bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt
 ```
 
-CI 用 `deploy/scripts/detect-changed-plugins.sh` 从 git diff 算「源码有改动的单元集」，
-再交给同一个守卫（它判的是源码有没有变，不是 zip 的 sha256）。
+`deploy/scripts/detect-changed-plugins.sh` 可以相对上一个 `release-v*` tag 算出
+「源码有改动的单元集」，再交给同一个守卫（它判的是源码有没有变，不是 zip 的 sha256）。
+**当前 CI 不调用它**，发版前需要自己按改动范围传 `--changed-ids`。
 
 ## 五、清单与命名
 
@@ -124,17 +125,21 @@ CI 用 `deploy/scripts/detect-changed-plugins.sh` 从 git diff 算「源码有�
 
 | workflow | 触发 | 做什么 |
 |---|---|---|
-| `pages.yml` | tag `release-v*` / `site-*`，或手动 dispatch | 构建 VitePress 文档站并部署 GitHub Pages |
-| `release.yml` | tag `release-v[0-9]*`，或手动 dispatch | Linux 单链：deb + 插件 zip + `packages.json` |
-| `ci.yml` | PR 到 main，或手动 dispatch（不监听 push） | 版本 / 前端 / 后端 / dex2jar / drpy 五块检查 |
+| `pages.yml` | push 到 `main`，或手动 dispatch | 构建 VitePress 文档站并部署 GitHub Pages |
+| `release.yml` | **仅手动 dispatch** | Linux 单链：deb + 插件 zip + `packages.json`，并建 **draft** Release |
+| `ci.yml` | PR 到 `main`，或手动 dispatch（不监听 push） | 版本 / 前端 / 后端 / dex2jar / drpy 五块检查 |
 
-`release.yml` 的步骤：校验 tag 后缀 == `client/package.json` 版本 → `bump-version.sh --check` →
+`release.yml` 的步骤：解析版本（手动输入的 `version`，留空读 `client/package.json`）→
+`bump-version.sh --check` → `verify.sh --fast` → `check-deps.mjs --strict` →
+`pnpm --filter @tv/web build`（`legacy-compat` 测试要读 `dist`）→ `npx vitest run` →
 `build-linux.sh`（`SKIP_PLUGINS=1`，避免把 apiserver 编两遍）→ `build-plugins-linux.sh`
 （`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh` → 收 deb / zip / 清单 →
-建 **draft** Release。`publish` job 只在 tag 触发时跑；手动 dispatch 只构建并留 artifact。
+生成 `SHA256SUMS.txt` → 建 **draft** Release（tag 为 `release-v<版本>`）。
+**draft 不会自动发布**，维护者核对资产后手动 Publish。
 
-**维护者默认走本地**：CI 要额度也要盯，每次都得先问。不要写成「打 tag 即发版」。
-想验流程又不烧额度，用 Actions 页的 **Run workflow**。
+**维护者默认走本地**：CI 要额度也要盯，每次都得先问。不要写成「打 tag 即发版」——
+tag push 已不触发任何发布流程。只想跑校验、不产生 Release，用 `ci.yml` 的
+**Run workflow**；运行 `release.yml` 会真的建 draft。
 
 ## 七、硬约束
 

@@ -135,8 +135,8 @@ python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.
 | `cast_smoke.py` | 投屏链路端到端：开接收端 → SSDP → 会话 → 遥控 → 进度 → 停止 → 令牌校验 |
 
 硬约束：Python 只用标准库，不 pip 装依赖；起了浏览器必须能收尾——`--user-data-dir`
-指到 `tmp/` 空目录，收尾时 `kill` / `taskkill /T` 连进程树一起结束（缺 `/T` 正是当初
-残留进程顶满内存的根因）。
+指到 `tmp/` 空目录，收尾时 `kill` / `pkill -P` 连子进程一起结束（只杀父进程会留下
+残留进程顶满内存）。
 
 ## 六、手动验收（桌面）
 

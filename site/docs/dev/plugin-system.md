@@ -153,9 +153,9 @@ Rust 侧默认不预置插件源（`SourceList::default` 为空），桌面设�
   "schema_version": 1,
   "packages": {
     "apiserver": {
-      "display_name": "影视后端", "version": "1.0.0", "platform": ["linux-x64"],
+      "display_name": "影视后端", "version": "x.y.z", "platform": ["linux-x64"],
       "size": 1234567, "sha256": "0f8a60aa…",
-      "url": "apiserver-1.1.6.zip", "requires": [], "hidden": false,
+      "url": "apiserver-x.y.z.zip", "requires": [], "hidden": false,
       "plugin_api": 1, "compat_id": "tv.apiserver.v1",
       "capabilities": ["backend"]
     }
@@ -240,8 +240,7 @@ Rust `parse_ver` 与前端 `compareVer` 一致。远端版本高于 `installed.j
   按 `\n` 切，整段下载只解析到一次（读条看起来卡死）。改为每 200ms 轮询落盘
   文件大小，文案带实时速度。
 - 候选排序与进度换算的纯函数在 `client/apps/desktop/src-tauri/src/download_plan.rs`，
-  与 `appupdate.rs` 共用；本仓库 `cargo test` 跑不起来（GNU 测试二进制缺
-  comctl32 v6 manifest），验证方式见该文件头部注释。
+  安装器的下载循环只调这些函数；验证方式见该文件头部注释。
 - 设置页的「测连通」只验证 raw 小文件的可达性与延迟，**不代表大文件下载速度**
   （release 资产没有 CORS 头，WebView 里测不了吞吐）；下载过慢由上面的自动换线兜底。
 
@@ -614,9 +613,9 @@ release 端点返回的是描述 release 的 JSON，清单是其中名为 `packa
 资产，要再取一层。**解析必须两边一致**，否则症状是"插件源填对了却拉不到清单"
 （把 `.../releases/latest` 当目录拼 `.../latest/packages.json`，必然 404）：
 
-- **插件安装器**（`installer.rs`）：`is_github_release_endpoint` + `manifest_asset_from`，
-  拉该端点的 release JSON 直接取资产，有单元测试钉住判定规则。
-- **插件清单**（前端 `installer` / `pluginSource.ts`）：`isReleaseEndpoint` + `pickManifestRelease`。
+- **解析只有一处**（`installer.rs`）：`is_github_release_endpoint` 判定端点形态，
+  `manifest_asset_from` 从 release JSON 里取本平台清单资产，有单元测试钉住判定规则。
+  前端 `pluginSource.ts` 只提供 `DEFAULT_PLUGIN_SOURCE` 固定地址，不再自行解析 release JSON。
   清单只服务插件；应用升级走 Releases 的 deb 覆盖安装，应用内更新已移除。
 
 ### 9.2 清单结构
@@ -627,8 +626,8 @@ release 端点返回的是描述 release 的 JSON，清单是其中名为 `packa
   "author": { "name": "TV", "url": "https://github.com/IBRANCE/TV" },
   "packages": {
     "apiserver": {
-      "version": "1.0.0", "display_name": "影视后端", "desc": "宿主后端…",
-      "size": 1234567, "sha256": "0f8a60aa…", "url": "apiserver-1.0.0.zip",
+      "version": "x.y.z", "display_name": "影视后端", "desc": "宿主后端…",
+      "size": 1234567, "sha256": "0f8a60aa…", "url": "apiserver-x.y.z.zip",
       "requires": [], "hidden": false, "lasttime": "2026-12-14",
       "plugin_api": 1, "compat_id": "tv.apiserver.v1",
       "capabilities": ["backend"]
@@ -650,11 +649,16 @@ release 端点返回的是描述 release 的 JSON，清单是其中名为 `packa
 
 ### 9.4 版本判定与私有仓
 
-- **不用 GitHub 的 `/releases/latest` 语义**：`latest` 按发布时间挑，给旧版补
-  hotfix 会让 latest 回退，draft 也不参与计算。实际是拉 `/releases?per_page=30`
-  列表，过滤非 draft / 非 prerelease / 带 `packages.json` 的条目，按 tag 的数字段
-  取最大版本（前端 `pickManifestRelease`；Rust 参考实现 `pick_release_with_manifest`）。
-  写成 `releases/latest` 只是入口，补发旧版 hotfix 也不会让客户端降级。
+- **官方源固定指向 `.../releases/latest/download/packages.json`**：地址里没有
+  asset id，发版只换资产、地址不变。源也可以写
+  `https://api.github.com/repos/<o>/<r>/releases/latest` 或
+  `/releases/tags/<tag>`；这两类返回的是 release JSON，客户端再从资产列表里找
+  本平台清单（`installer.rs` 的 `is_github_release_endpoint()` /
+  `manifest_asset_from()`）。
+- **版本比较发生在拿到清单之后**：客户端用清单条目的版本与已装插件比较，
+  **不会**扫描 release 列表取「最大 tag」。因此 `releases/latest` 的语义就是
+  GitHub 的「最近发布」——给旧版补 hotfix 会让它回退到旧清单。需要钉死版本时，
+  把源写成 `/releases/tags/<tag>`，或自建静态目录。
 - **私有仓的标准下载链接带 token 也是 404**（实测），唯一可用路径是
   `api.github.com/repos/.../releases/assets/<id>`；清单里**始终写标准链接**，
   客户端有 token 时自己换；token 为空时优先 `browser_download_url`，代理才生效。

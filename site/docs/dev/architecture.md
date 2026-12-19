@@ -37,8 +37,8 @@
 窗口里加载内置的 Vue 前端；后端、脚本运行时、弹幕组件都是**本地 sidecar 插件**，
 由壳的插件管理器按 manifest 拉起。
 
-内核只有一份实现：`shared/ApiServer.java`（**11,669 行**，2026-12-18 实测）+
-`routes/` 14 个模块、`core/` 30 个模块、`sources/` 4 个模块。
+内核只有一份实现：`shared/ApiServer.java`（**11,894 行**，2026-12-19 实测）+
+`routes/` 16 个模块、`core/` 30 个模块、`sources/` 4 个模块。
 
 ### 0.2 四条判断
 
@@ -120,7 +120,7 @@
 ```
 server/host/src/
 ├── shared/
-│   ├── ApiServer.java           入口 + 路由表 + 分派 + 归一化（11,669 行）
+│   ├── ApiServer.java           入口 + 路由表 + 分派 + 归一化（11,894 行）
 │   ├── platform/                5 个类：HttpServer / HttpExchange / Headers /
 │   │                            ServerProvider / Bridge
 │   ├── core/                    30 个：DataPaths / ConfigText / ConfigFetch / Doh /
@@ -130,11 +130,11 @@ server/host/src/
 │   │                            CastReceiver / LogBuffer / SiteCtx / EgressObserver /
 │   │                            EgressStats / Trace / TraceStore / MetricStore /
 │   │                            MemoryExchange / Outbound / SourceDiag / HeaderPass
-│   ├── routes/                  14 个：Api / CacheRoutes / ConfigRoutes /
+│   ├── routes/                  16 个：Api / CacheRoutes / ConfigRoutes /
 │   │                            DanmakuRoutes / HealthRoutes / ImageRoutes /
 │   │                            JarProxyRoutes / LibraryRoutes / LlmRelay / LogRoutes /
-│   │                            SearchRoutes / SourceProbeRoutes / StateRoutes /
-│   │                            TraceRoutes
+│   │                            PodcastRoutes / RemuxRoutes / SearchRoutes /
+│   │                            SourceProbeRoutes / StateRoutes / TraceRoutes
 │   └── sources/                 4 个：CmsSource / DoubanSource / NativeSource /
 │                                NativeSources
 ├── jvm/                         JvmHttpServer / GuardShell / SmbShareLister
@@ -145,8 +145,8 @@ server/host/src/
 
 | 组件 | 位置 | 规模（实测） |
 |---|---|---|
-| **Web 前端** | `client/apps/web/` | 197 个 `.vue`/`.ts`（69 vue + 128 ts，2026-12-18 复核，复核用 `find` 按扩展名统计），16 条页面路由（含 `/ext-play` 投屏接收、`/diagnostics` 诊断中心）。拆分子目录：`views/` 16 个页面、`components/settings/` 15 个分区组件 + 8 个共享状态模块、`components/play/` 8 个播放页界面块、`composables/play/` 13 个播放域策略/副作用模块 |
-| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.tv.player`，`src-tauri/src/` 11 个 Rust 模块；只出 `deb` |
+| **Web 前端** | `client/apps/web/` | 209 个 `.vue`/`.ts`（72 vue + 137 ts，不含 `.d.ts`；2026-12-19 复核，复核用 `find` 按扩展名统计），17 条页面路由（含 `/ext-play` 投屏接收、`/podcast` 播客、`/diagnostics` 诊断中心）。拆分子目录：`views/` 17 个页面、`components/settings/` 15 个分区组件 + 8 个共享状态模块、`components/play/` 8 个播放页界面块、`composables/play/` 14 个播放域策略/副作用模块 |
+| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.tv.player`，`src-tauri/src/` 13 个 Rust 模块；只出 `deb` |
 | **本地插件** | `server/plugin-manifests/` | 4 份 manifest：apiserver / drpy / pyrt / danmu-api（node / ffmpeg 由构建脚本生成） |
 
 ### 1.3 启动序列
@@ -975,6 +975,6 @@ bash deploy/scripts/verify.sh --fast           # 部署自检；内部固定用 
 （exit 0），加 `--strict` 才 exit 1——修掉违规后要顺手删条目，否则会静默放行未来同类回退。
 
 扫描到 0 个文件按脚本环境错误（exit 2）处理，不当「无违规」（防止规则空转的假绿；
-踩过：后端一度永远扫 0 个 `.java`，两条后端规则从未执行）。2026-12-18 实测：前端 197 个
-`.ts`/`.vue`（排除 `.d.ts`）+ 后端 53 个 `.java`（本轮把 sources/platform 纳入规则；
-加规则前为 195/44）。
+踩过：后端一度永远扫 0 个 `.java`，两条后端规则从未执行）。2026-12-19 实测：前端 209 个
+`.ts`/`.vue`（排除 `.d.ts`）+ 后端 55 个 `.java`（扫描范围
+`shared/{routes,core,sources,platform}`）。

@@ -15,7 +15,7 @@
 
 | 关注点 | 代码 |
 |---|---|
-| 15 个语义工具（唯一真源） | `client/apps/web/src/ai/tools.ts`（链路/体检/动作在 `ai/traceTools.ts`） |
+| 16 个语义工具（唯一真源） | `client/apps/web/src/ai/tools.ts`（链路/体检/动作在 `ai/traceTools.ts`） |
 | 多轮编排 + 给模型的工具 schema | `client/apps/web/src/ai/orchestrate.ts` / `summarize.ts` |
 | OpenAI 兼容调用、token/超时策略 | `client/apps/web/src/ai/llm.ts` |
 | 诊断规则库（16 条）与输出契约 | `client/apps/web/src/ai/diagnose.ts` |
@@ -30,7 +30,7 @@
 AI 的行为约束由测试钉住（`tests/ai-orchestrate.test.ts` 断言常量取值与文档一致、
 工具清单完整性、`ai-diagnose.test.ts` / `ai-intent.test.ts` / `ai-llm-retry.test.ts` /
 `ai-logs-tool.test.ts` / `ai-model-timeout.test.ts` / `ai-commands.test.ts` /
-`ai-panel-and-menu.test.ts`）——改任何常量、工具集、提示词结构，跑这组测试就知道漏了哪。
+`ai-entry-visibility.test.ts` / `tests/views/ai.test.ts`）——改任何常量、工具集、提示词结构，跑这组测试就知道漏了哪。
 
 ---
 
@@ -172,7 +172,7 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
   **不能据此判断"还活着"**。
 - **协议**：MCP Streamable HTTP，单端点 `POST /mcp`，JSON-RPC 2.0；
   `initialize` / `tools/list` / `tools/call`，允许批量请求。
-- **工具清单**：18 个 `pc_*` UI 原语 + **12 个 `tv_*`** 语义工具。
+- **工具清单**：18 个 `pc_*` UI 原语 + **13 个 `tv_*`** 语义工具。
   `tv_cache_start`（写操作）、`tv_act`、`tv_transcode` 不进壳清单；
   `tv_cache` 只暴露 `list`。桥里只有只读工具。
 - **鉴权**：回环绑定 + Origin 校验——只信任 Tauri 自己的 origin
@@ -334,7 +334,7 @@ z-40 → **AI 面板 z-[60]** → 伪全屏 z-[100] → 居中弹窗 z-[120]。�
 否则"明明打了斜杠却没反应"）。设计要点：
 
 - **命令名用中文、参数是人类语言**（"庆余年 第3集"），工具名是给模型看的实现语义
-  （`tv_state` 用户手动调没有意义），所以不是把 15 个工具名搬上来
+  （`tv_state` 用户手动调没有意义），所以不是把 16 个工具名搬上来
 - `llmReady()` 为假时面板走不到编排，命令层是**没装模型的用户**用上诊断/日志的唯一
   路径——确定性、零 token、<1s
 - 执行仍调 `tools.ts`，**不写第二套实现**（否则必然与工具/意图分类漂移）
@@ -371,7 +371,7 @@ search → detail → play 三次网络往返，很容易超时；自动出声�
 
 ```
 src/ai/
-├── tools.ts        15 个语义工具（包装 src/api/，唯一真源）
+├── tools.ts        16 个语义工具（包装 src/api/，唯一真源）
 ├── orchestrate.ts  多轮编排 + 工具 schema（常量见 5.4）
 ├── summarize.ts    工具结果摘要化（MAX_RESULT_CHARS=2048 兜底截断）
 ├── llm.ts          OpenAI 兼容调用 + token/超时/重试策略

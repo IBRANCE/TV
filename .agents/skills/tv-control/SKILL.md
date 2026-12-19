@@ -104,16 +104,16 @@ python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.
 **播放失败**：`tv_diagnose` → 不够再 `tv_logs {minLevel:"warn", limit:50}` →
 `pc_network {only_failed:true}` 看是哪一层失败。
 
-**检查更新 UI**：`pc_eval` 切 `#/settings` → 点「更新」→ 读
-`document.querySelector('[data-update-center]').innerText`；弹框读 `[role=dialog]`。
+**插件更新 UI**：`pc_eval` 切 `#/settings` → 选「本机插件」→ 点「检查更新」→
+读可升级条目的版本与按钮（「升级 v…」）。应用内更新已移除，这里只服务插件清单。
 
 **搜索并播放**：`tv_search {keyword}` 取 `site` + `vod_id` → `tv_play`。
 
 ## 红线（踩过的，必须遵守）
 
 1. **默认只读**。任何「更新 / 安装 / 卸载 / 删除 / 清空 / 重启 / 退出」动作，
-   先向用户确认。**不要点更新弹框里的「更新」**——会真的下载安装包并拉起安装器
-   （2026-11-16 事故：脚本误点，用户屏幕上弹出了安装向导）。
+   先向用户确认。应用内安装包更新已移除；「本机插件」里的「升级」会下载并替换插件，
+   同样属于写操作，不要替用户点。
 2. **同一台机器只跑一个 PC 实例**。要并行必须同时隔离：独立的应用数据目录
    （WebKit 数据目录）并**只调用该实例自己的 MCP**（端口从该进程的 netstat 取）。
    否则 `pc_eval` 会打到**别的实例**上——这是上面那次事故的根因。

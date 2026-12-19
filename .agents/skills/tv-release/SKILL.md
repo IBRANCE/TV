@@ -13,7 +13,7 @@ metadata:
 
 ## 先确认三件事（缺一不可）
 
-1. **用户明确要求发版**。不要主动打任何 tag（tag 会触发 CI，见 `AGENTS.md §5.0`）。
+1. **用户明确要求发版**。不要主动运行 `release.yml`（会建 draft Release，见 `AGENTS.md §5.0`）。
 2. **要发哪个版本号**。看 `client/package.json` 当前值，下一版按语义递增；
    没有用户指定就默认 patch +1。
 3. **发到哪里**：本地产物 / GitHub Release。只构建不上传，用户收不到；上传前要确认。
@@ -22,15 +22,15 @@ metadata:
 
 ```bash
 bash deploy/scripts/bump-version.sh --check              # 校验一致性（7 处）
-bash deploy/scripts/bump-version.sh --version 1.5.12     # 一次改齐
+bash deploy/scripts/bump-version.sh --version x.y.z      # 一次改齐
 ```
 
 - **禁止手改版本号**。`ApiServer.java` 运行期读 `VERSION`，不在替换清单里，单独 grep 必漏。
 - `CHANGELOG.md` 顶部写 `## x.y.z` 小节：`1. 2. 3.` 编号、每条 ≤60 字、≤10 条、
   面向用户（不写类名 / `fix:`）。`verify.sh` 会卡格式。
 - 更新说明只写“用户能感知的变化”，内部重构不写。
-- 站点更新日志页由 `site/scripts/sync-docs.mjs` 从 CHANGELOG 生成，只列有发版 tag 的版本；
-  纯文档改动打 `site-*` tag 单独重建。
+- 站点更新日志页由 `site/scripts/sync-docs.mjs` 从 CHANGELOG 生成，页面按「已有发布资产」
+  过滤；文档站由 `pages.yml` 在 push 到 `main` 时重建，不需要打 tag。
 
 ## 标准流程（本地）
 
@@ -56,18 +56,19 @@ sudo apt install ./release/vx.y.z/TV_x.y.z_amd64.deb
 ```
 release/vx.y.z/
 ├── TV_x.y.z_amd64.deb
-├── apiserver-*.zip / drpy-*.zip / pyrt-*.zip / ffmpeg-*.zip / guard-*.zip
+├── apiserver-*.zip / drpy-*.zip / pyrt-*.zip / ffmpeg-*.zip / node-*.zip
 ├── packages.json
 └── SHA256SUMS.txt
 ```
 
 ## 上传 GitHub Release
 
-优先手工上传（`gh release create` 或网页），不要主动打 tag 触发 CI。
-必须先 commit，产物的源码状态才能对应。
+优先手工上传（`gh release create` 或网页）。tag push 已不触发任何工作流，
+但也不要为了“试一下”去运行 `release.yml`。必须先 commit，产物的源码状态才能对应。
+tag 与 CI 发版保持一致，用 `release-v<版本>`：
 
 ```bash
-gh release create vx.y.z release/vx.y.z/* \
+gh release create release-vx.y.z release/vx.y.z/* \
   --title "TV x.y.z" --draft --notes-file <说明>
 # 检查资产名、大小、sha256，再点 Publish
 ```
@@ -79,8 +80,10 @@ gh release create vx.y.z release/vx.y.z/* \
 ## CI（需要维护者同意）
 
 `.github/workflows/release.yml` 只做 Linux 单链：deb + 插件 + `packages.json`。
-触发 tag 是 `release-v<版本>`，tag 后缀必须等于 `client/package.json`。
-**默认不要用**；本地跑同一批脚本，产物一样且不烧额度。
+**仅 `workflow_dispatch` 手动触发**（Actions → Run workflow）；版本号留空读
+`client/package.json`，不校验 tag。工作流只创建 **draft** Release（tag 为
+`release-v<版本>`），核对资产后手动 Publish。
+**默认不要用**；本地跑同一批脚本，产物一样且不烧额度。只跑校验用 `ci.yml`。
 
 ## 会重复踩的坑
 
@@ -88,7 +91,7 @@ gh release create vx.y.z release/vx.y.z/* \
 - **并行会话**：`git add -A` 会把别人的未提交改动带进来；逐个 `git add`。
 - **CHANGELOG 第一条**必须是要发的版本，`verify.sh` 只看最上面那一节。
 - **插件改了源码没升版本**：客户端只按版本号判断更新，等于没发。
-  `deploy/scripts/check-plugin-versions.sh` 会拦。
+  发版前用 `deploy/scripts/check-plugin-versions.sh --changed-ids <ids>` 手查（CI 不再自动调）。
 - **deb 缺系统 Java**：安装包不带 JRE，目标机必须有 Java 21+。
 - **`release/` 是 gitignore 的**：产物不进 git；需要留档就上传 Release。
 

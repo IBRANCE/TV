@@ -410,7 +410,6 @@ GStreamer 管线作废、MediaSource `sourceclose`，后续 append 全是 `Inval
   限制；播放器走「从 0 追加再 seek」，不依赖非零起点。
 - 依赖：`openh264dec` 由 `gst-plugins-bad` 提供；deb 的
   `bundle.linux.deb.depends` 已声明 `gstreamer1.0-plugins-bad`，Arch 上由该包直接提供。
-- 最小复现与实测数据：`tmp/2026-12-19-webkit-kernel-research/`。
 
 ## 十、改这块之前
 

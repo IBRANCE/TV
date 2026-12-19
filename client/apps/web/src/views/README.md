@@ -2,7 +2,7 @@
 
 ## 这层是干什么的
 
-路由页面组件，**16 个 `<域>View.vue`**（2026-12-17 实测）：`HomeView` / `SearchView` / `DetailView` / `PlayView` / `LiveView` / `LibraryView` / `SettingsView` / `FavoritesView` / `HistoryView` / `CategoryView` / `AiView` / `LogsView` / `DiagnosticsView` / `MeView` / `OfflineView` / `ExternalPlayView`。只做页面级组装与交互编排，业务封装在 api/stores，可复用 UI 在 `components/`（设置分区在 `components/settings/`，播放域界面在 `components/play/`）。
+路由页面组件，**17 个 `<域>View.vue`**（2026-12-19 实测）：`HomeView` / `SearchView` / `DetailView` / `PlayView` / `LiveView` / `PodcastView` / `LibraryView` / `SettingsView` / `FavoritesView` / `HistoryView` / `CategoryView` / `AiView` / `LogsView` / `DiagnosticsView` / `MeView` / `OfflineView` / `ExternalPlayView`。只做页面级组装与交互编排，业务封装在 api/stores，可复用 UI 在 `components/`（设置分区在 `components/settings/`，播放域界面在 `components/play/`）。
 
 ## 依赖谁、禁止依赖谁
 
@@ -14,7 +14,7 @@
 
 - 新页面 → `views/<名>View.vue`（PascalCase）+ `src/router/` 注册 + `App.vue` 导航挂点。
 - 页面骨架复用 `composables/` 现有钩子（`useCardCols` / `useConfirm` / `useSwipeTabs` …）；新弹层 `Teleport to="body"`（否则被 sticky 顶栏压住，§4.14）。
-- 页面里的大块（如设置里一个 section）→ 优先做成 `components/<域>/…` 子组件，View 只留骨架与编排。两个已完成的样板：`SettingsView.vue`（1,070 行）拆成 `components/settings/` 的 **15 个分区组件 + 8 个共享状态模块**（`prefsState` / `policyState` / `pluginState` / `connState` / `sourceState` / `egressState` / `aboutState` / `common`）；`PlayView.vue`（2,100 行）的策略与副作用下沉 `composables/play/` 的 **13 个模块**（`lineSwitch` / `transcode` / `audioRoute` / `castState` / `libraryPlay` …），界面块下沉 `components/play/` 的 **8 个组件**（`PlayErrorState` / `SilentHintBar` / `PlayToastBar` / `CastPanel` …）。
+- 页面里的大块（如设置里一个 section）→ 优先做成 `components/<域>/…` 子组件，View 只留骨架与编排。两个已完成的样板：`SettingsView.vue`（1,082 行）拆成 `components/settings/` 的 **15 个分区组件 + 8 个共享状态模块**（`prefsState` / `policyState` / `pluginState` / `connState` / `sourceState` / `egressState` / `aboutState` / `common`）；`PlayView.vue`（2,525 行）的策略与副作用下沉 `composables/play/` 的 **14 个模块**（`lineSwitch` / `transcode` / `audioRoute` / `castState` / `libraryPlay` …），界面块下沉 `components/play/` 的 **8 个组件**（`PlayErrorState` / `SilentHintBar` / `PlayToastBar` / `CastPanel` …）。
 
 ## 改典型需求触层表
 

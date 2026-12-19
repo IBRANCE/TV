@@ -68,9 +68,9 @@ describe('直播实测观测层', () => {
 
   it('800ms 防抖后快照进 localStorage', () => {
     observePlayFail({ name: 'CCTV1', url: 'http://a.b/x.m3u8', failCode: 'watchdog' })
-    expect(localStorage.getItem('meow.live.observe.v1')).toBeNull()
+    expect(localStorage.getItem('tv.live.observe.v1')).toBeNull()
     vi.advanceTimersByTime(900)
-    const raw = JSON.parse(localStorage.getItem('meow.live.observe.v1') || '[]')
+    const raw = JSON.parse(localStorage.getItem('tv.live.observe.v1') || '[]')
     expect(raw.length).toBe(1)
     expect(raw[0].nkey).toBe('cctv1')
   })
@@ -80,7 +80,7 @@ describe('直播实测观测层', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })))
     await flushLiveObserve()
     expect(readLiveObservePending().length).toBe(0)
-    expect(JSON.parse(localStorage.getItem('meow.live.observe.v1') || '[]').length).toBe(0)
+    expect(JSON.parse(localStorage.getItem('tv.live.observe.v1') || '[]').length).toBe(0)
 
     observePlayOk({ name: 'CCTV2', url: 'http://a.b/y.m3u8' })
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))

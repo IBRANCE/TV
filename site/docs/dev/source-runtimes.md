@@ -131,7 +131,7 @@ vbox/Fongmi 短名蜘蛛仍是旧签名，继续走 `host.js`；不要把这几�
 - 协议与 drpy 同形（`POST /{site}/{action}` + `X-DRPY-Api`），所以宿主
   `callScriptRuntime()` 一行都不用改。
 - 地址键是 **`pyRuntimeAddr`**（不是 `pyRuntime`）；解释器用系统 `python3`（`execFallback` 再试 `python`）；脚本目录 `PYRT_SCRIPTS={appData}/py-scripts`。
-- `.js` 转发目标**不写死端口**：pyrt 启动时探 9330–9334 找 `service=meow-drpy`，
+- `.js` 转发目标**不写死端口**：pyrt 启动时探 9330–9334 找 `service=tv-drpy`，
   转发失败再探一次（drpy 端口是协商出来的，写死就会 `Connection refused`）。
 - `/health` 带 `py` 能力标记；宿主据此判断「这个运行时能不能跑 .py」，
   不能跑时直接给准确原因，而不是把 `.py` 丢给 drpy 报语法错误。

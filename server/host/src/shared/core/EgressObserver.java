@@ -156,7 +156,7 @@ public final class EgressObserver {
                 String host = file.endsWith("tcp6") ? ipv6(rem[0]) : ipv4(rem[0]);
                 if (host == null || host.isEmpty()) continue;
                 if ("0.0.0.0".equals(host) || "::".equals(host)) continue;
-                // 回环是 meowd↔ApiServer 这类内部调用，不是出站；混进来会让
+                // 回环是 tvd↔ApiServer 这类内部调用，不是出站；混进来会让
                 // "观察到端口"里多出一堆随机高位端口，反而淹掉 443/80。
                 if (host.startsWith("127.") || "::1".equals(host)
                         || host.startsWith("::ffff:127.")) continue;

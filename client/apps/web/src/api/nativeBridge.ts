@@ -30,7 +30,7 @@ function pushThemeToShell(): void {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('meow:theme', pushThemeToShell)
+  window.addEventListener('tv:theme', pushThemeToShell)
   // 首帧补推一次：applyTheme 可能在模块加载前已经跑过（installThemeWatcher
   // 在 main.ts 很早的位置），那时的事件本模块收不到。
   pushThemeToShell()

@@ -30,7 +30,7 @@ const mk = (site: string, id: string, at: number): HistoryItem => ({
 describe('隐私源：锁定时观看历史也不显示（2026-12-16）', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
     setHiddenPrivacySites(null)
   })
@@ -49,7 +49,7 @@ describe('隐私源：锁定时观看历史也不显示（2026-12-16）', () => 
 
   it('listVisibleHistory 锁定时去掉隐私源条目，解锁后全部回来；listHistory 仍是完整真源', () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([mk('Secret', '1', 3000), mk('Public', '2', 2000), mk('Bili#2', '3', 1000)]),
     )
     rememberPrivacySites({ configured: true, locked: false, count: 2, sites: ['Secret', 'Bili'] })
@@ -60,13 +60,13 @@ describe('隐私源：锁定时观看历史也不显示（2026-12-16）', () => 
   })
 
   it('锁定时没缓存过名单就不误伤（不能把所有历史都藏掉）', () => {
-    localStorage.setItem('meow.history.list', JSON.stringify([mk('Public', '1', 1000)]))
+    localStorage.setItem('tv.history.list', JSON.stringify([mk('Public', '1', 1000)]))
     expect(listVisibleHistory(status()).map((x) => x.vod_id)).toEqual(['1'])
   })
 
   it('首次启动没有解锁名单时，用后端筛出的隐藏 key 也能挡住隐私源历史', () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([mk('Secret', '1', 3000), mk('Public', '2', 2000)]),
     )
     expect(listVisibleHistory(status()).map((x) => x.vod_id)).toEqual(['1', '2'])

@@ -48,13 +48,13 @@ const canResetBuiltin = computed(() => liveBuiltin.value.length < 2)
 /**
  * 直播源表变了的通知。
  *
- * <p>直播页的分组是持久缓存的（`meow.live.disk.v1`），不通知它就会出现
+ * <p>直播页的分组是持久缓存的（`tv.live.disk.v1`），不通知它就会出现
  * 「设置里删了源、直播页菜单里还在」「删掉重加、菜单两份」（2026-12-01
  * 论坛反馈）。直播页监听后整份作废缓存并按新源重建。
  */
 function notifyLivesChanged() {
   try {
-    window.dispatchEvent(new CustomEvent('meow:lives-changed'))
+    window.dispatchEvent(new CustomEvent('tv:lives-changed'))
   } catch {
     /* 非浏览器环境（测试）忽略 */
   }

@@ -75,7 +75,7 @@
 
 ## 数据在哪
 
-`~/.local/share/com.meow.tv`（Tauri 的 appData，identifier `com.meow.tv`；
+`~/.local/share/com.tv.player`（Tauri 的 appData，identifier `com.tv.player`；
 改过 `$XDG_DATA_HOME` 时跟随该变量）。
 
 | 路径 | 内容 |
@@ -94,7 +94,7 @@ sudo apt remove tv
 # 实际包名可用 dpkg -l | grep -i tv 查；也可以从软件中心卸载
 ```
 
-也可以在软件中心里卸载。**卸载不会删数据目录** `~/.local/share/com.meow.tv`：
+也可以在软件中心里卸载。**卸载不会删数据目录** `~/.local/share/com.tv.player`：
 要彻底清干净就手动删这个目录（先看 [备份与恢复](/guide/backup)）；重装后插件与数据仍在。
 
 ## 相关

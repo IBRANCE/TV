@@ -33,7 +33,7 @@ export { isLoopbackUrl }
  *   （9979 被占用时会顺延到 9980/9981…），所以不能再写死 9979。
  *
  * 取值优先级：
- *   1. localStorage['meow.api']   —— 用户在设置页手填的地址，最高优先
+ *   1. localStorage['tv.api']   —— 用户在设置页手填的地址，最高优先
  *   2. Tauri boot_info 返回的 backend_base —— 插件实际监听的端口
  *   3. VITE_API_BASE               —— 构建期注入
  *   4. 空串（同源）
@@ -49,14 +49,14 @@ let desktopBase = ''
 /**
  * 桌面端的手填地址。
  *
- * 只有用户在**桌面端**设置页保存过（写过 `meow.api.scope = 'desktop'`）
+ * 只有用户在**桌面端**设置页保存过（写过 `tv.api.scope = 'desktop'`）
  * 才算数；否则一律忽略——避免 Web 调试期的残留把桌面端指到错误端口。
  */
 function readManualForDesktop(): string {
   if (typeof localStorage === 'undefined') return ''
-  const scope = localStorage.getItem('meow.api.scope')
+  const scope = localStorage.getItem('tv.api.scope')
   if (scope !== 'desktop') return ''
-  const v = localStorage.getItem('meow.api')
+  const v = localStorage.getItem('tv.api')
   return v ? v.replace(/\/$/, '') : ''
 }
 
@@ -64,7 +64,7 @@ function resolveBase(): string {
   // 桌面端的地址由插件协商决定，**不能被历史遗留的手填地址劫持**。
   //
   // 实测踩坑：开发期在 Web 端调试时往 localStorage 写过
-  // `meow.api = http://127.0.0.1:30011`，桌面版 WebView 复用了同一份
+  // `tv.api = http://127.0.0.1:30011`，桌面版 WebView 复用了同一份
   // localStorage，导致视频流走了那个旧后端，而不是插件起的 9980。
   // 桌面端要手动指定地址，应走「设置 → 后端地址」，那条路径会同时写
   // localStorage 并打上 scope 标记（见 setRuntimeBase）。
@@ -86,10 +86,10 @@ function resolveBase(): string {
   }
 
   const runtime =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('meow.api') : null
+    typeof localStorage !== 'undefined' ? localStorage.getItem('tv.api') : null
   const scope =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('meow.api.scope') : null
-  // 裸 `meow.api` 只有设置页保存过（同时写了 `meow.api.scope`）才可信。
+    typeof localStorage !== 'undefined' ? localStorage.getItem('tv.api.scope') : null
+  // 裸 `tv.api` 只有设置页保存过（同时写了 `tv.api.scope`）才可信。
   // 其余一律忽略：同一浏览器里 Web 调试留下的旧地址会把子路径入口
   // 的请求劫持到外网后端。
   if (runtime && scope) return runtime.replace(/\/$/, '')
@@ -101,14 +101,14 @@ function resolveBase(): string {
   /*
    * 同源兜底必须带上「文档所在目录」当前缀。
    *
-   * 反向代理把应用挂在子路径（如 `/app/meow/`）下时，写死 `/api` 会打到
+   * 反向代理把应用挂在子路径（如 `/app/tv/`）下时，写死 `/api` 会打到
    * 宿主根。路由是 hash 模式，pathname 恒等于文档目录，直接拿来用。
    */
   if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) {
     let dir = location.pathname
     if (dir.endsWith('/index.html')) dir = dir.slice(0, -'/index.html'.length) + '/'
     if (!dir.endsWith('/')) {
-      // 末段没有扩展名就当目录（/app/meow），有扩展名就当文件
+      // 末段没有扩展名就当目录（/app/tv），有扩展名就当文件
       const last = dir.slice(dir.lastIndexOf('/') + 1)
       dir = last.includes('.') ? dir.slice(0, dir.lastIndexOf('/')) : dir
     }
@@ -132,12 +132,12 @@ function base(): string {
 function uploadTrace(t: TraceRecord): void {
   try {
     const token =
-      typeof localStorage !== 'undefined' ? localStorage.getItem('meow.authToken') : null
+      typeof localStorage !== 'undefined' ? localStorage.getItem('tv.authToken') : null
     const body = JSON.stringify(t)
     // 64KB 是后端 ingest 的硬上限；超了说明 meta 失控，宁可丢也不发坏包
     if (body.length > 60_000) return
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (token) headers['X-Meow-Token'] = token
+    if (token) headers['X-TV-Token'] = token
     void fetch(`${base()}/api/trace/ingest`, {
       method: 'POST',
       headers,
@@ -199,11 +199,11 @@ export function reportClientLog(
     // 写操作令牌：后端把 _clientlog 纳入了写鉴权（2026-11-27，防日志注入/刷缓冲），
     // 没带就是 401 —— 而这条通道本身必须静默，所以只在有令牌时才带。
     const token =
-      typeof localStorage !== 'undefined' ? localStorage.getItem('meow.authToken') : null
+      typeof localStorage !== 'undefined' ? localStorage.getItem('tv.authToken') : null
     void fetch(`${base()}/api/_clientlog`, {
       method: 'POST',
       headers: token
-        ? { 'Content-Type': 'application/json', 'X-Meow-Token': token }
+        ? { 'Content-Type': 'application/json', 'X-TV-Token': token }
         : { 'Content-Type': 'application/json' },
       body: JSON.stringify({ level, tag, text: msg }),
       /*
@@ -250,7 +250,7 @@ function noteNetFailure() {
   if (netFailStamps.length >= 5) {
     netFailStamps = []
     try {
-      window.dispatchEvent(new CustomEvent('meow:net-unhealthy'))
+      window.dispatchEvent(new CustomEvent('tv:net-unhealthy'))
     } catch {
       /* 非浏览器环境（测试）忽略 */
     }
@@ -285,7 +285,7 @@ export interface PluginInfo {
   tool: boolean
   /** 插件声明的应用侧插件 API 版本（缺省 1） */
   plugin_api?: number
-  /** 兼容标识（如 meow.drpy.v1），空串表示未声明 */
+  /** 兼容标识（如 tv.drpy.v1），空串表示未声明 */
   compat_id?: string
   /** 能力位（js / py / park / hgx / backend / danmaku / guard …） */
   capabilities?: string[]
@@ -360,7 +360,7 @@ export async function initBackend(
        */
       if (manual && !isLoopbackUrl(manual)) return info
       // 桌面端只有「用户在桌面端设置页保存过」的地址才算数（scope=desktop）。
-      // 不能用历史残留的 bare meow.api —— 那会把 desktopBase 一直留空，
+      // 不能用历史残留的 bare tv.api —— 那会把 desktopBase 一直留空，
       // 结果是首页显示"后端未连接"（实测踩过）。
       const nowManual = readManualForDesktop()
       if (nowManual && !isLoopbackUrl(nowManual)) return info
@@ -455,20 +455,20 @@ export async function bootInfo(): Promise<BootInfo | null> {
 export function readManualApi(): string {
   if (typeof localStorage === 'undefined') return ''
   if (isDesktopShell()) return readManualForDesktop()
-  return localStorage.getItem('meow.api') || ''
+  return localStorage.getItem('tv.api') || ''
 }
 
 /** 设置页改了地址后调用，让 base 立即生效 */
 export function setRuntimeBase(url: string | null) {
   if (typeof localStorage === 'undefined') return
   if (url && url.trim()) {
-    localStorage.setItem('meow.api', url.trim())
+    localStorage.setItem('tv.api', url.trim())
     // 打上来源标记：只有桌面端主动保存的地址才在桌面端生效，
     // 避免 Web 调试期的残留污染桌面版（见 resolveBase 的注释）
-    localStorage.setItem('meow.api.scope', isDesktopShell() ? 'desktop' : 'web')
+    localStorage.setItem('tv.api.scope', isDesktopShell() ? 'desktop' : 'web')
   } else {
-    localStorage.removeItem('meow.api')
-    localStorage.removeItem('meow.api.scope')
+    localStorage.removeItem('tv.api')
+    localStorage.removeItem('tv.api.scope')
   }
   /*
    * 广播一次：清空地址时 App 层要尝试「零配置自启」（TV 用内置 jar 起网关），
@@ -476,7 +476,7 @@ export function setRuntimeBase(url: string | null) {
    * 用自定义事件而不是 storage 事件：storage 只在**其他标签页**触发。
    */
   try {
-    window.dispatchEvent(new CustomEvent('meow:apibase', { detail: url }))
+    window.dispatchEvent(new CustomEvent('tv:apibase', { detail: url }))
   } catch {
     /* 无 window 环境（SSR/测试）忽略 */
   }
@@ -622,19 +622,19 @@ async function requestUncached<T>(
     // 写操作令牌：后端设了 authToken 才需要（见 policy.json）。
     // 每个请求都带——GET 上它被后端忽略，省掉"哪些请求要带"的分支。
     const token =
-      typeof localStorage !== 'undefined' ? localStorage.getItem('meow.authToken') : null
+      typeof localStorage !== 'undefined' ? localStorage.getItem('tv.authToken') : null
     const headers: Record<string, string> = {}
     if (body) headers['Content-Type'] = 'application/json'
-    if (token) headers['X-Meow-Token'] = token
+    if (token) headers['X-TV-Token'] = token
     // 只有业务动作进行中才带链路头：健康检查/轮询不能把 trace 存储打满
     const traceId = currentTraceId()
     if (traceId) {
-      headers['X-Meow-Trace'] = traceId
+      headers['X-TV-Trace'] = traceId
       // 场景/目标随请求带过去：成功链路不一定上报（10% 采样），
       // 后端自建的 trace 也要有正确的 scene，而不是全叫 backend。
       const at = activeTrace()
-      if (at?.scene) headers['X-Meow-Scene'] = at.scene
-      if (at?.goal) headers['X-Meow-Goal'] = at.goal
+      if (at?.scene) headers['X-TV-Scene'] = at.scene
+      if (at?.goal) headers['X-TV-Goal'] = at.goal
     }
     const res = await fetch(base() + path, {
       method,
@@ -1080,9 +1080,9 @@ export async function postLiveObserve(items: LiveObserveRecord[]): Promise<boole
   if (!items.length) return true
   try {
     const token =
-      typeof localStorage !== 'undefined' ? localStorage.getItem('meow.authToken') : null
+      typeof localStorage !== 'undefined' ? localStorage.getItem('tv.authToken') : null
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (token) headers['X-Meow-Token'] = token
+    if (token) headers['X-TV-Token'] = token
     const r = await fetch(`${base()}/api/live/observe`, {
       method: 'POST',
       headers,
@@ -1227,7 +1227,7 @@ function isLanPage(): boolean {
   const h = (location.hostname || '').toLowerCase()
   if (!h) return false
   if (h === 'localhost' || h.startsWith('127.') || h === '[::1]') return false
-  // tauri.localhost / TV 的 meow.local 都不是接收端能访问的地址
+  // tauri.localhost / TV 的 tv.local 都不是接收端能访问的地址
   if (h.endsWith('.localhost') || h.endsWith('.local')) return false
   return true
 }
@@ -1239,7 +1239,7 @@ function isLanPage(): boolean {
  * <ul>
  *   <li>页面本身是局域网 http（浏览器直连 / 手动填 LAN 后端）→ 用 `location.origin`；
  *       同源与子路径部署都成立，不需要令牌</li>
- *   <li>PC（tauri.localhost）/ TV（meow.local）/ localhost 开发页 → 问后端要
+ *   <li>PC（tauri.localhost）/ TV（tv.local）/ localhost 开发页 → 问后端要
  *       `/api/cast/base`，它在 0.0.0.0 起一个白名单+令牌的旁路监听</li>
  *   <li>拿不到（没有局域网地址 / 监听起不来）→ 返回 null，调用方提示用户</li>
  * </ul>
@@ -1410,7 +1410,7 @@ export interface Policy {
   jsRuntime?: string
   /** 是否按 ads 表丢弃 m3u8 广告分片（默认 false，非上游语义） */
   filterAds?: boolean
-  /** 写操作令牌；设置后写端点要求 X-Meow-Token */
+  /** 写操作令牌；设置后写端点要求 X-TV-Token */
   authToken?: string
   /** CORS 额外白名单（局域网分端口部署时用） */
   corsOrigins?: string[]

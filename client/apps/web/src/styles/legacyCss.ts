@@ -114,7 +114,7 @@ export function detectLegacyCss(): void {
     // 留一条可查的痕迹：排障时不用再猜"到底降级了没"
     try {
       console.warn(
-        '[meow] 老内核降级已启用，缺失特性: ' + missing.join(', ') +
+        '[tv] 老内核降级已启用，缺失特性: ' + missing.join(', ') +
           (lacksColorMix ? '（另缺 color-mix，仅颜色退化）' : '') +
           '（UA: ' + uaText() + '）',
       )

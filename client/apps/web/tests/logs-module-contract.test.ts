@@ -87,7 +87,7 @@ describe('日志模块：缓冲本身要稳', () => {
   })
 
   it('有 debug 级别开关（调试打印不该写死在 stdout）', () => {
-    expect(s).toContain('MEOW_LOG_LEVEL')
+    expect(s).toContain('TV_LOG_LEVEL')
     expect(s).toContain('public static boolean debugEnabled()')
   })
 
@@ -128,7 +128,7 @@ describe('日志页：渲染有上界 + 计数可见', () => {
   it('客户端带上写令牌（_clientlog 已纳入写鉴权）', () => {
     expect(read(CLIENT)).toContain('tail')
     expect(read(join(ROOT, 'client', 'apps', 'web', 'src', 'api', 'index.ts'))).toContain(
-      "'X-Meow-Token': token",
+      "'X-TV-Token': token",
     )
   })
 })
@@ -138,7 +138,7 @@ describe('日志页：渲染有上界 + 计数可见', () => {
  *
  * 锁的是"模型能不能回答这三类问题"：
  *   · 为什么点什么都慢  → health 的线程池水位 + 上次搜索耗时
- *   · 为什么一直转不完  → /api/transcode?action=list + meow_transcode 工具
+ *   · 为什么一直转不完  → /api/transcode?action=list + tv_transcode 工具
  *   · 为什么搜不到      → 搜索规模进诊断（SEARCH_ALL_EMPTY / SOURCES_MOSTLY_BROKEN）
  */
 describe('AI 面板：线程池 / 转码 / 搜索诊断', () => {
@@ -169,12 +169,12 @@ describe('AI 面板：线程池 / 转码 / 搜索诊断', () => {
     expect(API_SRC).toContain('if ("list".equals(q.get("action")))')
   })
 
-  it('meow_transcode 在三条通路上都注册了（UI / MCP / 提示词）', () => {
-    expect(TOOLS).toContain('export async function meowTranscode')
-    expect(TOOLS).toContain("{ name: 'meow_transcode'")
-    expect(ORCH).toContain('meow_transcode: {')
-    expect(BRIDGE).toContain('meow_transcode: () => tools.meowTranscode()')
-    expect(read(join(ROOT, 'client', 'apps', 'web', 'src', 'ai', 'prompt.ts'))).toContain('meow_transcode')
+  it('tv_transcode 在三条通路上都注册了（UI / MCP / 提示词）', () => {
+    expect(TOOLS).toContain('export async function tvTranscode')
+    expect(TOOLS).toContain("{ name: 'tv_transcode'")
+    expect(ORCH).toContain('tv_transcode: {')
+    expect(BRIDGE).toContain('tv_transcode: () => tools.tvTranscode()')
+    expect(read(join(ROOT, 'client', 'apps', 'web', 'src', 'ai', 'prompt.ts'))).toContain('tv_transcode')
   })
 
   it('搜索规模进诊断：区分"源全失败"与"确实没这部片"', () => {
@@ -183,9 +183,9 @@ describe('AI 面板：线程池 / 转码 / 搜索诊断', () => {
     // 判据必须用到 total/returned，否则两种情况的建议会一样
     expect(DIAG).toContain('s.search.returned')
     expect(DIAG).toContain('countBackend(')
-    // meow_search 要写规模快照，collectSources 要读
-    expect(TOOLS).toContain('__meowSearchStats')
-    expect(DIAG).toContain('__meowSearchStats')
+    // tv_search 要写规模快照，collectSources 要读
+    expect(TOOLS).toContain('__tvSearchStats')
+    expect(DIAG).toContain('__tvSearchStats')
   })
 
   it('AI 自身失败写日志（面板事件 + 宿主上送）', () => {
@@ -194,7 +194,7 @@ describe('AI 面板：线程池 / 转码 / 搜索诊断', () => {
     expect(ORCH).toContain('reportClientLog(')
   })
 
-  it('meow_logs 支持增量 sinceId', () => {
+  it('tv_logs 支持增量 sinceId', () => {
     expect(TOOLS).toContain('sinceId?: number')
     expect(TOOLS).toContain('fetchServerLogs({ since, limit: 500 })')
     expect(BRIDGE).toContain('sinceId: typeof a.sinceId')

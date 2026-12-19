@@ -41,7 +41,7 @@ export interface ChatMsg {
   /**
    * 待用户确认的界面动作（confirm 级）。
    *
-   * 模型调 meow_act 时只能拿到 needsConfirm；真正的执行由这里的按钮触发，
+   * 模型调 tv_act 时只能拿到 needsConfirm；真正的执行由这里的按钮触发，
    * 复用 ActionRegistry 的 approved 通道。
    */
   actConfirm?: { id: string; title: string; args?: Record<string, unknown> }

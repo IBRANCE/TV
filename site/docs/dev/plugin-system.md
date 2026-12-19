@@ -29,16 +29,16 @@ sidecar 或其他本地插件。插件本体不进安装包，运行时从插件
 - `plugin_install`（`lib.rs`）：停旧进程 → 装 → 启用并启动验证 → `finalize`。
 
 **插件全部外置**：安装包不带 `plugins/`，默认首开是「后端未连接」。
-插件根只有两个来源（`resolve_plugins_root`）：`MEOW_PLUGINS` 环境变量（开发，路径必须已存在），
+插件根只有两个来源（`resolve_plugins_root`）：`TV_PLUGINS` 环境变量（开发，路径必须已存在），
 或 `{appData}/plugins`（正式安装唯一位置）。Linux 上 `{appData}` 是
-`~/.local/share/com.meow.tv`（Tauri `app_data_dir()`，identifier `com.meow.tv`）。
+`~/.local/share/com.tv.player`（Tauri `app_data_dir()`，identifier `com.tv.player`）。
 不保留 `resource_dir()/plugins`：dev 下那就是 `target/debug/`，
 残留会让「清空 `{appData}` 的裸安装」仍然"发现有插件"。
 
 ### 1.2 目录布局
 
 ```
-~/.local/share/com.meow.tv/
+~/.local/share/com.tv.player/
 ├── plugins/<id>/          ← 生效目录（只读这里）
 ├── plugins.d/             ← installed.json / download-cache / <id>.tmp / <id>.bak
 │                            / local-manifest-<ms>.json / import-<s>.tmp
@@ -156,7 +156,7 @@ Rust 侧默认不预置插件源（`SourceList::default` 为空），桌面设�
       "display_name": "影视后端", "version": "1.0.0", "platform": ["linux-x64"],
       "size": 1234567, "sha256": "0f8a60aa…",
       "url": "apiserver-1.1.6.zip", "requires": [], "hidden": false,
-      "plugin_api": 1, "compat_id": "meow.apiserver.v1",
+      "plugin_api": 1, "compat_id": "tv.apiserver.v1",
       "capabilities": ["backend"]
     }
   }
@@ -179,7 +179,7 @@ Rust 侧默认不预置插件源（`SourceList::default` 为空），桌面设�
 | `requires` | 递归安装，**无环检测**，清单不要写环 |
 | `platform` / `api_version` / `lasttime` / `author` / `homepage` | 解析或有元数据，但不校验、不过滤；桌面插件列表不展示 |
 | `plugin_api` | 应用侧插件 API 版本。缺省按 `1`；显式声明非 `1` 在**下载前**拒绝 |
-| `compat_id` | 兼容标识（如 `meow.drpy.v1`）。只展示与运行时握手，不参与版本比较；非空时校验字符集/长度 |
+| `compat_id` | 兼容标识（如 `tv.drpy.v1`）。只展示与运行时握手，不参与版本比较；非空时校验字符集/长度 |
 | `capabilities` | 能力位（`js` / `py` / `park` / `hgx` / `backend` / `danmaku` …），设置页展示 |
 
 条目级 `min_app_version` 在 `install_from_index` 校验：低于要求直接拒绝。
@@ -321,7 +321,7 @@ Rust 只消费 `capability == "backend"`（`is_backend`）；没写时按 `id ==
 ### 4.3 占位符
 
 `args` 与 `env` 的值里可用 `{port}`、`{dataDir}`、`{appData}`
-（Linux 上是 `~/.local/share/com.meow.tv`）。工具型插件的 `inject` 额外支持 `{pluginDir}`。
+（Linux 上是 `~/.local/share/com.tv.player`）。工具型插件的 `inject` 额外支持 `{pluginDir}`。
 
 danmu-api 的端口走环境变量而不是命令行：`"env": { "DANMU_API_PORT": "{port}" }`。
 
@@ -426,7 +426,7 @@ danmu-api 用同一套机制，健康端点就是一个真实弹幕查询
 
 后端接线（`server/host/src/shared/ApiServer.java`）：
 - 运行时地址：`.js` 取 `policy.json` 的 `jsRuntime`；
-  `.py` 优先 `pyRuntimeAddr`（`MEOW_PY_RUNTIME` 环境变量），未配才回落 `jsRuntime`。
+  `.py` 优先 `pyRuntimeAddr`（`TV_PY_RUNTIME` 环境变量），未配才回落 `jsRuntime`。
 - `.js` 站点的动作转发到 `POST {jsRuntime}/{site}/{action}`，请求体原样，另带
   `X-DRPY-Api`（脚本地址）与 `X-DRPY-Ext`（ext 的 URL 编码）。运行时不需要
   反查站点表。
@@ -542,7 +542,7 @@ jar 也会短暂占用），旧目录改名最多试 6 次（首次失败等 800
   <br>为什么这样定：Rust 的 `state_of()` 对运行中的插件恒返回 `enabled: true`，
   只反映当前进程；不落盘的话开关显示"开"、下次启动却不会起（2026-11-20 用户报）。
 - 前端在**安装或启动后端插件后清掉手填地址**（`clearManualApiForPlugin()` →
-  清 `meow.api` / `meow.api.scope`）：否则 `resolveBase()` 里非回环手填地址优先于
+  清 `tv.api` / `tv.api.scope`）：否则 `resolveBase()` 里非回环手填地址优先于
   插件地址，用户以为切回了本机、实际仍连之前填的 NAS。
 - `boot_info.fatal_reason` 只在 `required && enabled && phase == failed` 时给出。
   用户主动关掉（`enabled=false`）或手动停止（`stopped`）都不算故障。
@@ -630,7 +630,7 @@ release 端点返回的是描述 release 的 JSON，清单是其中名为 `packa
       "version": "1.0.0", "display_name": "影视后端", "desc": "宿主后端…",
       "size": 1234567, "sha256": "0f8a60aa…", "url": "apiserver-1.0.0.zip",
       "requires": [], "hidden": false, "lasttime": "2026-12-14",
-      "plugin_api": 1, "compat_id": "meow.apiserver.v1",
+      "plugin_api": 1, "compat_id": "tv.apiserver.v1",
       "capabilities": ["backend"]
     }
   }

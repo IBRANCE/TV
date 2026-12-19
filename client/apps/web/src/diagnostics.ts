@@ -60,9 +60,9 @@ function loadDiag<T>(key: string, max: number): T[] {
   }
 }
 
-const errors: RuntimeError[] = loadDiag<RuntimeError>('meow.diag.errors.v1', MAX_ERRORS)
+const errors: RuntimeError[] = loadDiag<RuntimeError>('tv.diag.errors.v1', MAX_ERRORS)
 const net: NetRecord[] = []
-const netFail: NetRecord[] = loadDiag<NetRecord>('meow.diag.netfail.v1', MAX_NET_FAIL)
+const netFail: NetRecord[] = loadDiag<NetRecord>('tv.diag.netfail.v1', MAX_NET_FAIL)
 
 /**
  * 持久化错误/失败请求（2026-12-01）。
@@ -76,8 +76,8 @@ function persistDiagSoon(): void {
   diagSaveTimer = setTimeout(() => {
     diagSaveTimer = null
     try {
-      localStorage.setItem('meow.diag.errors.v1', JSON.stringify(errors.slice(-MAX_ERRORS)))
-      localStorage.setItem('meow.diag.netfail.v1', JSON.stringify(netFail.slice(-MAX_NET_FAIL)))
+      localStorage.setItem('tv.diag.errors.v1', JSON.stringify(errors.slice(-MAX_ERRORS)))
+      localStorage.setItem('tv.diag.netfail.v1', JSON.stringify(netFail.slice(-MAX_NET_FAIL)))
     } catch {
       /* 配额/隐私模式 */
     }
@@ -102,7 +102,7 @@ function recordNet(r: NetRecord) {
 export function installDiagnostics() {
   if (typeof window === 'undefined') return
   const w = window as unknown as Record<string, unknown>
-  if (w.__meowDiag) return // 只装一次
+  if (w.__tvDiag) return // 只装一次
 
   // ---- JS 错误 ----
   window.addEventListener('error', (e) => {
@@ -213,7 +213,7 @@ export function installDiagnostics() {
     return origOpen.call(this, method, url, ...rest)
   }
 
-  w.__meowDiag = {
+  w.__tvDiag = {
     // MCP 侧只读这些
     errors: () => errors.slice(),
     net: () => net.slice(),
@@ -228,8 +228,8 @@ export function installDiagnostics() {
       netFail.length = 0
       try {
         if (typeof localStorage !== 'undefined') {
-          localStorage.removeItem('meow.diag.errors.v1')
-          localStorage.removeItem('meow.diag.netfail.v1')
+          localStorage.removeItem('tv.diag.errors.v1')
+          localStorage.removeItem('tv.diag.netfail.v1')
         }
       } catch {
         /* ignore */

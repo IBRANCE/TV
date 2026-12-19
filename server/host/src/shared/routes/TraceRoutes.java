@@ -293,7 +293,7 @@ public final class TraceRoutes {
         byte[] data = bos.toByteArray();
         ex.getResponseHeaders().set("Content-Type", "application/zip");
         ex.getResponseHeaders().set("Content-Disposition",
-                "attachment; filename=\"meow-diagnostics.zip\"");
+                "attachment; filename=\"tv-diagnostics.zip\"");
         ex.getResponseHeaders().set("Cache-Control", "no-store");
         ex.sendResponseHeaders(200, data.length);
         ex.getResponseBody().write(data);

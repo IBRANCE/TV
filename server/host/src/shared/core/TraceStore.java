@@ -68,7 +68,7 @@ public final class TraceStore {
         try {
             java.util.concurrent.ScheduledExecutorService se =
                     java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-                        Thread t = new Thread(r, "meow-trace-sweep");
+                        Thread t = new Thread(r, "tv-trace-sweep");
                         t.setDaemon(true);
                         return t;
                     });

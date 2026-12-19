@@ -103,7 +103,7 @@ export async function setSitePrivacy(key: string, priv: boolean): Promise<Privac
 }
 
 /** 锁定态下经后端筛出的隐藏 site key；null = 还没问过后端。 */
-const HIDDEN_CACHE_KEY = 'meow.privacy.hidden'
+const HIDDEN_CACHE_KEY = 'tv.privacy.hidden'
 
 function readHiddenSites(): string[] | null {
   try {
@@ -158,7 +158,7 @@ export async function syncHiddenPrivacySites(sites: string[]): Promise<string[]>
 }
 
 /** 上次解锁时记下的隐私源 key 名单的 localStorage 键。 */
-const SITE_CACHE_KEY = 'meow.privacy.sites'
+const SITE_CACHE_KEY = 'tv.privacy.sites'
 
 /**
  * 把解锁时 /api/privacy/status 下发的 sites 名单记到 localStorage。

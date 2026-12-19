@@ -62,7 +62,7 @@
 - 请求时**不把 `;md5;` 段发出去**：客户端先取前半段 URL 下载，再对文件算 MD5 比对
 - 默认是**宽松模式**：MD5 不一致只记日志并继续挂载（配置作者换了包忘改 hash 很常见，
   直接拒绝会让整站静默消失）；要严格拒绝，设 `policy.jarStrictMd5=true`
-  或启动参数 `-Dmeow.jarStrictMd5=true`
+  或启动参数 `-Dtv.jarStrictMd5=true`
 - **jar URL 必须带 `;md5;`**（或用带版本的不可变文件名）；不写时缓存命中就直接复用，
   换 jar 后客户端会一直用旧缓存
 - 规范要求是 dex jar（ZIP 内有 `classes.dex`）。桌面端不写 `spiderJvm` 时，

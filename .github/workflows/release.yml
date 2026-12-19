@@ -85,7 +85,7 @@ jobs:
       # 干净 runner 上没有 dist 会整组失败；与 ci.yml 的 web job 保持同序。
       - name: 构建前端产物
         working-directory: client
-        run: pnpm --filter @meow/web build
+        run: pnpm --filter @tv/web build
 
       - name: 单元测试（vitest 全量）
         working-directory: client/apps/web
@@ -115,7 +115,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: meow-linux
+          name: tv-linux
           path: release/out/*
           if-no-files-found: error
 
@@ -128,7 +128,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: meow-linux
+          name: tv-linux
           path: out
 
       - name: 生成 SHA256SUMS

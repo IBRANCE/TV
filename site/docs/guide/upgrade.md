@@ -16,9 +16,9 @@ sudo apt install ./TV_<新版本>_amd64.deb
 ```
 
 - 覆盖安装会替换 `/usr/bin/tv-player` 和桌面入口，**不会动**
-  `~/.local/share/com.meow.tv`（数据、插件、偏好都在那里）。
-- 从旧 identifier 升级时，若新目录为空、旧目录 `~/.local/share/com.meow.player` 存在，
-  首次启动会把它整体复制过来；确认数据都在后再自行清理旧目录。
+  `~/.local/share/com.tv.player`（数据、插件、偏好都在那里）。
+- 从旧 identifier 升级时，若新目录为空，首次启动会把旧的 `com.*.tv` / `com.*.player`
+  数据目录整体复制过来；确认数据都在后再自行清理旧目录。
 - 装完要重启应用：托盘里的旧进程还在时先彻底退出（关闭窗口默认只是收进托盘），再重新打开。
 - **应用内更新已移除**：不会在应用里检查/下载新安装包，升级只走上面的 deb 覆盖安装。
   插件更新在「本机插件」里单独进行。
@@ -60,7 +60,7 @@ sudo apt remove tv
 # 实际包名可用 dpkg -l | grep -i tv 查；也可以从软件中心卸载
 ```
 
-卸载**不会删** `~/.local/share/com.meow.tv`（`data/`、`plugins/`、`desktop-prefs.json`
+卸载**不会删** `~/.local/share/com.tv.player`（`data/`、`plugins/`、`desktop-prefs.json`
 和 WebView 本地存储都在这里）。要清干净就手动删这个目录，删之前先看 [备份与恢复](/guide/backup)。
 
 只清某一部分时：

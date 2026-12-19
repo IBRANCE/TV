@@ -6,7 +6,7 @@
   "fatal": false,
   "version": "0.0.4",
   "pluginApi": 1,
-  "compatId": "meow.apiserver.v1",
+  "compatId": "tv.apiserver.v1",
   "capabilities": ["backend"],
   "exec": "java",
   "execFallback": [
@@ -42,6 +42,6 @@
   "distDir": "dist",
   "autostart": true,
   "env": {
-    "MEOW_BIND": "127.0.0.1"
+    "TV_BIND": "127.0.0.1"
   }
 }

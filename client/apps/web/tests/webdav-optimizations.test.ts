@@ -27,7 +27,7 @@ const CFG: WebdavConfig = {
   url: 'http://nas:5005/ceshi',
   user: 'admin',
   pass: 'pw',
-  dir: 'meow',
+  dir: 'tv',
   syncHistory: true,
   syncPrefs: true,
   syncSearchHistory: true,
@@ -67,7 +67,7 @@ function mockDav(routes: Record<string, Reply | ((body: string) => Reply)>) {
 
 beforeEach(() => {
   localStorage.clear()
-  localStorage.setItem('meow.webdav', JSON.stringify(CFG))
+  localStorage.setItem('tv.webdav', JSON.stringify(CFG))
   __setRetryDelaysForTest([0, 1, 1])
 })
 
@@ -81,7 +81,7 @@ afterEach(() => {
 describe('pushHistory：先合并远端再上传', () => {
   it('PUT 的是并集，且远端独有条目被写回本地', async () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([
         { site: 'A', siteName: 'A', vod_id: 'local', vod_name: '本机', vod_pic: '', at: 2000 },
       ]),
@@ -111,7 +111,7 @@ describe('pushHistory：先合并远端再上传', () => {
 
   it('远端 404（首次上传）不阻断，按本地内容 PUT', async () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([{ site: 'A', siteName: 'A', vod_id: 'x', vod_name: '', vod_pic: '', at: 1 }]),
     )
     const { puts } = mockDav({
@@ -199,9 +199,9 @@ describe('片头标记', () => {
   it('setSkipMark 广播变更事件（用于触发上传）', () => {
     let hit = 0
     const fn = () => hit++
-    window.addEventListener('meow:skipmarks-changed', fn)
+    window.addEventListener('tv:skipmarks-changed', fn)
     setSkipMark('A', '1', { intro: 42 })
-    window.removeEventListener('meow:skipmarks-changed', fn)
+    window.removeEventListener('tv:skipmarks-changed', fn)
     expect(hit).toBe(1)
   })
 
@@ -266,9 +266,9 @@ describe('pruneSnapshotsTo', () => {
 describe('webdavPing 文件计数', () => {
   it('小写 d:href 也能数出来（SabreDAV/Nextcloud 风格）', async () => {
     const body =
-      '<d:multistatus><d:href>/m/meow/</d:href>' +
-      '<d:href>/m/meow/history.json</d:href>' +
-      '<d:href>/m/meow/backups/</d:href></d:multistatus>'
+      '<d:multistatus><d:href>/m/tv/</d:href>' +
+      '<d:href>/m/tv/history.json</d:href>' +
+      '<d:href>/m/tv/backups/</d:href></d:multistatus>'
     ;(globalThis as { fetch: unknown }).fetch = vi.fn(async () => ({
       ok: true,
       status: 200,

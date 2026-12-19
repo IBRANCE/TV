@@ -6,7 +6,7 @@
  * 通用截断只是兜底。
  *
  * 两条铁律：
- *   1. meow_play **不回完整地址**（几百字符的签名 URL，模型用不上，还容易复述出去）
+ *   1. tv_play **不回完整地址**（几百字符的签名 URL，模型用不上，还容易复述出去）
  *   2. 超过 2KB 一律截断并标注，让模型知道信息不全
  */
 
@@ -87,7 +87,7 @@ export function summarizeState(data: StateLike | undefined): unknown {
       .slice(-3)
       .map((l) => l.text.slice(0, 100)),
     // ★ 概况而非日志正文：让模型先看到"哪个级别有多少条、有哪些模块"，
-    //   再决定 meow_logs 怎么筛（行数/级别/模块由它判断，不在这里预设）。
+    //   再决定 tv_logs 怎么筛（行数/级别/模块由它判断，不在这里预设）。
     日志条数: data.logCounts || undefined,
     日志模块: (data.logTags || []).slice(0, 12),
     日志不可用: data.logHint || undefined,
@@ -179,14 +179,14 @@ export function clampResult(value: unknown): string {
  * 用一张表而不是 if 链：加工具时只加一行，不会漏掉某个分支。
  */
 const SUMMARY: Record<string, (data: unknown) => unknown> = {
-  meow_search: (d) => summarizeSearch(d as SearchHitLike[]),
-  meow_play: (d) => summarizePlay(d as PlayOutLike),
-  meow_state: (d) => summarizeState(d as StateLike),
-  meow_logs: (d) => summarizeLogs(d as LogsLike),
-  meow_sources: (d) => summarizeSources(d as SourcesLike),
-  meow_diagnose: (d) => summarizeDiagnosis(d as DiagnosisLike),
+  tv_search: (d) => summarizeSearch(d as SearchHitLike[]),
+  tv_play: (d) => summarizePlay(d as PlayOutLike),
+  tv_state: (d) => summarizeState(d as StateLike),
+  tv_logs: (d) => summarizeLogs(d as LogsLike),
+  tv_sources: (d) => summarizeSources(d as SourcesLike),
+  tv_diagnose: (d) => summarizeDiagnosis(d as DiagnosisLike),
   // 链路/体检/动作的结果本身就可能超 2KB，必须压成"结论 + 失败段 + 证据"
-  meow_trace: (d) => {
+  tv_trace: (d) => {
     const o = d as { trace?: any; items?: any[]; source?: string }
     if (o?.trace) {
       const t = o.trace
@@ -208,7 +208,7 @@ const SUMMARY: Record<string, (data: unknown) => unknown> = {
       fails: (t.fails || []).slice(0, 3).map((s: any) => `${s.stage}${s.code ? ':' + s.code : ''}`),
     }))
   },
-  meow_doctor: (d) => {
+  tv_doctor: (d) => {
     const o = d as { checks?: any[] }
     const list = o?.checks || []
     return {
@@ -217,7 +217,7 @@ const SUMMARY: Record<string, (data: unknown) => unknown> = {
       ok: list.filter((c) => c.ok).map((c) => c.title),
     }
   },
-  meow_source_probe: (d) => {
+  tv_source_probe: (d) => {
     const o = d as {
       taskId?: string
       done?: boolean
@@ -246,7 +246,7 @@ const SUMMARY: Record<string, (data: unknown) => unknown> = {
       more: Math.max(0, list.length - brief.length),
     }
   },
-  meow_act: (d) => d,
+  tv_act: (d) => d,
 }
 
 export function summarizeForModel(tool: string, result: unknown): string {

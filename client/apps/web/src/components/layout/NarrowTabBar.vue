@@ -40,12 +40,12 @@ const router = useRouter()
  *
  * <p>只在已处于该 tab 时有用：如果从别的页双击首页，第一次点击已经导航，
  * 第二次落在新页面的顶部，本来就在顶部 —— 回顶是 no-op，不会打架。
- * 首页额外派发 `meow:home-refresh`，让首页顺便重拉一次（用户最常说的
+ * 首页额外派发 `tv:home-refresh`，让首页顺便重拉一次（用户最常说的
  * "刷新一下"就是双击首页）。
  */
 function onHomeDouble() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
-  window.dispatchEvent(new CustomEvent('meow:home-refresh'))
+  window.dispatchEvent(new CustomEvent('tv:home-refresh'))
 }
 
 /**

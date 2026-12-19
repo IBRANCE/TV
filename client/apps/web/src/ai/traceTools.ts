@@ -73,7 +73,7 @@ function localTraceSummary(t: TraceRecord) {
  * 数据来源是**本地（本端当前会话）+ 后端（服务端 span + 其他端上报）**：
  * 只读一边会缺另一半——本地有客户端意图，后端有代理/转码/源站的真实状态。
  */
-export async function meowTrace(input: TraceQuery = {}): Promise<ToolResult<unknown>> {
+export async function tvTrace(input: TraceQuery = {}): Promise<ToolResult<unknown>> {
   const id = String(input.traceId || '').trim()
   const limit = Math.max(1, Math.min(Number(input.limit || 10), 50))
   if (id) {
@@ -139,7 +139,7 @@ export interface DoctorCheck {
  * 为什么不让模型自己串工具：每项都要不同的参数/字段，串 5 次既慢又不稳定；
  * 固定一套探针保证"同样的问题永远得到同样的结论"，也便于以后做回归。
  */
-export async function meowDoctor(): Promise<ToolResult<{ checks: DoctorCheck[] }>> {
+export async function tvDoctor(): Promise<ToolResult<{ checks: DoctorCheck[] }>> {
   const checks: DoctorCheck[] = []
   const push = (id: string, title: string, ok: boolean, detail: string) =>
     checks.push({ id, title, ok, detail })
@@ -268,7 +268,7 @@ export interface ActInput {
  * confirm 级（重置健康/清缓存）返回 needsConfirm，由用户在界面点确认；
  * admin 级根本不进注册表。模型不能自己声明"这是安全的"。
  */
-export async function meowAct(input: ActInput = {}): Promise<ToolResult<unknown>> {
+export async function tvAct(input: ActInput = {}): Promise<ToolResult<unknown>> {
   const id = String(input.action || '').trim()
   if (!id) {
     const list = listActions().map((a) => ({

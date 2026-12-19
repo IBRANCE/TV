@@ -15,7 +15,7 @@
  * 全量失效"。
  */
 
-const DB_NAME = 'meow-danmaku'
+const DB_NAME = 'tv-danmaku'
 const STORE = 'xml'
 const DB_VERSION = 1
 

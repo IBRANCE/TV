@@ -123,7 +123,7 @@ describe('排序的稳定性与边界', () => {
   })
 })
 
-describe('meowSearch 必须"先排序再截断"', () => {
+describe('tvSearch 必须"先排序再截断"', () => {
   const TOOLS = readFileSync(join(__dirname, '..', 'src', 'ai', 'tools.ts'), 'utf8')
 
   it('rankGroups 出现在 slice 之前', () => {

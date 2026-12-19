@@ -142,7 +142,7 @@ Guovin 条数在代码注释里一处 836、一处 837，都是抓取快照，�
 - 自动播放：`autoPlayPending` 标记"已发起 play() 但还没 playing"；缓冲看门狗据此
   区分"用户暂停"和"策略拒绝"，后者 8 秒后按坏台处理。
 
-### 5.1 频道级健康（`meow.live.health.v1`）
+### 5.1 频道级健康（`tv.live.health.v1`）
 
 `/api/live` 的 `tried/failed` 是**源级**统计（多少站点返回了频道），完全不碰频道 URL；
 原来界面写「已试 N 源 · 无直播 M」，用户以为"源健康 = 每个台都能播"。
@@ -158,7 +158,7 @@ Guovin 条数在代码注释里一处 836、一处 837，都是抓取快照，�
 
 - **模块级会话缓存**必须写在普通 `<script>` 而不是 `<script setup>`：后者每个组件实例一份，
   退出再进就重新初始化，缓存永远命不中（`LiveView.vue` 顶部注释）。
-- 磁盘缓存 `meow.live.disk.v1`（localStorage），**无硬过期**（原 `DISK_TTL` 6 小时整份丢弃已删；
+- 磁盘缓存 `tv.live.disk.v1`（localStorage），**无硬过期**（原 `DISK_TTL` 6 小时整份丢弃已删；
   旧数据也先起播，后台刷新覆盖），只存「拿到分组」的结果。
 - stale-while-revalidate：命中缓存先起播，后台再拉 `/api/live` 与 m3u，新数据回来才替换，
   正在播的流不受影响。写盘防抖 **800ms**（`saveDiskCache()`）：渐进合并时每条源回来

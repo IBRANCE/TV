@@ -8,7 +8,7 @@
 //!
 //! 偏好文件为什么不直接读 WebView 的 localStorage：
 //! 那是页面上下文里的东西，Rust 在 `CloseRequested` 里拿不到。
-//! 前端启动时和 `meow:prefs` 变更时把值通过 IPC 写到这里，Rust 只认文件。
+//! 前端启动时和 `tv:prefs` 变更时把值通过 IPC 写到这里，Rust 只认文件。
 
 use crate::resolve_app_data;
 use std::sync::{Mutex, OnceLock};

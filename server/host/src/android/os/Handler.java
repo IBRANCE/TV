@@ -6,7 +6,7 @@ import java.util.concurrent.Executors;
 /** JVM 宿主的最小 Handler：post 走异步单线程，避免与初始化代码互相递归。 */
 public class Handler {
   private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(r -> {
-    Thread t = new Thread(r, "meow-handler");
+    Thread t = new Thread(r, "tv-handler");
     t.setDaemon(true);
     return t;
   });

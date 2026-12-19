@@ -332,7 +332,7 @@ function createHost(pack, opts) {
       description: String(manifest.description || ''),
       author: String(manifest.author || ''),
       runtime: 'quickjs',
-      host: 'meow',
+      host: 'tv',
       hostVersion: HOST_VERSION,
     },
 

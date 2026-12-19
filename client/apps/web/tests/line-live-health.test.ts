@@ -94,7 +94,7 @@ describe('直播频道健康（#1）：单次不判死、24h TTL、坏台排后'
 
   it('超过 24h 的旧记录自动失效（不许永久判死）', () => {
     localStorage.setItem(
-      'meow.live.health.v1',
+      'tv.live.health.v1',
       JSON.stringify({
         OLD: { fails: 9, lastFailAt: Date.now() - 25 * 3600 * 1000, lastOkAt: 0 },
       }),

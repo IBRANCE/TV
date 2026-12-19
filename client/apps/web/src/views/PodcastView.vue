@@ -178,7 +178,7 @@ const continueItem = computed(() => {
 })
 
 function toast(text: string) {
-  window.dispatchEvent(new CustomEvent('meow:toast', { detail: text }))
+  window.dispatchEvent(new CustomEvent('tv:toast', { detail: text }))
 }
 
 function refreshProgress() {
@@ -208,15 +208,15 @@ function onProgressChange(e: Event) {
 
 onMounted(() => {
   refreshLibrary()
-  window.addEventListener('meow:podcast-changed', onLibraryChange)
-  window.addEventListener('meow:podcast-play', onPlayChange)
-  window.addEventListener('meow:podcast-progress', onProgressChange)
+  window.addEventListener('tv:podcast-changed', onLibraryChange)
+  window.addEventListener('tv:podcast-play', onPlayChange)
+  window.addEventListener('tv:podcast-progress', onProgressChange)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('meow:podcast-changed', onLibraryChange)
-  window.removeEventListener('meow:podcast-play', onPlayChange)
-  window.removeEventListener('meow:podcast-progress', onProgressChange)
+  window.removeEventListener('tv:podcast-changed', onLibraryChange)
+  window.removeEventListener('tv:podcast-play', onPlayChange)
+  window.removeEventListener('tv:podcast-progress', onProgressChange)
 })
 
 function play(ep: PodcastEpisode, index: number) {

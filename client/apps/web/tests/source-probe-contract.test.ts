@@ -9,33 +9,33 @@ function read(rel: string): string {
 }
 
 /**
- * 源探测（/api/source-probe + meow_source_probe）的四处注册门禁。
+ * 源探测（/api/source-probe + tv_source_probe）的四处注册门禁。
  *
- * 漏一处外部 MCP / 应用内 AI 就看不见这个工具——与其它 meow_* 同一套教训
+ * 漏一处外部 MCP / 应用内 AI 就看不见这个工具——与其它 tv_* 同一套教训
  * （见 ai-orchestrate.test.ts 的工具清单完整性）。
  */
-describe('源探测：meow_source_probe 四处注册', () => {
+describe('源探测：tv_source_probe 四处注册', () => {
   const TOOLS = read('src/ai/tools.ts')
   const ORCH = read('src/ai/orchestrate.ts')
   const BRIDGE = read('src/ai/bridge.ts')
   const COMMANDS = read('src/ai/commands.ts')
 
   it('tools.ts：实现 + TOOL_DEFS + TOOL_IMPL', () => {
-    expect(TOOLS).toContain('export async function meowSourceProbe')
-    expect(TOOLS).toContain("name: 'meow_source_probe'")
-    expect(TOOLS).toContain('meow_source_probe: meowSourceProbe')
+    expect(TOOLS).toContain('export async function tvSourceProbe')
+    expect(TOOLS).toContain("name: 'tv_source_probe'")
+    expect(TOOLS).toContain('tv_source_probe: tvSourceProbe')
   })
 
   it('orchestrate.ts：给模型的 TOOLS 已注册', () => {
-    expect(ORCH).toContain('meow_source_probe: {')
+    expect(ORCH).toContain('tv_source_probe: {')
   })
 
   it('bridge.ts：外部 MCP 的 TOOL_IMPL 已注册', () => {
-    expect(BRIDGE).toContain('meow_source_probe:')
+    expect(BRIDGE).toContain('tv_source_probe:')
   })
 
   it('commands.ts：中文标签已登记', () => {
-    expect(COMMANDS).toContain("meow_source_probe: '源探测'")
+    expect(COMMANDS).toContain("tv_source_probe: '源探测'")
   })
 
   it('api 代理封装与后端契约文档已同步', () => {

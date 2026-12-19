@@ -544,13 +544,13 @@ public final class Transcode {
     /**
      * 找 ffmpeg。
      *
-     * <p>顺序：policy 里显式配的 → 环境变量 MEOW_FFMPEG → PATH。
+     * <p>顺序：policy 里显式配的 → 环境变量 TV_FFMPEG → PATH。
      * 找不到就明确报错，不要伪装成"转码中"——用户会一直等一个永远不会开始的任务。
      */
     public static String ffmpegPath() {
-        String configured = System.getProperty("meow.ffmpeg", "");
+        String configured = System.getProperty("tv.ffmpeg", "");
         if (!configured.isEmpty() && isExec(configured)) return configured;
-        String env = System.getenv("MEOW_FFMPEG");
+        String env = System.getenv("TV_FFMPEG");
         if (env != null && !env.isEmpty() && isExec(env)) return env;
         // policy.json 的 ffmpegPath：PC 的 ffmpeg 插件装好后自动写这一项，
         // 用户零配置（与 drpy 插件写 jsRuntime 是同一套接线方式）。
@@ -586,7 +586,7 @@ public final class Transcode {
             }
         }
         /*
-         * PATH 兜底（2026-11-17 OECT 实测）：fnOS 应用中心拉起的 meowd，
+         * PATH 兜底（2026-11-17 OECT 实测）：fnOS 应用中心拉起的 tvd，
          * 进程 PATH 不一定包含 /usr/bin —— 宿主机明明有 /usr/bin/ffmpeg
          * （还是 mediasrv 的符号链接），却探测不到，整条转码链被判死
          * （available=false → 前端全部「起播超时」）。这几个位置覆盖
@@ -1372,9 +1372,9 @@ public final class Transcode {
      * MPP 需要 {@code /dev/mpp_service} 与 {@code /dev/dri/card0|renderD128}。
      * fnOS 上 mpp_service 是 {@code root:root 0600}、dri 是 {@code root:video/render 0660}，
      * "Error while opening decoder: Generic error in an external library"
-     * （看起来像硬件坏了，其实是权限）。修法：meow 加进 video/render 组 +
+     * （看起来像硬件坏了，其实是权限）。修法：tv 加进 video/render 组 +
      * mpp_service 设成 {@code root:video 0660}（udev 规则），或临时
-     * {@code setfacl -m u:meow:rw}。见 client/apps/fnos。
+     * {@code setfacl -m u:tv:rw}。见 client/apps/fnos。
      *
      * <p>只有探测到对应的 rkmpp 解码器 + h264_rkmpp 编码器才会走硬解
      * （见 hwTranscode），非 Rockchip 设备自动落软解；万一硬解失败，
@@ -2162,14 +2162,14 @@ public final class Transcode {
      * 直接在 probe 后拒绝，前端按 code=slow_4k 提示"用原生播放器/换 1080p 线路"。
      *
      * <p>不拦 x86（桌面/服务器多核软转可能 1x），也不拦 copyVideo（只换封装）。
-     * 调试用 meow.transcode.allowSlow4k=true 放行，rejectSlow4k=true 强制拒绝（测试）。
+     * 调试用 tv.transcode.allowSlow4k=true 放行，rejectSlow4k=true 强制拒绝（测试）。
      */
     static boolean slow4kHopeless(Probe p, boolean hw) {
         if (p == null || p.copyVideo) return false;
         if (p.height < 2000 && p.width < 2000) return false;
         if (hw) return false;
-        if (Boolean.getBoolean("meow.transcode.allowSlow4k")) return false;
-        return isArmHost() || Boolean.getBoolean("meow.transcode.rejectSlow4k");
+        if (Boolean.getBoolean("tv.transcode.allowSlow4k")) return false;
+        return isArmHost() || Boolean.getBoolean("tv.transcode.rejectSlow4k");
     }
 
     private static final String SLOW_4K_MSG =

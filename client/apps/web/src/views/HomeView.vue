@@ -103,7 +103,7 @@ const heroImgOn = ref(false)
 /**
  * 设置页「外观 → 首页续播卡」的总开关。
  *
- * 设置页只在同一个 SPA 里切换，savePrefs 会派发 `meow:prefs`；
+ * 设置页只在同一个 SPA 里切换，savePrefs 会派发 `tv:prefs`；
  * 这里监听它而不是读一次了事，否则关掉开关回到首页要刷新才生效。
  */
 const heroEnabled = ref(getPrefs().homeHero !== false)
@@ -304,7 +304,7 @@ function openResumeDetail(): void {
 }
 
 /**
- * 进度落盘有 5 秒节流且默认不派发事件，所以除了 `meow:history-changed`，
+ * 进度落盘有 5 秒节流且默认不派发事件，所以除了 `tv:history-changed`，
  * 还要在窗口重新获得焦点 / 页面回到可见时重读一次（播放页返回首页时命中）。
  */
 function onResumeVisible(): void {
@@ -320,15 +320,15 @@ onMounted(() => {
   // hero 背景图延后一拍（见 heroImgOn 的说明），别跟片墙首屏图抢连接
   window.setTimeout(() => (heroImgOn.value = true), 250)
   window.addEventListener('focus', refreshResume)
-  window.addEventListener('meow:history-changed', refreshResume)
-  window.addEventListener('meow:prefs', onPrefsChanged)
+  window.addEventListener('tv:history-changed', refreshResume)
+  window.addEventListener('tv:prefs', onPrefsChanged)
   /*
    * 后端恢复后自己把首页拉起来。
    *
    * 旧实现只 watch `store.current`：后端掉线期间 current 没变，恢复后首页
    * 仍然停在空白，用户得手动刷新——"后端好了但界面还是空的"（2026-11-30）。
    */
-  window.addEventListener('meow:backend-online', onBackendOnline)
+  window.addEventListener('tv:backend-online', onBackendOnline)
   document.addEventListener('visibilitychange', onResumeVisible)
 })
 
@@ -341,15 +341,15 @@ function onHomeRefresh() {
   void loadHome()
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('meow:home-refresh', onHomeRefresh)
+  window.addEventListener('tv:home-refresh', onHomeRefresh)
 }
 
 onBeforeUnmount(() => {
-  window.removeEventListener('meow:home-refresh', onHomeRefresh)
+  window.removeEventListener('tv:home-refresh', onHomeRefresh)
   window.removeEventListener('focus', refreshResume)
-  window.removeEventListener('meow:history-changed', refreshResume)
-  window.removeEventListener('meow:prefs', onPrefsChanged)
-  window.removeEventListener('meow:backend-online', onBackendOnline)
+  window.removeEventListener('tv:history-changed', refreshResume)
+  window.removeEventListener('tv:prefs', onPrefsChanged)
+  window.removeEventListener('tv:backend-online', onBackendOnline)
   document.removeEventListener('visibilitychange', onResumeVisible)
 })
 
@@ -420,7 +420,7 @@ function homeCacheKey(s: string): string {
 
 /** 当前分类按站点记住：缓存过期也不该把用户从第 5 个分类踢回第 1 个 */
 function tidStoreKey(s: string): string {
-  return `meow.home.tid:${s}`
+  return `tv.home.tid:${s}`
 }
 
 function savedTid(s: string): string {
@@ -733,7 +733,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', onChipsResize))
  * <p>★ 两条触发路径，缺一不可：
  * <ol>
  *   <li>鼠标/键盘 focusin —— 浏览器原生焦点；</li>
- *   <li>tv-nav 的 `meow:tv-focus` —— 遥控器移焦是**只加 class 不调 focus()**
+ *   <li>tv-nav 的 `tv:tv-focus` —— 遥控器移焦是**只加 class 不调 focus()**
  *       （焦点框是 box-shadow，不抢 DOM 焦点），所以 focusin 根本不会触发。
  *       2026-11-10 用户报「欧美剧胶囊右键聚焦出界、看不见所选」就是这条：
  *       胶囊 index 一直往右走，元素坐标跑到视口外，行却不滚。</li>
@@ -756,7 +756,7 @@ function onChipFocus(e: FocusEvent) {
 
 /** tv-nav 遥控器移焦：从全局高亮元素里挑出当前分类胶囊再居中 */
 function onTvFocus() {
-  const el = document.querySelector('.cat-chips .meow-tv-focus')
+  const el = document.querySelector('.cat-chips .tv-focus')
   // 遥控器用 auto：tv-nav 刚做过一次"最小必要横向滚动"，再用 smooth 会
   // 先跳一下再缓动；同一帧内直接居中，画面不会闪。
   if (el instanceof HTMLElement) centerChip(el, 'auto')
@@ -778,14 +778,14 @@ function onScroll() {
 onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   // 遥控器移焦不走 focusin（tv-nav 只加 class），必须单独听它的事件
-  window.addEventListener('meow:tv-focus', onTvFocus)
+  window.addEventListener('tv:tv-focus', onTvFocus)
   // 顶栏「…」→「刷新首页」（见 AppHeader）：窄屏上滚到半截够不到下拉
-  window.addEventListener('meow:refresh-home', onRefreshHome)
+  window.addEventListener('tv:refresh-home', onRefreshHome)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('meow:tv-focus', onTvFocus)
-  window.removeEventListener('meow:refresh-home', onRefreshHome)
+  window.removeEventListener('tv:tv-focus', onTvFocus)
+  window.removeEventListener('tv:refresh-home', onRefreshHome)
 })
 
 function onRefreshHome() {
@@ -795,7 +795,7 @@ function onRefreshHome() {
 
 /** 打开顶栏的站点下拉（错误态「换个站点」用，下拉状态归 AppHeader 管） */
 function openSitePicker() {
-  window.dispatchEvent(new Event('meow:open-sites'))
+  window.dispatchEvent(new Event('tv:open-sites'))
 }
 
 // ---------------------------------------------------------------- 下拉刷新（窄屏）
@@ -886,7 +886,7 @@ watch(
      */
     // store.current 是站点 key（string）
     if (prev && cur && cur === prev) return
-    // 离线期间不预取：等 meow:backend-online 再拉
+    // 离线期间不预取：等 tv:backend-online 再拉
     if (!online.value) return
     /*
      * 有会话缓存就先铺上再后台刷新（返回体感，2026-11-30 性能批）。

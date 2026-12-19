@@ -29,7 +29,7 @@ const STARTED_AT = Date.now()
 function readPluginMeta() {
   const fallback = {
     version: '0.0.0',
-    compatId: 'meow.drpy.v1',
+    compatId: 'tv.drpy.v1',
     capabilities: ['js', 'park', 'hgx'],
   }
   try {
@@ -283,7 +283,7 @@ function decodeHeader(req, name) {
 }
 
 /** 共享令牌。设了就必须带；没设则只允许本机来源（见 authorized）。 */
-const DRPY_TOKEN = (process.env.DRPY_TOKEN || process.env.MEOW_AUTH_TOKEN || '').trim()
+const DRPY_TOKEN = (process.env.DRPY_TOKEN || process.env.TV_AUTH_TOKEN || '').trim()
 
 /** 请求方是不是本机（回环地址/本机网卡） */
 function isLoopback(req) {
@@ -341,7 +341,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/health' || url.pathname === '/') {
     return sendJson(res, 200, {
       ok: true,
-      service: 'meow-drpy',
+      service: 'tv-drpy',
       version: PLUGIN_META.version,
       compatId: PLUGIN_META.compatId,
       capabilities: PLUGIN_META.capabilities,
@@ -465,12 +465,12 @@ server.listen(PORT, BIND, () => {
    * 窄屏（TV 本机网关）没有"改 policy.json"的能力：node 进程与网关是两个
    * 进程，网关也拿不到 node 的内部状态。listen 成功后再把地址落到一个状态
    * 文件，Java 侧 ApiServer.drpyRuntimeAddr() 每次请求前读它。
-   * 路径由 meow-entry.cjs 通过 MEOW_DRPY_STATE 传入；PC 不设，跳过。
+   * 路径由 tv-entry.cjs 通过 TV_DRPY_STATE 传入；PC 不设，跳过。
    *
    * ★ 必须等 listen 回调：先写文件后 listen 失败（端口被占）会让后端把
    *   请求发到一个没人监听的端口，表现为每个 .js 源都先吃一次连接拒绝。
    */
-  const stateFile = process.env.MEOW_DRPY_STATE || ''
+  const stateFile = process.env.TV_DRPY_STATE || ''
   if (stateFile) {
     try {
       fs.writeFileSync(stateFile, JSON.stringify({ addr: `http://127.0.0.1:${PORT}`, at: Date.now() }))
@@ -485,7 +485,7 @@ server.listen(PORT, BIND, () => {
   // 预建少量 worker（避免首轮搜索现开线程拖慢），其余按需长出来。
   // ★ 不要预建一半：每个 worker 都占 40–80MB 内存，弱 NAS 上预建 12 个
   //   会让第一轮搜索还没开始就把内存吃满（见 POOL_SIZE 注释）。
-  // ★ 窄屏（meow-entry.cjs）设 DRPY_PREWARM=0：弹幕与 drpy 同进程，
+  // ★ 窄屏（tv-entry.cjs）设 DRPY_PREWARM=0：弹幕与 drpy 同进程，
   //   开机就预建 2 个 worker 等于白吃 80–160MB；按需长出来只多付一次
   //   ~50ms 的 spawn，比把 :node 挤死划算。
   const prewarmEnv = process.env.DRPY_PREWARM

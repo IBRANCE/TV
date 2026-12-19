@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Python 源侧车：与 drpy 运行时同协议，给 meow 后端当 jsRuntime 用。
+"""Python 源侧车：与 drpy 运行时同协议，给 tv 后端当 jsRuntime 用。
 
   POST /{site}/{action}
     X-DRPY-Api  脚本地址（URL 编码）：.js -> 转发给 drpy；.py -> 本地执行
@@ -27,14 +27,14 @@ import warnings
 # iOS 端内 CPython（Python-Apple-support）默认不配置 C stdio：sys.stdout /
 # sys.stderr 可能是 None。后果不是"日志少了"——第一次 print() 就抛
 # AttributeError，pyrt 起来即退出，而 PyErr_Print 也写不出任何东西
-# （真机实测 2026-11-26：py.log 里只有 "[meow-py] pyrt exited with error"，
-# 没有 traceback）。这里显式接到 MEOW_PY_LOG；其它端该变量为空且流本来可用，
+# （真机实测 2026-11-26：py.log 里只有 "[tv-py] pyrt exited with error"，
+# 没有 traceback）。这里显式接到 TV_PY_LOG；其它端该变量为空且流本来可用，
 # 行为不变。
 # ---------------------------------------------------------------------------
-_MEOW_PY_LOG = os.environ.get("MEOW_PY_LOG", "")
+_TV_PY_LOG = os.environ.get("TV_PY_LOG", "")
 if sys.stdout is None or sys.stderr is None:
     try:
-        _fallback_stream = open(_MEOW_PY_LOG or os.devnull, "a", buffering=1,
+        _fallback_stream = open(_TV_PY_LOG or os.devnull, "a", buffering=1,
                                  encoding="utf-8", errors="replace")
     except Exception:
         _fallback_stream = None
@@ -93,7 +93,7 @@ def _read_plugin_meta():
     清单是构建时复制进插件目录的版本真源；源码目录直接跑时没有这个文件，
     用兜底值保证健康检查仍可用（旧壳只看 ok/js，多出的字段会被忽略）。
     """
-    fallback = {"version": "0.0.0", "compatId": "meow.pyrt.v1", "capabilities": ["py"]}
+    fallback = {"version": "0.0.0", "compatId": "tv.pyrt.v1", "capabilities": ["py"]}
     try:
         with open(os.path.join(HERE, "manifest.json"), "r", encoding="utf-8") as f:
             mf = json.load(f)
@@ -475,7 +475,7 @@ def _drpy_alive(base):
     """这个地址是不是一个活着的 JS 运行时（drpy 或 TV 的内置 QuickJS）？
 
     两种 /health 形状都要认：
-      drpy      → {"ok":true,"service":"meow-drpy","py":false,"js":true,...}
+      drpy      → {"ok":true,"service":"tv-drpy","py":false,"js":true,...}
       QuickJS   → {"ok":true,"service":"quickjs","py":false,"caps":{"js":true,...}}
     只判 `"js":true` 字样即可覆盖两者；不能判 `py`（QuickJS 也是 py:false）。
     """
@@ -722,7 +722,7 @@ class Handler(BaseHTTPRequestHandler):
             log(tb.replace("\n", " | ")[:400])
             msg = "%s: %s" % (type(e).__name__, e)
             # iOS 端内运行时是裁剪版（无 lxml/pyquery）；把"依赖缺失"与"源坏了"区分开
-            if os.environ.get("MEOW_PY_TRIM"):
+            if os.environ.get("TV_PY_TRIM"):
                 if "lxml" in msg or "pyquery" in msg:
                     msg += "（iOS 端内运行时未包含 lxml/pyquery；可改用远端 pyrt）"
             text = json.dumps({"code": -1, "msg": msg},
@@ -906,10 +906,10 @@ if __name__ == "__main__":
         raise
     except BaseException:
         # 端内 CPython 的 stderr 可能不可用（见文件头的流兜底）；这里再直接
-        # 往 MEOW_PY_LOG 写一份 traceback，保证真机失败时一定留得下原因。
-        if _MEOW_PY_LOG:
+        # 往 TV_PY_LOG 写一份 traceback，保证真机失败时一定留得下原因。
+        if _TV_PY_LOG:
             try:
-                with open(_MEOW_PY_LOG, "a", encoding="utf-8", errors="replace") as _f:
+                with open(_TV_PY_LOG, "a", encoding="utf-8", errors="replace") as _f:
                     _f.write("[pyrt] fatal:\n")
                     traceback.print_exc(file=_f)
                     _f.flush()

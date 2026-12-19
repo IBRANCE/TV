@@ -57,7 +57,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 export SKIP_PLUGINS
-export MEOW_SKIP_WEB_BUILD="$SKIP_WEB"
+export TV_SKIP_WEB_BUILD="$SKIP_WEB"
 bash "$ROOT/client/apps/desktop/build-linux.sh"
 
 if [ "$SKIP_PLUGINS" = "0" ]; then

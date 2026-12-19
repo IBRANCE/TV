@@ -10,6 +10,6 @@ export const DEFAULT_PLUGIN_SOURCE =
   'https://github.com/IBRANCE/TV/releases/latest/download/packages.json'
 
 /** 清单里属于「应用自身安装包」的条目（不是插件，不能被插件安装器处理）。 */
-export const APP_PC_ID = 'meow-pc'
-export const APP_TV_ID = 'meow-tv'
+export const APP_PC_ID = 'tv-pc'
+export const APP_TV_ID = 'tv'
 export const APP_PACKAGE_ID = 'app'

@@ -3,9 +3,9 @@
  *
  * ## 为什么需要这个东西
  *
- * 9 个 `meow_*` 语义工具原来只在应用内 AI 可用。PC 的 MCP 暴露 18 个 `pc_*`、
+ * 9 个 `tv_*` 语义工具原来只在应用内 AI 可用。PC 的 MCP 暴露 18 个 `pc_*`、
  * TV 暴露 13 个 `tv_*`，**全是 UI 原语**——外部 AI 操作猫窝时仍要
- * "先 pc_dom 找元素、再 pc_click 点按钮"，享受不到 `meow_search` 一次调用
+ * "先 pc_dom 找元素、再 pc_click 点按钮"，享受不到 `tv_search` 一次调用
  * 完成搜索的便利。
  *
  * 打通有两条路（§9.1）：
@@ -17,12 +17,12 @@
  * ## 两种调用形态
  *
  * PC（Tauri）的 CDP `Runtime.evaluate` 带 `awaitPromise: true`，可以直接
- * `await window.__meowTool('meow_search', {keyword:'庆余年'})`。
+ * `await window.__tvTool('tv_search', {keyword:'庆余年'})`。
  *
  * TV 的 `evaluateJavascript` 是**同步回调**，拿不到 Promise 结果。所以额外提供
  * 一个"投任务 + 轮询"的通道：
- *     __meowToolStart(id, name, args)   → 立刻返回，后台跑
- *     __meowToolPoll(id)                → 返回 {pending} | {done, result}
+ *     __tvToolStart(id, name, args)   → 立刻返回，后台跑
+ *     __tvToolPoll(id)                → 返回 {pending} | {done, result}
  *
  * 两条通道共用同一个 `dispatch()`，行为必然一致。
  */
@@ -33,16 +33,16 @@ type ToolName = keyof typeof TOOL_IMPL
 
 /** 名字 → 实现。只收**只读**工具：写操作要用户确认，不该由外部 AI 直接触发。 */
 const TOOL_IMPL = {
-  meow_state: () => tools.meowState(),
+  tv_state: () => tools.tvState(),
   /*
    * 日志查询：只读，安全。
    *
    * 参数原样透传 —— **看多少条、什么级别、哪个模块、多长时间窗由调用方
    * （模型）决定**，bridge 不做任何预设。这正是把它做成独立工具的理由：
-   * 塞进 meow_state 固定取 20 条时，实测取到的全是 `GET /api/...` 噪音。
+   * 塞进 tv_state 固定取 20 条时，实测取到的全是 `GET /api/...` 噪音。
    */
-  meow_logs: (a: Record<string, unknown>) =>
-    tools.meowLogs({
+  tv_logs: (a: Record<string, unknown>) =>
+    tools.tvLogs({
       minLevel:
         a.minLevel === 'warn' || a.minLevel === 'error' || a.minLevel === 'info'
           ? a.minLevel
@@ -56,32 +56,32 @@ const TOOL_IMPL = {
       sinceId: typeof a.sinceId === 'number' ? a.sinceId : undefined,
     }),
   // 转码任务清单：只读（不会起/停任务），外部 AI 查"为什么一直转不完"用
-  meow_transcode: () => tools.meowTranscode(),
-  meow_diagnose: () => tools.meowDiagnose(),
-  meow_search: (a: Record<string, unknown>) => tools.meowSearch(String(a.keyword ?? ''), {
+  tv_transcode: () => tools.tvTranscode(),
+  tv_diagnose: () => tools.tvDiagnose(),
+  tv_search: (a: Record<string, unknown>) => tools.tvSearch(String(a.keyword ?? ''), {
     limit: typeof a.limit === 'number' ? a.limit : undefined,
   }),
-  meow_play: (a: Record<string, unknown>) =>
-    tools.meowPlay({
+  tv_play: (a: Record<string, unknown>) =>
+    tools.tvPlay({
       site: String(a.site ?? ''),
       vod_id: String(a.vod_id ?? ''),
       line: a.line ? String(a.line) : undefined,
       episode: a.episode ? String(a.episode) : undefined,
     }),
-  meow_sources: () => tools.meowSources(),
-  meow_library: () => tools.meowLibrary(),
-  meow_live: () => tools.meowLive(),
-  meow_danmaku: (a: Record<string, unknown>) =>
-    tools.meowDanmaku({
+  tv_sources: () => tools.tvSources(),
+  tv_library: () => tools.tvLibrary(),
+  tv_live: () => tools.tvLive(),
+  tv_danmaku: (a: Record<string, unknown>) =>
+    tools.tvDanmaku({
       name: a.name ? String(a.name) : undefined,
       episode: a.episode ? String(a.episode) : undefined,
     }),
-  // ★ meow_cache 只走 list。start/export 是写操作（§4.9 纪律二），
+  // ★ tv_cache 只走 list。start/export 是写操作（§4.9 纪律二），
   //   外部 AI 不该能直接触发，必须由用户在界面上确认。
-  meow_cache: () => tools.meowCache('list'),
+  tv_cache: () => tools.tvCache('list'),
   // 链路/体检：只读，外部 AI 排查"刚才为什么失败"用
-  meow_trace: (a: Record<string, unknown>) =>
-    tools.meowTrace({
+  tv_trace: (a: Record<string, unknown>) =>
+    tools.tvTrace({
       traceId: a.traceId ? String(a.traceId) : undefined,
       scene: a.scene ? String(a.scene) : undefined,
       stage: a.stage ? String(a.stage) : undefined,
@@ -89,10 +89,10 @@ const TOOL_IMPL = {
       limit: typeof a.limit === 'number' ? a.limit : undefined,
       detail: a.detail === 'full' ? 'full' : undefined,
     }),
-  meow_doctor: () => tools.meowDoctor(),
+  tv_doctor: () => tools.tvDoctor(),
   // 源探测：只读（只是打 /api/source-probe），外部 AI 排查源好坏用
-  meow_source_probe: (a: Record<string, unknown>) =>
-    tools.meowSourceProbe({
+  tv_source_probe: (a: Record<string, unknown>) =>
+    tools.tvSourceProbe({
       site: a.site ? String(a.site) : undefined,
       taskId: a.taskId ? String(a.taskId) : undefined,
       all: a.all !== undefined ? String(a.all) : undefined,
@@ -100,10 +100,10 @@ const TOOL_IMPL = {
       maxEpisodes: typeof a.maxEpisodes === 'number' ? a.maxEpisodes : undefined,
     }),
   /*
-   * meow_act 只暴露可逆动作；confirm 级在 runAction 里就被拦下（返回
+   * tv_act 只暴露可逆动作；confirm 级在 runAction 里就被拦下（返回
    * needsConfirm），外部客户端拿不到"替用户点确认"的能力。
    */
-  meow_act: (a: Record<string, unknown>) => {
+  tv_act: (a: Record<string, unknown>) => {
     let args: Record<string, unknown> = {}
     if (typeof a.args === 'string') {
       try {
@@ -115,7 +115,7 @@ const TOOL_IMPL = {
     } else if (a.args && typeof a.args === 'object') {
       args = a.args as Record<string, unknown>
     }
-    return tools.meowAct({ action: a.action ? String(a.action) : undefined, args })
+    return tools.tvAct({ action: a.action ? String(a.action) : undefined, args })
   },
 } as const
 
@@ -179,14 +179,14 @@ function gcPending() {
 export function installToolBridge() {
   if (typeof window === 'undefined') return
   const w = window as unknown as Record<string, unknown>
-  if (w.__meowTool) return // 只装一次
+  if (w.__tvTool) return // 只装一次
 
   /** 直接调用（PC：CDP 支持 awaitPromise，可以 `await` 它） */
-  w.__meowTool = (name: string, args?: Record<string, unknown>) =>
+  w.__tvTool = (name: string, args?: Record<string, unknown>) =>
     dispatch(String(name || ''), args && typeof args === 'object' ? args : {})
 
   /** 投任务（TV：evaluateJavascript 同步回调，拿不到 Promise） */
-  w.__meowToolStart = (id: string, name: string, args?: Record<string, unknown>) => {
+  w.__tvToolStart = (id: string, name: string, args?: Record<string, unknown>) => {
     gcPending()
     const key = String(id || '')
     if (!key) return false
@@ -198,7 +198,7 @@ export function installToolBridge() {
   }
 
   /** 取任务结果（未完成时 pending=true） */
-  w.__meowToolPoll = (id: string) => {
+  w.__tvToolPoll = (id: string) => {
     const key = String(id || '')
     const p = pending.get(key)
     if (!p) return { pending: false, missing: true }
@@ -208,5 +208,5 @@ export function installToolBridge() {
   }
 
   /** 供壳自检：有哪些工具可用 */
-  w.__meowTools = () => bridgeToolNames()
+  w.__tvTools = () => bridgeToolNames()
 }

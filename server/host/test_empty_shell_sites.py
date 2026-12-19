@@ -72,7 +72,7 @@ def main() -> int:
         return 2
 
     port = free_port()
-    data_dir = tempfile.mkdtemp(prefix="meow-empty-shell-")
+    data_dir = tempfile.mkdtemp(prefix="tv-empty-shell-")
     classpath = classes + os.pathsep + os.path.join(HOST_DIR, "libs", "*")
     cmd = [
         "java",

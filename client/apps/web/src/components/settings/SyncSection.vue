@@ -11,18 +11,18 @@ import { prefs, update } from './prefsState'
 onMounted(() => {
   offSync = onSyncStatus((s) => (syncStatus.value = s))
   // 自动备份会产生新快照，同步完成后刷新列表
-  window.addEventListener('meow:synced', onSynced)
-  window.addEventListener('meow:search-history', onWordsChanged)
-  window.addEventListener('meow:sync-pull-error', onPullErrorChanged)
+  window.addEventListener('tv:synced', onSynced)
+  window.addEventListener('tv:search-history', onWordsChanged)
+  window.addEventListener('tv:sync-pull-error', onPullErrorChanged)
   searchWordCount.value = listSearchHistory().length
   if (dav.value.url) void refreshSnapshots()
 })
 
 onBeforeUnmount(() => {
   offSync?.()
-  window.removeEventListener('meow:synced', onSynced)
-  window.removeEventListener('meow:search-history', onWordsChanged)
-  window.removeEventListener('meow:sync-pull-error', onPullErrorChanged)
+  window.removeEventListener('tv:synced', onSynced)
+  window.removeEventListener('tv:search-history', onWordsChanged)
+  window.removeEventListener('tv:sync-pull-error', onPullErrorChanged)
 })
 
 // ---------------------------------------------------------------- WebDAV
@@ -394,7 +394,7 @@ function onWordsChanged() {
         <input
           v-model="dav.url" data-testid="settings-sync-url"
           class="min-w-[16rem] max-sm:min-w-[10rem] flex-1 rounded-md border border-line bg-field px-2.5 py-1.5 font-mono text-xs outline-none transition focus:border-accent"
-          placeholder="http://192.168.1.10:5005/meow"
+          placeholder="http://192.168.1.10:5005/tv"
           @input="patchDav({ url: dav.url })"
         />
       </div>
@@ -408,7 +408,7 @@ function onWordsChanged() {
           <input
             v-model="dav.dir" data-testid="settings-sync-dir"
             class="min-w-0 flex-1 rounded-md border border-line bg-field px-2.5 py-1.5 font-mono text-xs outline-none transition focus:border-accent"
-            placeholder="meow"
+            placeholder="tv"
             @input="patchDav({ dir: dav.dir })"
           />
         </label>

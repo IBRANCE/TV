@@ -57,8 +57,8 @@ describe('直播页返回键：桌面壳避开窗口控件热区', () => {
   })
 
   it('两个悬浮返回键的样式与点播页一致（背景/悬停/白图标/按压缩放，不挂 blur）', () => {
-    // 点播页按钮：bg-white/10 + hover:bg-white/20，白色靠 .meow-ctrl-bar 继承，
-    // 按压缩放 0.9 来自 .meow-ctrl-bar button:active。直播页不在那条 bar 里，
+    // 点播页按钮：bg-white/10 + hover:bg-white/20，白色靠 .tv-ctrl-bar 继承，
+    // 按压缩放 0.9 来自 .tv-ctrl-bar button:active。直播页不在那条 bar 里，
     // 所以显式写 text-white + active:scale-90，渲染结果与点播页一致。
     // 不挂 backdrop-blur（老内核会刷成实色）、没有 title（点播页也没有）。
     for (const anchor of ['v-if="!current && !showGuide"', 'v-if="showLiveBackBtn"']) {

@@ -20,7 +20,7 @@
 - A 类：`SetAVTransportURI(url)` → 对方自己拉流 → 只能用标准命令控制，弹幕/跳片头/换源全丢
 - B 类：推 `{媒体, 进度, 元数据}` → 接收端是我们的页面 → 弹幕、跳片头、换源、续播都保留
 
-设备列表因此分区：`kind: 'meow'`（TV设备，B 类）排前，`kind: 'dlna'`（DLNA 电视）在后。
+设备列表因此分区：`kind: 'tv'`（TV设备，B 类）排前，`kind: 'dlna'`（DLNA 电视）在后。
 入口是播放器**右上角**的图标；`canCastCurrent` 为假（片库直连、需解析源）时整颗入口不渲染，
 不给假按钮（`VideoPlayer` 的 `canCast` prop）。
 
@@ -67,13 +67,13 @@
 ### 3.2 默认部署恰好违规
 
 `proxyStream()` 产出 `${base()}/api/proxy/stream?...`，桌面壳的 `base()` 是
-`http://127.0.0.1:9979`（后端由插件拉起，绑 `MEOW_BIND=127.0.0.1`）：
+`http://127.0.0.1:9979`（后端由插件拉起，绑 `TV_BIND=127.0.0.1`）：
 
 | 形态 | `resolveBase()` | `proxyStream` 产出 | 结果 |
 |---|---|---|---|
 | 桌面壳（默认）| `http://127.0.0.1:9979` | 回环 | ❌ 电视访问不到 |
 | 浏览器打开 Web 页（Vite 代理 / 同源）| `''` | `/api/proxy/stream?...` | ❌ 无 host |
-| 手填局域网后端（`meow.api`）| 如 `http://192.168.1.2:9979` | 局域网绝对 | ✅ |
+| 手填局域网后端（`tv.api`）| 如 `http://192.168.1.2:9979` | 局域网绝对 | ✅ |
 
 **实测（本机活实例 9979，`POST /api/cast`）**：
 
@@ -117,10 +117,10 @@ Linux 上如果开了 ufw/firewalld，需要放行这个随机端口：投屏面
 
 | 项 | 现状 | 备注 |
 |---|---|---|
-| 搜索目标 | `MediaRenderer:1` + **`urn:meow:device:Cast:1`** | 两个 ST 各发一次；后者是TV设备（走会话 API）|
+| 搜索目标 | `MediaRenderer:1` + **`urn:tv:device:Cast:1`** | 两个 ST 各发一次；后者是TV设备（走会话 API）|
 | 报文 | `M-SEARCH`，`MX: 2`，每张网卡两轮、间隔 600ms | 单轮会漏掉刚唤醒的电视 |
 | 收包 | 每张 IPv4 网卡各开一个 `MulticastSocket`，300ms 超时循环到 deadline | deadline 由路由钳制在 800~8000ms，默认 2500 |
-| 去重 | 按 `LOCATION`；`meow` 设备另有 `dedupeMeow()` 按 UDN 合并 | `controlUrl` 跨重启会变，UDN 不会 |
+| 去重 | 按 `LOCATION`；`tv` 设备另有 `dedupeTv()` 按 UDN 合并 | `controlUrl` 跨重启会变，UDN 不会 |
 | 设备描述 | `fillDescriptions()` 并发抓（每台 4s 超时、最多 6 并发）| 设备多时不再把发现预算吃光 |
 | 缓存 | 故意不缓存 | 电视刚开机时也能发现 |
 
@@ -219,9 +219,9 @@ DIDL-Lite 里 `<res protocolInfo="http-get:*:video/*:*">` 用的是**通配符**
 
 ### 8.2 接收端开关与页面
 
-- 打开投屏面板即开接收端：`openCast()` 里 `localStorage['meow.cast.receiver']='1'` +
+- 打开投屏面板即开接收端：`openCast()` 里 `localStorage['tv.cast.receiver']='1'` +
   `setReceiver(true)`；后端 `CastReceiver.start()` 在 `0.0.0.0:0` 起独立端口（系统分配）。
-- `App.vue` 只在 `meow.cast.receiver==='1'` 且不在 `/ext-play` 时轮询 `pending`，
+- `App.vue` 只在 `tv.cast.receiver==='1'` 且不在 `/ext-play` 时轮询 `pending`，
   每 **4s** 一次；有 `sessionId + media.url` 就 `router.push({name:'extPlay', query})`。
 - 接收页 `/ext-play` 是**无状态页**：换会话时 query 整组换掉，所以 `RouterView` 的 key
   用 `route.fullPath`（只按 path 复用会一直播旧片，实测）。
@@ -234,7 +234,7 @@ DIDL-Lite 里 `<res protocolInfo="http-get:*:video/*:*">` 用的是**通配符**
 - 弹幕地址只依赖 `title + episode`（发送端 `proxyDanmaku(title, ep)`），所以外部投屏
   只要能提供 `title + ep` 也能复用整条链路（抓取 / 缓存 / 升级）。
 - **弹幕偏好不随投屏走**（有意如此）：`danmakuBlock` / 透明度 / 速度 / 字号都是本地
-  `meow.prefs`，接收端用自己的设置。
+  `tv.prefs`，接收端用自己的设置。
 - **A 类没有弹幕**：渲染器是对方的播放器，没有我们的弹幕层。UI 上直接说明，不要做
   "弹幕留在发送端"的同步补偿（成本高、收益低）。
 
@@ -283,7 +283,7 @@ DIDL-Lite 里 `<res protocolInfo="http-get:*:video/*:*">` 用的是**通配符**
 2. **不要为了"能投"去掉 `isSafeMediaUrl`**——它挡的是"让内网设备访问任意地址"的 SSRF 变种。
 3. **不要把 `position` 的毫秒/秒混用**——`PlayResult` 是毫秒，DLNA/会话是秒、`HH:MM:SS`。
 4. **不要用 `controlUrl` 当设备唯一标识**——跨重启会变；要有 UDN。
-5. **不要假设 `/api/cast` 有鉴权**：`writeRequiresAuth` 只在配置了 `MEOW_AUTH_TOKEN` 时才拦。
+5. **不要假设 `/api/cast` 有鉴权**：`writeRequiresAuth` 只在配置了 `TV_AUTH_TOKEN` 时才拦。
 6. **不要相信 `X-Forwarded-For`**：`clientIp()` 默认只认 socket 地址，`trustProxy` 才取最后一跳。
 7. **新增 `/api/cast/*` 子路径必须写进显式 `equals(path)` 路由表**——不写会被
    `/api/{site}/{action}` 分派当成 `site="cast"`，得到 404 或调错类。

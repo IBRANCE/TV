@@ -78,8 +78,8 @@ public final class OutboundSelfTest {
     }
 
     private static void hotReloadAndScrub() throws Exception {
-        Path dir = Files.createTempDirectory("meow-outbound-selftest");
-        System.setProperty("meow.data", dir.toString());
+        Path dir = Files.createTempDirectory("tv-outbound-selftest");
+        System.setProperty("tv.data", dir.toString());
         writePolicy(dir, "socks5://alice:secret@127.0.0.1:17890");
         Outbound.notifyChanged();
 

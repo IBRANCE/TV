@@ -28,9 +28,9 @@ import type { DetailResult, PlayResult } from '@/api/types'
 import { cacheIdFor, listCache, startBatchCache } from '@/api/library'
 import type { BatchStartResult } from '@/api/library'
 
-const KEY = 'meow.autocache.series'
-const RUN_KEY = 'meow.autocache.lastRun'
-const DAY_KEY = 'meow.autocache.day'
+const KEY = 'tv.autocache.series'
+const RUN_KEY = 'tv.autocache.lastRun'
+const DAY_KEY = 'tv.autocache.day'
 
 /** 两次自动检查的最小间隔。太频繁会被源站限流（更新检查本身也是请求）。 */
 export const COOLDOWN_MS = 6 * 3600_000
@@ -95,7 +95,7 @@ export function setSeriesAuto(site: string, vodId: string, on: boolean): void {
   else delete map[seriesKey(site, vodId)]
   writeJSON(KEY, map)
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:autocache-changed'))
+    window.dispatchEvent(new CustomEvent('tv:autocache-changed'))
   }
 }
 
@@ -384,7 +384,7 @@ export async function runAutoCache(
     markRun(now)
     if (result.queued > 0 && typeof window !== 'undefined') {
       window.dispatchEvent(
-        new CustomEvent('meow:toast', {
+        new CustomEvent('tv:toast', {
           detail: { text: `已自动下载 ${result.series} 部 / ${result.queued} 集` },
         }),
       )

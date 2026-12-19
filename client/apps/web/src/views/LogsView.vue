@@ -334,7 +334,7 @@ function doExport() {
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `meow-logs-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.txt`
+  a.download = `tv-logs-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.txt`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
@@ -561,7 +561,7 @@ onBeforeUnmount(() => {
         <span class="h-2 w-2 rounded-full bg-hot/70" />
         <span class="h-2 w-2 rounded-full bg-warn/70" />
         <span class="h-2 w-2 rounded-full bg-ok/70" />
-        <span class="ml-1">meow-console.log</span>
+        <span class="ml-1">tv-console.log</span>
         <span class="ml-auto">
           <template v-if="serverOk">
             服务端 {{ serverStats.total }}/{{ serverStats.capacity }}

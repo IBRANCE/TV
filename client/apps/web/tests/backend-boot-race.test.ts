@@ -77,8 +77,8 @@ describe('桌面端启动竞态的门禁', () => {
 describe('initBackend 启动等待', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.api', 'http://127.0.0.1:9979')
-    localStorage.setItem('meow.api.scope', 'desktop')
+    localStorage.setItem('tv.api', 'http://127.0.0.1:9979')
+    localStorage.setItem('tv.api.scope', 'desktop')
   })
 
   afterEach(() => {
@@ -129,7 +129,7 @@ describe('initBackend 启动等待', () => {
   }, 10_000)
 
   it('手填远端地址：立即返回，不等本地插件', async () => {
-    localStorage.setItem('meow.api', 'http://oect.example.com:30011')
+    localStorage.setItem('tv.api', 'http://oect.example.com:30011')
     const fn = mockInvoke([starting])
     vi.resetModules()
     const { initBackend } = await import('../src/api/index')

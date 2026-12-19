@@ -39,8 +39,8 @@ describe('首页错误面互斥', () => {
   })
 
   it('后端恢复后首页自动重拉', () => {
-    expect(home).toContain("window.addEventListener('meow:backend-online', onBackendOnline)")
-    expect(home).toContain('meow:backend-online')
+    expect(home).toContain("window.addEventListener('tv:backend-online', onBackendOnline)")
+    expect(home).toContain('tv:backend-online')
     expect(home).toContain('if (online.value && !list.value.length) void loadHome()')
   })
 

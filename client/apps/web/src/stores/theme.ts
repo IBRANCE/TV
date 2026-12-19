@@ -7,7 +7,7 @@
  * themeMode   'light' | 'dark' | 'system'   ← 用户的选择
  *      ↓ resolve()
  * resolved    'light' | 'dark'              ← 实际生效的明暗
- * themeStyle  'meow' | 'claude' | 'material' | 'nord' | 'tokyo' | 'catppuccin' | 'oled' | 'everforest' | 'graphite'
+ * themeStyle  'tv' | 'claude' | 'material' | 'nord' | 'tokyo' | 'catppuccin' | 'oled' | 'everforest' | 'graphite'
  *      ↓
  * THEMES[style][resolved]  → base / accent 两个运行时需要的值
  * ```
@@ -40,7 +40,7 @@ export const THEME_STYLES: Array<{
   /** 菜单里的三色预览：强调 / 深色底 / 浅色底 */
   swatch: [string, string, string]
 }> = [
-  { value: 'meow', label: 'TV青', hint: '品牌色', swatch: ['#03dac5', '#12141d', '#f4f6fa'] },
+  { value: 'tv', label: 'TV青', hint: '品牌色', swatch: ['#03dac5', '#12141d', '#f4f6fa'] },
   { value: 'claude', label: 'Claude', hint: '暖棕 · 纸感', swatch: ['#e88a68', '#1f1e1b', '#efebe0'] },
   { value: 'material', label: 'Material', hint: '冷紫 · 克制', swatch: ['#d0bcff', '#141218', '#fefbff'] },
   { value: 'nord', label: 'Nord', hint: '冷灰 · 极简', swatch: ['#88c0d0', '#2e3440', '#eceff4'] },
@@ -77,7 +77,7 @@ type Vars = { base: string; accent: string }
  *   现在 tokens.css 是唯一真源，tests/theme-tokens.test.ts 锁住一致性。
  */
 const THEMES: Record<ThemeStyle, { light: Vars; dark: Vars }> = {
-  meow: {
+  tv: {
     dark: { base: '#12141d', accent: '#03dac5' },
     light: { base: '#f4f6fa', accent: '#00a896' },
   },
@@ -174,7 +174,7 @@ export function isForceDark(): boolean {
 
 export function applyTheme(style: ThemeStyle, mode: ThemeMode) {
   if (typeof document === 'undefined') return
-  const s = isThemeStyle(style) ? style : 'meow'
+  const s = isThemeStyle(style) ? style : 'tv'
   const resolved = forceDark ? 'dark' : resolveMode(mode)
   const root = document.documentElement
 
@@ -202,7 +202,7 @@ export function applyTheme(style: ThemeStyle, mode: ThemeMode) {
 
   // 通知需要按明暗分别处理的组件（如背景压暗遮罩）
   window.dispatchEvent(
-    new CustomEvent('meow:theme', { detail: { style: s, mode: resolved } }),
+    new CustomEvent('tv:theme', { detail: { style: s, mode: resolved } }),
   )
 }
 
@@ -237,7 +237,7 @@ export function installThemeWatcher(): () => void {
   syncThemeFromPrefs()
 
   const onPrefs = () => syncThemeFromPrefs()
-  window.addEventListener('meow:prefs', onPrefs)
+  window.addEventListener('tv:prefs', onPrefs)
 
   // 只有「跟随系统」时才响应系统变化；手动锁定浅/深时不打扰
   const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
@@ -247,7 +247,7 @@ export function installThemeWatcher(): () => void {
   mq?.addEventListener?.('change', onSystem)
 
   return () => {
-    window.removeEventListener('meow:prefs', onPrefs)
+    window.removeEventListener('tv:prefs', onPrefs)
     mq?.removeEventListener?.('change', onSystem)
   }
 }
@@ -266,7 +266,7 @@ export interface Wallpaper {
 /**
  * 壁纸都在 public/wallpapers 下。
  *
- * ★ 必须经 `BASE_URL` 拼前缀：fnOS 微应用按 `--base=/app/meow/` 构建，
+ * ★ 必须经 `BASE_URL` 拼前缀：fnOS 微应用按 `--base=/app/tv/` 构建，
  *   写死 `/wallpapers/...` 会请求到飞牛站点根；且普通字符串拼接不会被
  *   打包器改写，只有 `import.meta.env.BASE_URL` 是编译期常量。
  */
@@ -422,8 +422,8 @@ export const WALLPAPERS: Wallpaper[] = [
   },
 ]
 
-/** 自定义背景单独存（体积大，不塞进 meow.prefs，避免 WebDAV 备份膨胀） */
-const CUSTOM_KEY = 'meow.wallpaper.custom'
+/** 自定义背景单独存（体积大，不塞进 tv.prefs，避免 WebDAV 备份膨胀） */
+const CUSTOM_KEY = 'tv.wallpaper.custom'
 
 export function getCustomWallpaper(): string {
   try {

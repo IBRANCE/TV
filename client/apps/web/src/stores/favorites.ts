@@ -18,7 +18,7 @@ import { rememberRemarks } from './favUpdates'
 
 export type { FavoriteItem }
 
-const KEY = 'meow.favorites.list'
+const KEY = 'tv.favorites.list'
 
 /** 上限：个人自用够用，同时避免 localStorage 被无限撑大。 */
 const LIMIT = 500
@@ -64,7 +64,7 @@ function persist(items: FavoriteItem[], change?: FavoriteChange) {
   // 与 history 同构：用事件解耦，main.ts 监听后推给后端。
   // 直接 import api 会让 store 依赖网络层，测试里还得 mock。
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent<FavoriteChange>('meow:favorites-changed', { detail: change }))
+    window.dispatchEvent(new CustomEvent<FavoriteChange>('tv:favorites-changed', { detail: change }))
   }
 }
 
@@ -165,7 +165,7 @@ export function replaceFavorites(
 /**
  * 把远端收藏并进本地。
  *
- * `notify: false` 是硬要求：拉取时如果派发 `meow:favorites-changed`，
+ * `notify: false` 是硬要求：拉取时如果派发 `tv:favorites-changed`，
  * main.ts 会把它当成用户改动再推回后端，形成"拉→推→拉"的自激循环。
  */
 export function applyRemoteFavorites(items: FavoriteItem[]): void {
@@ -180,11 +180,11 @@ export function applyRemoteFavorites(items: FavoriteItem[]): void {
   }
   persist([...map.values()].sort((a, b) => (b.at || 0) - (a.at || 0)))
   /*
-   * 与 history 的 `meow:history-synced` 同一理由：远端收藏是启动后异步拉的，
+   * 与 history 的 `tv:history-synced` 同一理由：远端收藏是启动后异步拉的，
    * 常常晚于收藏页挂载时的 `listFavorites()`，不广播页面会停在"还没有收藏"。
-   * 独立事件名，不能复用 `meow:favorites-changed`（那会触发回推，形成循环）。
+   * 独立事件名，不能复用 `tv:favorites-changed`（那会触发回推，形成循环）。
    */
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:favorites-synced'))
+    window.dispatchEvent(new CustomEvent('tv:favorites-synced'))
   }
 }

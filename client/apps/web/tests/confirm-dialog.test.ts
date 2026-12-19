@@ -3,7 +3,7 @@
  *
  * 两件事：
  *  1. **不许再出现原生 confirm/alert** —— TV 上它会画成带
- *     「网址为 "http://meow.local" 的网页显示:」的系统弹框，遥控器也没法
+ *     「网址为 "http://tv.local" 的网页显示:」的系统弹框，遥控器也没法
  *     在取消/确定之间移动焦点（2026-11-12 用户截图）。
  *  2. 状态机的语义必须和原生一致：点确定才为真、并发调用不能把上一个
  *     await 卡死。
@@ -90,7 +90,7 @@ describe('应用内确认弹框', () => {
 
 describe('全屏播放 / 直播页强制暗色', () => {
   it('setForceDark(true) 后：即使主题是浅色，data-mode 也必须是 dark', () => {
-    applyTheme('meow', 'light')
+    applyTheme('tv', 'light')
     expect(document.documentElement.dataset.mode).toBe('light')
 
     setForceDark(true)
@@ -99,7 +99,7 @@ describe('全屏播放 / 直播页强制暗色', () => {
 
     // 退出后立刻恢复用户的选择（这里直接再 apply 一次验证短路已解除）
     setForceDark(false)
-    applyTheme('meow', 'light')
+    applyTheme('tv', 'light')
     expect(document.documentElement.dataset.mode).toBe('light')
   })
 

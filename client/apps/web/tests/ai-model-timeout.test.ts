@@ -106,6 +106,6 @@ describe('编排后不要再重搜一遍（白等 4–25 秒）', () => {
 
   it('卡片直接用工具返回的 data', () => {
     expect(code).toMatch(/lastSearch\?\.data/)
-    expect(code).not.toMatch(/meowSearch\(kw,/)
+    expect(code).not.toMatch(/tvSearch\(kw,/)
   })
 })

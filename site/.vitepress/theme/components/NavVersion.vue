@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 导航栏右侧的版本徽标：点它直达最新 Release。
 // 版本在构建时注入（见 config.mts 的 vite.define），与应用版本同源。
-const version = __MEOW_VERSION__
+const version = __TV_VERSION__
 </script>
 
 <template>

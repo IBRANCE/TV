@@ -145,8 +145,8 @@ public class SpiderHost {
         EXT.put("Dm84", "https://dm84.net");
         EXT.put("AppRJ", "http://v.rbotv.cn");
         // ★ 第三方服务令牌不写进源码（公开库要求）。见 ApiServer 同名说明。
-        putEnvExt("AppQi", "MEOW_EXT_APPQI");
-        putEnvExt("AppGet", "MEOW_EXT_APPGET");
+        putEnvExt("AppQi", "TV_EXT_APPQI");
+        putEnvExt("AppGet", "TV_EXT_APPGET");
         EXT.put("Jianpian", "https://api.ztcgi.com");
         EXT.put("Czsapp", "https://www.czzy89.com");
     }

@@ -106,7 +106,7 @@ Version bumps go through `deploy/scripts/bump-version.sh`; run `bash deploy/scri
 
 ## Plugins
 
-The installer contains only the shell. Backend and runtimes are downloaded on demand into `~/.local/share/com.meow.tv/plugins/`:
+The installer contains only the shell. Backend and runtimes are downloaded on demand into `~/.local/share/com.tv.player/plugins/`:
 
 | Plugin | Role | Port |
 |---|---|---|

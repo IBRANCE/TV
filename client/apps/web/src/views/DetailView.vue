@@ -659,7 +659,7 @@ const cacheBatchId = ref('')
  */
 const showCacheIntro = ref(false)
 let cacheIntroTimer: number | undefined
-const CACHE_INTRO_KEY = 'meow.cacheIntroSeen'
+const CACHE_INTRO_KEY = 'tv.cacheIntroSeen'
 function maybeShowCacheIntro() {
   try {
     if (localStorage.getItem(CACHE_INTRO_KEY)) return

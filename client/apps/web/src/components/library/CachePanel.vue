@@ -318,13 +318,13 @@ function playFirst(v: CachedVod) {
  *
  * <p>不记的话：遥控器在海报卡片上按 OK 进详情、看完点返回，焦点框会悬在
  * 已卸载的卡片上（tv-nav 下次按键才重新找），用户视角是"焦点没了，得乱按一下"。
- * 优先用 tv-nav 当前高亮的那张卡（`.meow-tv-focus`），鼠标场景取点击目标。
+ * 优先用 tv-nav 当前高亮的那张卡（`.tv-focus`），鼠标场景取点击目标。
  */
 let detailOpener: HTMLElement | null = null
 
 /** 点海报卡片进详情层。默认选中"最该操作的那一集"（在下的 → 第一个没下完的）。 */
 function openDetail(v: CachedVod) {
-  const hl = document.querySelector('.meow-tv-focus') as HTMLElement | null
+  const hl = document.querySelector('.tv-focus') as HTMLElement | null
   detailOpener = hl && document.contains(hl) ? hl : null
   openedVod.value = v
   const act = v.eps.find((e) => e.state === 'running') || v.eps.find((e) => !e.playable)

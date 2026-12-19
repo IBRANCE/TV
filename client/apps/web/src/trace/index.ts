@@ -94,7 +94,7 @@ export function setTraceSink(fn: (t: TraceRecord) => void): void {
 /** 当前会话 id：跨路由/刷新保持同一串，用于把多条链路归到一次"使用现场"。 */
 function sessionId(): string {
   try {
-    const k = 'meow.trace.sid'
+    const k = 'tv.trace.sid'
     let v = sessionStorage.getItem(k)
     if (!v || !/^[0-9a-z]{6,24}$/.test(v)) {
       v = Math.random().toString(36).slice(2, 10)
@@ -134,7 +134,7 @@ export function hash8(s: string): string {
  */
 export function deviceId(): string {
   try {
-    const k = 'meow.device.id'
+    const k = 'tv.device.id'
     let v = localStorage.getItem(k)
     if (!v || !/^[0-9a-z]{8,24}$/.test(v)) {
       v = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6)
@@ -336,7 +336,7 @@ export function noteAction(kind: string, detail?: string): void {
   if (actions.length > 20) actions.splice(0, actions.length - 20)
 }
 
-/** 会话记忆快照（AI 上下文与 meow_state 用）。 */
+/** 会话记忆快照（AI 上下文与 tv_state 用）。 */
 export function sessionState(): {
   sessionId: string
   actions: Array<{ at: number; kind: string; detail?: string }>

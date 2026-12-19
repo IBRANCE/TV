@@ -65,7 +65,7 @@ export interface LogsResponse {
     lastId: number
     /** 被环形挤掉的条数（不是"一共只有这些"）。旧后端没有这个字段 */
     dropped?: number
-    /** 当前日志级别（MEOW_LOG_LEVEL，默认 info） */
+    /** 当前日志级别（TV_LOG_LEVEL，默认 info） */
     level?: string
     /** 落盘文件绝对路径（重启后去这里看现场） */
     file?: string
@@ -161,7 +161,7 @@ export async function clearServerLogs(): Promise<boolean> {
 /**
  * 把 diagnostics.ts 的采集结果转成统一条目。
  *
- * 访问 window.__meowDiag 而不是 import 那个模块：它是给外部工具（MCP）
+ * 访问 window.__tvDiag 而不是 import 那个模块：它是给外部工具（MCP）
  * 读的全局快照，直接读能拿到**已被页面写过**的最新值；import 进来只会
  * 拿到本模块自己创建的另一个实例，永远是空的。
  */
@@ -210,7 +210,7 @@ function readProcessLogs(): LogItem[] {
 
 export function readClientLogs(): LogItem[] {
   const w = window as unknown as {
-    __meowDiag?: {
+    __tvDiag?: {
       errors: () => Array<{ kind: string; message: string; stack: string; at: number; url: string }>
       net: () => Array<{
         method: string
@@ -225,7 +225,7 @@ export function readClientLogs(): LogItem[] {
     }
   }
   const out: LogItem[] = readProcessLogs()
-  const d = w.__meowDiag
+  const d = w.__tvDiag
   if (!d) return out
   try {
     d.errors().forEach((e, i) => {
@@ -302,7 +302,7 @@ export function readClientLogs(): LogItem[] {
  * 导致"出问题 → 刷新/重进应用 → 现场没了 → AI 面板查不到"。
  * 写入节流 800ms，避免播放失败密集时每行都写盘；配额不足时静默放弃。
  */
-const EVENTS_KEY = 'meow.client.events.v1'
+const EVENTS_KEY = 'tv.client.events.v1'
 const MAX_EVENTS = 300
 const MAX_PERSIST = 200
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -372,6 +372,6 @@ export function clearClientLogs(): void {
   } catch {
     /* ignore */
   }
-  const w = window as unknown as { __meowDiag?: { clear?: () => void } }
-  w.__meowDiag?.clear?.()
+  const w = window as unknown as { __tvDiag?: { clear?: () => void } }
+  w.__tvDiag?.clear?.()
 }

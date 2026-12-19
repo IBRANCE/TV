@@ -442,7 +442,7 @@ ffmpeg 的 HLS 解复用器按 `EXT-X-KEY` 自己解密（`-allowed_extensions A
 | `POST /api/cache/merge` | `{"id"}` 手动触发合并成 `merged.mp4`（老缓存/自动合并失败时）；无 ffmpeg 回 400 |
 | `POST /api/cache/reveal` | `{"id"}` 在文件管理器里打开该集缓存目录（xdg-open）；**仅回环地址**可调 |
 
-- 实际格式由响应头 `X-Meow-Export-Format` 说明（`CacheRoutes.handleCacheExport()`）。
+- 实际格式由响应头 `X-TV-Export-Format` 说明（`CacheRoutes.handleCacheExport()`）。
   浏览器下载读不到响应头，所以前端只用它下载，格式由后端在响应头里给出。
 - 合并只做 `-c copy`，超时 180 秒；`MERGING` 表挡住同一集并发导出，
   超过 10 分钟视为上次异常退出（`CacheRoutes.java`）。

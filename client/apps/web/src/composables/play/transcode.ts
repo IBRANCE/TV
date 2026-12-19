@@ -284,7 +284,7 @@ function handleTranscodeUnavailable(silent: boolean): void {
       startAt,
       allowHevc,
     )
-    ;(window as unknown as { __meowLastTranscode?: unknown }).__meowLastTranscode = {
+    ;(window as unknown as { __tvLastTranscode?: unknown }).__tvLastTranscode = {
       ok: r.ok, state: r.state, code: r.code, error: r.error,
     }
     if (myEpoch !== tx.playEpoch) {
@@ -346,7 +346,7 @@ function handleTranscodeUnavailable(silent: boolean): void {
         tx.busyHevc = allowHevc
         // 清掉播放器的"解码失败"错误页，否则它会盖住下面的排队/换线选择
         player.value?.stop?.()
-        ;(window as unknown as { __meowBusy?: unknown }).__meowBusy = {
+        ;(window as unknown as { __tvBusy?: unknown }).__tvBusy = {
           at: Date.now(), retrying: busyRetrying.value, code: r.code,
         }
         if (busyRetrying.value) scheduleBusyRetry()

@@ -30,7 +30,7 @@ export function useAmbient(pic: PicSource): ComputedRef<{ background: string } |
 
   async function sample(url: string) {
     if (!ambientAllowed()) return
-    const key = `meow.ambient:${url}`
+    const key = `tv.ambient:${url}`
     try {
       const cached = localStorage.getItem(key)
       if (cached) {

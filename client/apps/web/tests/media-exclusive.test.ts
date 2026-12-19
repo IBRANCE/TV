@@ -97,10 +97,10 @@ describe('全局媒体互斥', () => {
     await a.play()
     const w = window as unknown as Record<string, () => void>
 
-    w.__meowWebviewPause()
+    w.__tvWebviewPause()
     expect(a.paused).toBe(true)
 
-    w.__meowWebviewResume()
+    w.__tvWebviewResume()
     await new Promise((r) => setTimeout(r, 0))
     expect(a.paused).toBe(false)
   })
@@ -108,11 +108,11 @@ describe('全局媒体互斥', () => {
   it('用户自己暂停后，系统 onResume 不会擅自恢复', async () => {
     const a = makeMedia()
     await a.play()
-    a.pause() // 用户自己按的暂停（不经过 __meowWebviewPause）
+    a.pause() // 用户自己按的暂停（不经过 __tvWebviewPause）
     const w = window as unknown as Record<string, () => void>
 
-    w.__meowWebviewPause() // 此时没有在播的元素
-    w.__meowWebviewResume()
+    w.__tvWebviewPause() // 此时没有在播的元素
+    w.__tvWebviewResume()
     await new Promise((r) => setTimeout(r, 0))
     expect(a.paused).toBe(true)
   })

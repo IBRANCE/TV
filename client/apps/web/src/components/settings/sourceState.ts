@@ -1555,14 +1555,14 @@ watch(
     }
     let seen = 0
     try {
-      seen = Number(localStorage.getItem('meow.cfgBackup.seenAt')) || 0
+      seen = Number(localStorage.getItem('tv.cfgBackup.seenAt')) || 0
     } catch {
       /* 隐私模式读不了就不播动画 */
     }
     backupFresh.value = at > seen
     if (backupFresh.value) {
       try {
-        localStorage.setItem('meow.cfgBackup.seenAt', String(at))
+        localStorage.setItem('tv.cfgBackup.seenAt', String(at))
       } catch {
         /* 写不了也无所谓：本次会话内只播这一次 */
       }

@@ -14,7 +14,7 @@
 
 /*
  * 设计 token —— 取自 影视仓 6.1.0 APK（aapt2 实测）
- * 见 meow/docs/22-web-pc-plan-v1.md
+ * 见 tv/docs/22-web-pc-plan-v1.md
  */
 @theme {
   /* 主色 */
@@ -225,7 +225,7 @@
    ══════════════════════════════════════════════════════════════ */
 
 /* ── 猫窝青 ── */
-html[data-style="meow"][data-mode="dark"] {
+html[data-style="tv"][data-mode="dark"] {
   --color-base: #12141d;
   --color-header-veil: rgb(18 20 29 / 0.76);
   --color-strip-veil: rgb(18 20 29 / 0.82);
@@ -256,7 +256,7 @@ html[data-style="meow"][data-mode="dark"] {
   --radius-xl: 20px;
 }
 
-html[data-style="meow"][data-mode="light"] {
+html[data-style="tv"][data-mode="light"] {
   --color-base: #f4f6fa;
   --color-header-veil: rgb(244 246 250 / 0.76);
   --color-strip-veil: rgb(244 246 250 / 0.82);
@@ -1302,8 +1302,8 @@ html[data-shell='ios'] .has-tabbar {
  * 任何 pointermove/pointerdown 立刻摘掉。桌面端同时调 Tauri 的
  * setCursorVisible —— WebView2 的全屏合成里样式层 cursor 不一定生效。
  */
-html.meow-cursor-none,
-html.meow-cursor-none * {
+html.tv-cursor-none,
+html.tv-cursor-none * {
   cursor: none !important;
 }
 
@@ -1328,9 +1328,9 @@ html.meow-cursor-none * {
  * 电视上同样不要**浏览器自带**的焦点轮廓。
  *
  * ★ 2026-11-11 用户报「第一个国家一直有边框，已经聚焦到别处了」：
- *   那个白灰色小方框不是 tv-nav 的环（.meow-tv-focus 是 accent 色 +
+ *   那个白灰色小方框不是 tv-nav 的环（.tv-focus 是 accent 色 +
  *   外发光），而是元素的 **DOM 焦点**触发的 UA :focus-visible 轮廓。
- *   电视上 tv-nav 只搬 `.meow-tv-focus` 类、几乎不 focus() 元素，
+ *   电视上 tv-nav 只搬 `.tv-focus` 类、几乎不 focus() 元素，
  *   但个别路径（点击、页面自己的 focus()、WebView 的无障碍焦点）仍会给
  *   某个按钮真实焦点 —— 于是它的 UA 环一直留在那儿，和真正的焦点环
  *   同时出现，看起来像"残留框"。
@@ -1571,10 +1571,10 @@ html[data-shell='ios'] .cat-chips {
  * 播放器控制栏按压反馈（2026-12-02）：iOS 播放器里点控件要有即时回应。
  * 只动按钮、只动 transform；进度条拖动区（div）不受影响。
  */
-.meow-ctrl-bar button {
+.tv-ctrl-bar button {
   transition: transform 160ms var(--ease-spring);
 }
-.meow-ctrl-bar button:active {
+.tv-ctrl-bar button:active {
   transform: scale(0.9);
 }
 
@@ -1919,7 +1919,7 @@ html[data-shell='ios'] .cat-chips {
  *
  * 为什么收起：10-foot UI 全靠遥控器焦点框导航，悬浮球既不在焦点流里
  * ★ 收起不等于不能开：菜单键（KEYCODE_MENU → tvMenu 兜底）仍会调
- *   `__meowAiOpen` 打开面板，顶栏入口也还在。
+ *   `__tvAiOpen` 打开面板，顶栏入口也还在。
  */
 html[data-shell='tv'] .ai-fab,
 
@@ -2051,9 +2051,9 @@ html[data-mode='light'] {
  *   `!important`，tokens.css 里 .cat-chips / .seg-group 两条内嵌环也是
  *   `!important` 且特异度 (0,3,1) 更高 —— 只写一条会漏掉胶囊条和分段控件。
  */
-html[data-input='touch'] .meow-tv-focus,
-html[data-input='touch'] .cat-chips .meow-tv-focus,
-html[data-input='touch'] .seg-group .meow-tv-focus,
+html[data-input='touch'] .tv-focus,
+html[data-input='touch'] .cat-chips .tv-focus,
+html[data-input='touch'] .seg-group .tv-focus,
 
 /*
  * ── 播放器底部控制栏的遮罩（2026-11-24 改：影视 app 式的"薄纱"）───────
@@ -2076,11 +2076,11 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  * ★ 峰谷热图跟这段 padding **无关**：它占的是进度条组里的 `pt-5`(20px)
  *   （`absolute top-0 h-5`），压 `pt-*` 压不到它。
  *
- * ★ 可读性靠文字投影（下面 .meow-ctrl-bar 那条），不靠加深遮罩。
+ * ★ 可读性靠文字投影（下面 .tv-ctrl-bar 那条），不靠加深遮罩。
  * ★ 不用 backdrop-filter：播放中每帧都要重算一次全宽模糊，Chromium 66
  *   （投影仪/Android 9）上会掉帧，得不偿失。
  */
-.meow-ctrl-mask {
+.tv-ctrl-mask {
   background-image: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.72) 0%,
@@ -2106,7 +2106,7 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  * 之后才开始衰减。这是顶栏与底栏的关键区别——底栏的文字贴在最暗的底部，
  * 顶栏的文字在**中间**，用线性渐变必然踩空。
  */
-.meow-ctrl-mask-top {
+.tv-ctrl-mask-top {
   background-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0.64) 0%,
@@ -2136,10 +2136,10 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  *
  * ★ 浅色卡片（倍速弹层）自带底色，深色投影叠上去会发灰 → 单独清掉。
  */
-.meow-ctrl-bar {
+.tv-ctrl-bar {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
-.meow-ctrl-bar .meow-light-card {
+.tv-ctrl-bar .tv-light-card {
   text-shadow: none;
 }
 
@@ -2154,24 +2154,24 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  * 与直播页底栏（text-white/xx）保持一致。桌面端用 !important 之外的
  * 高特异性选择器即可：未分层的规则天然压过 @layer utilities。
  */
-.meow-player-root,
-.meow-ctrl-bar {
+.tv-player-root,
+.tv-ctrl-bar {
   color: rgba(255, 255, 255, 0.92);
 }
-.meow-player-root .text-ink,
-.meow-ctrl-bar .text-ink {
+.tv-player-root .text-ink,
+.tv-ctrl-bar .text-ink {
   color: rgba(255, 255, 255, 0.92);
 }
-.meow-player-root .text-ink-2,
-.meow-ctrl-bar .text-ink-2 {
+.tv-player-root .text-ink-2,
+.tv-ctrl-bar .text-ink-2 {
   color: rgba(255, 255, 255, 0.72);
 }
-.meow-player-root .text-ink-3,
-.meow-ctrl-bar .text-ink-3 {
+.tv-player-root .text-ink-3,
+.tv-ctrl-bar .text-ink-3 {
   color: rgba(255, 255, 255, 0.55);
 }
-.meow-player-root .hover\:text-ink:hover,
-.meow-ctrl-bar .hover\:text-ink:hover {
+.tv-player-root .hover\:text-ink:hover,
+.tv-ctrl-bar .hover\:text-ink:hover {
   color: #fff;
 }
 /*
@@ -2180,17 +2180,17 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  * 播放器根节点里默认把 text-ink 钉成白色（视频底是深色），但「倍速菜单」和
  * 「搜索弹幕」这两块是**浅色卡片**（bg-elevated，浅色主题下接近白），
  * 白字压白底 = 全都看不见（2026-11-12 用户截图）。给它们挂
- * `.meow-light-card` 把文字颜色还给主题。
+ * `.tv-light-card` 把文字颜色还给主题。
  */
-.meow-player-root .meow-light-card,
-.meow-player-root .meow-light-card .text-ink,
-.meow-player-root .meow-light-card .hover\:text-ink:hover {
+.tv-player-root .tv-light-card,
+.tv-player-root .tv-light-card .text-ink,
+.tv-player-root .tv-light-card .hover\:text-ink:hover {
   color: var(--color-ink);
 }
-.meow-player-root .meow-light-card .text-ink-2 {
+.tv-player-root .tv-light-card .text-ink-2 {
   color: var(--color-ink-2);
 }
-.meow-player-root .meow-light-card .text-ink-3 {
+.tv-player-root .tv-light-card .text-ink-3 {
   color: var(--color-ink-3);
 }
 
@@ -2200,14 +2200,14 @@ html[data-input='touch'] .seg-group .meow-tv-focus,
  * 用于播放器根节点之外的浮层（例如 PlayView 的「已从 xx:xx 继续播放」
  * 提示条）——它们同样压在画面上，主题色在浅色模式下是深色，会糊在黑底里。
  */
-.meow-on-dark,
-.meow-on-dark .text-ink {
+.tv-on-dark,
+.tv-on-dark .text-ink {
   color: rgba(255, 255, 255, 0.92);
 }
-.meow-on-dark .text-ink-2 {
+.tv-on-dark .text-ink-2 {
   color: rgba(255, 255, 255, 0.72);
 }
-.meow-on-dark .text-ink-3 {
+.tv-on-dark .text-ink-3 {
   color: rgba(255, 255, 255, 0.55);
 }
 
@@ -2443,15 +2443,15 @@ progress {
  * ── accent 的 RGB 三元组（构建期兜底用，2026-11-12）──────────────────
  *
  * Tailwind v4 给每个 `*-accent/NN` 生成的静态兜底是 `#03dac5NN`
- * （写死 meow 青），只有支持 `color-mix` 的内核才走 `@supports` 里的主题变量。
+ * （写死 tv 青），只有支持 `color-mix` 的内核才走 `@supports` 里的主题变量。
  * Chromium 66 的 WebView（投影仪/TV 壳）不支持 color-mix → 所有半透明 accent
  * 都变成青色，与当前主题无关。
  *
  * 构建插件 vite-plugins/themeAccentFallback.ts 把产物里的 `#03dac5NN`
  * 重写成 `rgb(var(--color-accent-rgb) / 0.NN)`，所以每个主题必须给出三元组。
  */
-html[data-style='meow'][data-mode='dark'] { --color-accent-rgb: 3 218 197; }
-html[data-style='meow'][data-mode='light'] { --color-accent-rgb: 0 168 150; }
+html[data-style='tv'][data-mode='dark'] { --color-accent-rgb: 3 218 197; }
+html[data-style='tv'][data-mode='light'] { --color-accent-rgb: 0 168 150; }
 html[data-style='claude'][data-mode='dark'] { --color-accent-rgb: 232 138 104; }
 html[data-style='claude'][data-mode='light'] { --color-accent-rgb: 161 68 39; }
 html[data-style='material'][data-mode='dark'] { --color-accent-rgb: 208 188 255; }

@@ -17,11 +17,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  meowCacheStart,
-  meowDiagnose,
-  meowLogs,
-  meowPlay,
-  meowSearch,
+  tvCacheStart,
+  tvDiagnose,
+  tvLogs,
+  tvPlay,
+  tvSearch,
   type CachePlan,
   type SearchHit,
 } from '@/ai/tools'
@@ -371,7 +371,7 @@ watch(aiEntryVisible, (v) => {
  *
  * ★ 竖屏窄屏、大屏电视/投影都不显示（tokens.css 按 `max-width:639px` 与
  *   `data-shell='tv'` 隐藏）。窄屏底栏已有 AI 入口；TV 用遥控器菜单键唤起
- *   （KEYCODE_MENU → tvMenu 兜底调 `__meowAiOpen`），悬浮球在 10-foot UI 上
+ *   （KEYCODE_MENU → tvMenu 兜底调 `__tvAiOpen`），悬浮球在 10-foot UI 上
  *   既挡焦点框、又没法拖。
  * ★ 只动 transform/opacity；reduced-motion 的全局守卫会把它压成瞬移。
  * ★ 拖拽结束后那一次 click 必须吞掉，否则松手就弹出 AI 面板。
@@ -441,7 +441,7 @@ function scheduleCollapse(delay = 600) {
 
 function saveFab(pos: { side: 'left' | 'right'; y: number }) {
   try {
-    localStorage.setItem('meow.aiFab.pos', JSON.stringify(pos))
+    localStorage.setItem('tv.aiFab.pos', JSON.stringify(pos))
   } catch {
     /* 隐私模式忽略 */
   }
@@ -452,7 +452,7 @@ function initFab() {
   const s = fabSize()
   let pos: { side: 'left' | 'right'; y: number } | null = null
   try {
-    const raw = localStorage.getItem('meow.aiFab.pos')
+    const raw = localStorage.getItem('tv.aiFab.pos')
     if (raw) {
       const p = JSON.parse(raw) as { side?: 'left' | 'right'; y?: number; x?: number }
       if ((p.side === 'left' || p.side === 'right') && typeof p.y === 'number') {
@@ -602,7 +602,7 @@ function onKeydown(e: KeyboardEvent) {
 /**
  * 规则路径：把已解析的播放意图串行执行完。
  *
- * 全程不碰模型，所以是确定性的：搜索 → 取第一条能播的来源 → meowPlay（自带换线）。
+ * 全程不碰模型，所以是确定性的：搜索 → 取第一条能播的来源 → tvPlay（自带换线）。
  * 返回 true 表示已给出结果（无论成败），调用方不该再走模型；
  * 返回 false 表示"没找到片"，交给模型再试（它可能能联想到别名）。
  *
@@ -616,7 +616,7 @@ function onKeydown(e: KeyboardEvent) {
  */
 async function runPlayIntent(intent: { title: string; episode?: string }, msgId: number): Promise<boolean> {
   step.value = `正在搜索「${intent.title}」…`
-  const s = await meowSearch(intent.title, { limit: 6 })
+  const s = await tvSearch(intent.title, { limit: 6 })
   if (!s.ok || !s.data?.length) return false // 交给模型
 
   // 精确同名优先，其次包含
@@ -649,7 +649,7 @@ async function runPlayIntent(intent: { title: string; episode?: string }, msgId:
   hits.value = [merged]
 
   step.value = `正在取「${hit.name}」第 ${intent.episode || 1} 集…`
-  const p = await meowPlay({
+  const p = await tvPlay({
     site: hit.sources[0].site,
     vod_id: hit.sources[0].vod_id,
     episode: intent.episode,
@@ -693,7 +693,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
       return
     }
     step.value = `正在搜索「${arg}」…`
-    const r = await meowSearch(arg, { limit: 6 })
+    const r = await tvSearch(arg, { limit: 6 })
     step.value = ''
     if (r.ok && r.data?.length) {
       hits.value = r.data
@@ -722,7 +722,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
         return
       }
       step.value = `正在取「${pick.name}」…`
-      const p = await meowPlay({
+      const p = await tvPlay({
         site: pick.sources[0].site,
         vod_id: pick.sources[0].vod_id,
       })
@@ -773,7 +773,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
       }
       episode = t.episode
       step.value = `正在查「${t.title}」…`
-      const s = await meowSearch(t.title, { limit: 6 })
+      const s = await tvSearch(t.title, { limit: 6 })
       step.value = ''
       if (!s.ok || !s.data?.length) {
         patchMsg(msgId, { text: '', error: s.error || `没搜到《${t.title}》。`, trace: ['搜索'] })
@@ -815,7 +815,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
     }
 
     step.value = '正在解析可下载直链…'
-    const plan = await meowCacheStart({
+    const plan = await tvCacheStart({
       site,
       vod_id: vodId,
       ...(episode ? { episodes: [episode] } : {}),
@@ -841,7 +841,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
   // ---------------------------------------------------------------- 诊断
   if (spec.name === '诊断') {
     step.value = '正在收集本地证据…'
-    const r = await meowDiagnose()
+    const r = await tvDiagnose()
     step.value = ''
     if (!r.ok || !r.data) {
       patchMsg(msgId, { text: '', error: r.error || '诊断失败：收集不到播放器状态。' })
@@ -863,7 +863,7 @@ async function runCommand(cmd: ParsedCommand, msgId: number): Promise<void> {
   if (spec.name === '日志') {
     const args = parseLogsArg(arg)
     step.value = '正在读后端日志…'
-    const r = await meowLogs(args)
+    const r = await tvLogs(args)
     step.value = ''
     if (!r.ok || !r.data) {
       patchMsg(msgId, { text: '', error: r.error || '读不到日志。', trace: ['日志'] })
@@ -994,7 +994,7 @@ async function submit() {
       const pick = confirmed.find((h) => h.sources?.length)
       if (pick) {
         step.value = `正在取「${pick.name}」…`
-        const p = await meowPlay({
+        const p = await tvPlay({
           site: pick.sources[0].site,
           vod_id: pick.sources[0].vod_id,
         })
@@ -1006,7 +1006,7 @@ async function submit() {
               : '',
           hits: confirmed,
           error: p.ok ? undefined : `没取到可播地址：${p.error || '未知原因'}`,
-          trace: ['meow_play'],
+          trace: ['tv_play'],
         })
         await scrollToBottom()
         return
@@ -1055,34 +1055,34 @@ async function submit() {
         onDelta,
       })
       // 工具调用轨迹：让用户看到"查了什么"，也是排查 AI 乱调的凭据。
-      // ★ 映射成中文动作（「搜索」而不是 meow_search）：命令列表用的也是这套叫法，
+      // ★ 映射成中文动作（「搜索」而不是 tv_search）：命令列表用的也是这套叫法，
       //   界面上不能同时存在两套名字。
       trace.value = r.calls.map((c) => `${toolLabel(c.tool)}${c.ok ? '' : '（失败）'}`)
       // ★ 卡片必须用**模型实际搜的关键词**回填，不能用用户原话重新搜。
       //
-      //   踩过：原来这里写 meowSearch(text)，text 是用户原话。
+      //   踩过：原来这里写 tvSearch(text)，text 是用户原话。
       //   多轮对话里第二句常说"那就放它吧"——拿它当关键词搜索，
       //   会把「扶你青云反成仇，那就放你尘埃」这种无关片当成结果贴到卡片上。
       //   模型的 args.keyword 才是它真正查的东西（可能来自上一轮上下文）。
       /*
        * 模型请求过缓存 → 取最后一份计划交给用户确认。
        *
-       * 计划里是已解析好的直链（meow_cache_start 只解析不下载），
+       * 计划里是已解析好的直链（tv_cache_start 只解析不下载），
        * 用户点确认后直接 startBatchCache，不再重新解析一遍。
        */
       const planCalls = r.calls.filter(
-        (c) => c.tool === 'meow_cache_start' && c.ok && (c.data as CachePlan | undefined)?.kind === 'cache-plan',
+        (c) => c.tool === 'tv_cache_start' && c.ok && (c.data as CachePlan | undefined)?.kind === 'cache-plan',
       )
       const plan = planCalls.length
         ? (planCalls[planCalls.length - 1].data as CachePlan)
         : undefined
 
-      const searchCalls = r.calls.filter((c) => c.tool === 'meow_search' && c.ok)
+      const searchCalls = r.calls.filter((c) => c.tool === 'tv_search' && c.ok)
       const lastSearch = searchCalls[searchCalls.length - 1]
       /*
        * 卡片直接用模型那次搜索的返回，**不再重搜一遍**（2026-11-02 改）。
        *
-       * 原来这里 `meowSearch(kw, { limit: 6 })` 又跑了一次完整聚合搜索：
+       * 原来这里 `tvSearch(kw, { limit: 6 })` 又跑了一次完整聚合搜索：
        * 跨 28 源实测 4–25 秒，全花在用户已经拿到结果之后，还会让
        * "卡片出来了但回复还没出"的顺序颠倒。`calls[].data` 就是那次搜索的
        * 原始 SearchHit[]，截 6 条即可，省掉整轮往返。
@@ -1096,7 +1096,7 @@ async function submit() {
        * 这里把"待确认"提出来渲染成卡片；用户点按钮才走 approved 通道。
        */
       const actCall = r.calls.find(
-        (c) => c.tool === 'meow_act' && (c.data as { needsConfirm?: boolean } | undefined)?.needsConfirm,
+        (c) => c.tool === 'tv_act' && (c.data as { needsConfirm?: boolean } | undefined)?.needsConfirm,
       )
       const actData = actCall?.data as
         | { data?: { id?: string; title?: string; args?: Record<string, unknown> } }
@@ -1143,7 +1143,7 @@ async function submit() {
 
     // 没配置模型 → 只做本地搜索（规则层，秒级）
     step.value = '正在搜索各源…'
-    const r = await meowSearch(text, { limit: 6 })
+    const r = await tvSearch(text, { limit: 6 })
     if (r.ok && r.data && r.data.length) {
       hits.value = r.data
       step.value = ''
@@ -1256,7 +1256,7 @@ function go(to: string) {
  * 结构化上下文：当前路由 + 正在播的片/集 + 会话最近动作/失败。
  *
  * 不能把整页 DOM 或原始日志塞进去：又贵又容易把站点字符串当指令。
- * 这里只给"身份与最近事实"，细节让模型自己调 meow_trace / meow_logs。
+ * 这里只给"身份与最近事实"，细节让模型自己调 tv_trace / tv_logs。
  */
 function contextBlock(): string {
   try {
@@ -1290,26 +1290,26 @@ onMounted(() => {
    */
   if (!props.inline) {
     const w = window as unknown as {
-      __meowAiOpen?: () => boolean
-      __meowAiClose?: () => void
-      __meowAiIsOpen?: () => boolean
+      __tvAiOpen?: () => boolean
+      __tvAiClose?: () => void
+      __tvAiIsOpen?: () => boolean
     }
-    w.__meowAiOpen = () => {
+    w.__tvAiOpen = () => {
       if (!visible.value) return false
       void show()
       return true
     }
-    w.__meowAiClose = () => hide()
-    w.__meowAiIsOpen = () => open.value
+    w.__tvAiClose = () => hide()
+    w.__tvAiIsOpen = () => open.value
   }
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   if (!props.inline) {
-    const w = window as unknown as { __meowAiOpen?: unknown; __meowAiClose?: unknown; __meowAiIsOpen?: unknown }
-    delete w.__meowAiOpen
-    delete w.__meowAiClose
-    delete w.__meowAiIsOpen
+    const w = window as unknown as { __tvAiOpen?: unknown; __tvAiClose?: unknown; __tvAiIsOpen?: unknown }
+    delete w.__tvAiOpen
+    delete w.__tvAiClose
+    delete w.__tvAiIsOpen
   }
   // 计时器每秒触发一次 ref 更新；组件没了还留着会对着已卸载的组件刷渲染
   stopElapsed()

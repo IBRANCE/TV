@@ -76,7 +76,7 @@ my-plugin.zip
 |---|---|
 | `{port}` | 端口协商后的实际端口 |
 | `{dataDir}` | 数据目录绝对路径 |
-| `{appData}` | 应用数据根目录（Linux 为 `~/.local/share/com.meow.tv`） |
+| `{appData}` | 应用数据根目录（Linux 为 `~/.local/share/com.tv.player`） |
 | `{pathSep}` | classpath 分隔符（Linux `:`），仅 `args` |
 | `{pluginDir}` | 插件目录绝对路径，仅**工具型插件**的 `inject` |
 

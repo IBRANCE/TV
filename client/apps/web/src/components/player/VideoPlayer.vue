@@ -156,7 +156,7 @@ const rateOptions = [
  * 原生推送（每 200ms）、操作转发给原生。
  *
  * <p>为什么不另写一个"长得像"的控制层：那等于两套 UI，样式永远差一点、改一
- * 处要做两遍。判断走全局标记（壳注入的 `__meowNativeLayer`），所以父组件不
+ * 处要做两遍。判断走全局标记（壳注入的 `__tvNativeLayer`），所以父组件不
  * 需要传参，普通播放路径一行都不受影响。
  */
 /** 端内原生模式的轮询句柄（200ms 拉一次原生推送的状态） */
@@ -1487,7 +1487,7 @@ function focusSkipBar(which: 'intro' | 'outro') {
       const btn = bar.querySelector<HTMLElement>(`[data-skip-cancel="${which}"]`)
         || bar.querySelector<HTMLElement>('button')
       if (!btn) return
-      btn.classList.add('meow-tv-focus')
+      btn.classList.add('tv-focus')
       try {
         btn.focus({ preventScroll: true })
       } catch {
@@ -1580,7 +1580,7 @@ function skipIntroNow() {
 // Chromium 全家都不带解码器的音轨，画面（H264/H265 该硬解硬解）一切正常、
 // 音频却**静默失败**：不报 MediaError、logcat 里连 AudioTrack 都不会出现
 // （2026-11-21 投影仪实报《武林外传》：h264+AC3 直连，dumpsys audio 全程
-// 没有 meow.tv 的播放器登记）。用户看到的正是"有画面没声音，原生播放有音"。
+// 没有 tv.tv 的播放器登记）。用户看到的正是"有画面没声音，原生播放有音"。
 //
 // 两条判据（都要求非静音 —— muted 时 Chromium 会跳过音频解码，0 是正常的）：
 //   ① `webkitAudioDecodedByteCount`：视频字节在涨、音频计数恒 0 = 内核没有
@@ -4779,7 +4779,7 @@ function applySwipe(kind: 'volume' | 'brightness', pct: number) {
  * 为什么按 kind 分 key：亮度与音量互不相关，且系统桥可用的端（TV）以系统
  * 值为准，这里只是浏览器端「读不到系统值」时的记忆起点。
  */
-const GESTURE_KEY = 'meow.gesture.' as const
+const GESTURE_KEY = 'tv.gesture.' as const
 
 function gestureMemo(kind: 'volume' | 'brightness'): number | null {
   try {
@@ -6240,7 +6240,7 @@ const cursorIdle = createIdleCursor({
   canHide: () => finePointer,
   apply: (hidden) => {
     if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('meow-cursor-none', hidden)
+      document.documentElement.classList.toggle('tv-cursor-none', hidden)
     }
     if (isDesktopShell()) {
       // 原生光标：Tauri 2 的窗口 API，Windows 上只在窗口内生效
@@ -6358,7 +6358,7 @@ function leavePlayback() {
 // 伪全屏没有标准 API 可查，广播给 App 让它收起 AI 悬浮按钮
 // （虽然播放页本身不显示 FAB，但这条通道要保持一致，避免以后接其他浮层时漏）。
 watch(pseudoFs, (v) => {
-  window.dispatchEvent(new CustomEvent('meow:pseudofs', { detail: v }))
+  window.dispatchEvent(new CustomEvent('tv:pseudofs', { detail: v }))
 })
 
 /**
@@ -6491,7 +6491,7 @@ async function toggleFullscreen() {
  * 全屏状态就丢了（用户真机报）。localStorage 带 12 小时有效期 + 离开播放页
  * 立即清除，所以「隔天再进播放页」不会莫名自动全屏。
  */
-const FS_INTENT_KEY = 'meow.play.fsIntent'
+const FS_INTENT_KEY = 'tv.play.fsIntent'
 /** 全屏意图有效期：超过这个时间视为过期（App 被杀后隔很久进来不自动全屏） */
 const FS_INTENT_TTL_MS = 12 * 3600_000
 
@@ -6926,7 +6926,7 @@ const dmManualSource = ref('')
  * 这里按 site + vod + 当前集标题存 sessionStorage —— 退出播放页/换线路
  * 都还在，关掉标签页自然清掉，避免把某一集的临时选择带到别的片。
  */
-const DM_OVERRIDE_PREFIX = 'meow.dm.override:'
+const DM_OVERRIDE_PREFIX = 'tv.dm.override:'
 let dmOverrideEpKey = ''
 /** 当前手选弹幕加载的 AbortController：换源/换线/卸载时必须掐掉旧请求 */
 let dmAbort: AbortController | null = null
@@ -7534,7 +7534,7 @@ function wake() {
      *
      * 两道判据缺一不可：
      *   · 焦点框在控制栏作用域内：说明用户正在底栏按钮间移动
-     *     （限定作用域很重要——用全局 .meow-tv-focus 会让面板关闭后
+     *     （限定作用域很重要——用全局 .tv-focus 会让面板关闭后
      *      残留在别处的焦点框把控制栏永远粘住）
      *   · lastUserActionAt 距今 < CTRL_HIDE_MS：说明是**刚刚**动过。
      *     只判焦点框会让控制栏无限续期，用户放下遥控器它也不收。
@@ -7610,7 +7610,7 @@ function onKey(e: KeyboardEvent) {
   /*
    * ★ 焦点判据必须是"焦点框还在一个**真的可见**的元素上"（2026-10-31 修）。
    *
-   * 原来只查 `document.querySelector('.meow-tv-focus')` —— 元素存在就算有焦点。
+   * 原来只查 `document.querySelector('.tv-focus')` —— 元素存在就算有焦点。
    * 但面板关闭/换集/控制栏自动收起之后，那个 class 会**残留**在已经被
    * `display:none` 或移出文档的节点上（tv-nav 的 MutationObserver 有宽限期，
    * 期间不清 class）。
@@ -7623,7 +7623,7 @@ function onKey(e: KeyboardEvent) {
    *   这解释完全吻合"只能靠返回或 ok 引起的暂停呼出控制栏"。
    */
   const hasTvFocus = typeof document !== 'undefined' && (() => {
-    const list = document.querySelectorAll('.meow-tv-focus')
+    const list = document.querySelectorAll('.tv-focus')
     for (let i = 0; i < list.length; i++) {
       const el = list[i] as HTMLElement
       if (!el.isConnected) continue
@@ -8412,7 +8412,7 @@ onMounted(() => {
     // 暴露给桌面端诊断（src-tauri/src/mcp.rs 的 pc_danmaku 读取）。
     // 弹幕画在 canvas 上，DOM 里读不到任何文本；不暴露这个引用，
     // 自动化就只能靠截图肉眼看，无法断言"第 30 秒应该出现哪几条"。
-    ;(window as any).__meowDm = dm.value
+    ;(window as any).__tvDm = dm.value
     // 尺寸跟踪由 DanmakuRenderer 内部自己挂 ResizeObserver（它盯的是
     // 自己的容器，比这里更准），所以这里不再重复观察。
   }
@@ -8647,7 +8647,7 @@ onMounted(() => {
     if (errorMsg.value) return
     const code = v.error?.code
     try {
-      if (localStorage.getItem('meow.debug') === '1') {
+      if (localStorage.getItem('tv.debug') === '1') {
         const w = window as unknown as { __dbg?: string[] }
         ;(w.__dbg || (w.__dbg = [])).push(
           'mediaError code=' + code + ' net=' + v.networkState + ' ready=' + v.readyState +
@@ -8707,7 +8707,7 @@ onMounted(() => {
   // 切窗口/失焦时 keyup 可能永远不来，所以 blur 也兜一刀。
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', stopKeyScan)
-  window.addEventListener('meow:prefs', onPrefs)
+  window.addEventListener('tv:prefs', onPrefs)
   /*
    * iOS：播放页关掉原生边缘返回手势（左边缘右滑会跟横滑 seek/全屏手势打架），
    * 离开时在 onUnmounted 里恢复。
@@ -8726,12 +8726,12 @@ onMounted(() => {
   // 隐藏到托盘/最小化不会触发 pagehide，音频会继续播；用 visibilitychange 兜住
   document.addEventListener('visibilitychange', onVisibilityChange)
   // iOS 壳回前台的可靠信号（原生 scenePhase == .active 时 eval）
-  window.addEventListener('meow:ios-active', onIosActive)
+  window.addEventListener('tv:ios-active', onIosActive)
   // TV 壳从原生播放器（ExoPlayer）返回时的恢复广播（mediaExclusive.ts 发出）
-  window.addEventListener('meow:webview-resume', onWebviewResume)
+  window.addEventListener('tv:webview-resume', onWebviewResume)
   // ★ 实测 WebView2 在窗口被 Tauri hide() 后仍报 visibilityState='visible'，
   // 单靠上面的 visibilitychange 不会触发。Rust 隐藏窗口前会 eval 这个钩子。
-  ;(window as unknown as { __meowPauseMedia?: () => void }).__meowPauseMedia = pauseMediaOnHide
+  ;(window as unknown as { __tvPauseMedia?: () => void }).__tvPauseMedia = pauseMediaOnHide
   // 触屏设备进播放页先尝试横屏；不支持就显示竖屏提示
   void tryLandscape().then(() => {
     checkOrientation()
@@ -8842,7 +8842,7 @@ onBeforeUnmount(() => {
   dmLoadingUrl = ''
   revokeSub()
   // 清掉诊断引用：否则 pc_danmaku 会读到已销毁的实例，报错信息很误导
-  ;(window as any).__meowDm = null
+  ;(window as any).__tvDm = null
   // 调试面板的轮询定时器和全局快照也要清，否则切集后仍在跑
   if (debugTimer) clearInterval(debugTimer)
   debugTimer = undefined
@@ -8854,11 +8854,11 @@ onBeforeUnmount(() => {
   // 离开播放页必须交还方向键，否则详情/设置页上按左右会被派发成
   // 播放器的 seek 事件（页面已卸载，白按）
   stopKeyScan()
-  window.removeEventListener('meow:prefs', onPrefs)
+  window.removeEventListener('tv:prefs', onPrefs)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   window.removeEventListener('pagehide', onPageHide)
   document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('meow:ios-active', onIosActive)
+  window.removeEventListener('tv:ios-active', onIosActive)
   // 组件销毁后补播定时器仍会触发 → 用户已经离开播放页还被拉起来
   cancelResumeTimers()
   // iOS 竖滑改的是真实屏幕亮度：离开播放页还原，别把用户屏幕亮度留在那
@@ -8867,13 +8867,13 @@ onBeforeUnmount(() => {
   if (volHudTimer) clearTimeout(volHudTimer)
   {
   }
-  window.removeEventListener('meow:webview-resume', onWebviewResume)
+  window.removeEventListener('tv:webview-resume', onWebviewResume)
   if (mediaSessionTimer) {
     window.clearInterval(mediaSessionTimer)
     mediaSessionTimer = 0
   }
-    const w = window as unknown as { __meowPauseMedia?: () => void }
-  if (w.__meowPauseMedia === pauseMediaOnHide) w.__meowPauseMedia = undefined
+    const w = window as unknown as { __tvPauseMedia?: () => void }
+  if (w.__tvPauseMedia === pauseMediaOnHide) w.__tvPauseMedia = undefined
   // 所有一次性定时器都要清：组件销毁后它们仍会触发 ref 写入
   cursorIdle.stop()
   clearTimeout(hideTimer)
@@ -8906,7 +8906,7 @@ function onPageHide() {
  * 停掉正在出声的 <video>，用户会听到"窗口没了但还在播"。
  *
  * TV 场景的恢复判据：原生播放器盖上来 → visibilityState=hidden →
- * pauseMediaOnHide 先停了视频；壳 onResume 的 __meowWebviewResume 又因为
+ * pauseMediaOnHide 先停了视频；壳 onResume 的 __tvWebviewResume 又因为
  * "发现全都已暂停"而不恢复（mediaExclusive 的 pausedBySystem=false）——
  * 两道闸互相拆台，返回播放页就停在暂停态（2026-11-15 实测 .76）。
  * 只有这个标志能证明"暂停是我们干的"，恢复可见时据此续播。
@@ -8951,8 +8951,8 @@ function mediaLooksPlaying(v: HTMLVideoElement): boolean {
 /**
  * 播放器状态流水（只记"状态迁移"，不记每帧）。
  *
- * <p>走 WKWebView 的 meowLog 通道写进 launch.log；同时留在
- * `window.__meowBgLog` 里，PC/远程调试可以直接读。切前后台这一串系统事件
+ * <p>走 WKWebView 的 tvLog 通道写进 launch.log；同时留在
+ * `window.__tvBgLog` 里，PC/远程调试可以直接读。切前后台这一串系统事件
  * 顺序不固定，没有流水只能靠猜（2026-11-25 用户要求加全量状态日志）。
  */
 const bgLogRing: string[] = []
@@ -8960,11 +8960,11 @@ function bgLog(msg: string) {
   const line = `[player] ${msg}`
   bgLogRing.push(`${new Date().toISOString().slice(11, 23)} ${msg}`)
   if (bgLogRing.length > 40) bgLogRing.shift()
-  ;(window as unknown as { __meowBgLog?: string[] }).__meowBgLog = bgLogRing
+  ;(window as unknown as { __tvBgLog?: string[] }).__tvBgLog = bgLogRing
   try {
     const bridge = (window as unknown as {
-      webkit?: { messageHandlers?: { meowLog?: { postMessage?: (s: string) => void } } }
-    }).webkit?.messageHandlers?.meowLog
+      webkit?: { messageHandlers?: { tvLog?: { postMessage?: (s: string) => void } } }
+    }).webkit?.messageHandlers?.tvLog
     if (bridge && typeof bridge.postMessage === 'function') bridge.postMessage(line.slice(0, 380))
   } catch {
     /* 日志失败不影响业务 */
@@ -9308,7 +9308,7 @@ function resumeAfterVisibility(reason = 'visible') {
 /**
  * TV 壳从原生播放器（ExoPlayer）回到本页的恢复（2026-11-15 修2）。
  *
- * mediaExclusive 的 `__meowWebviewResume` 只负责"把该响的响起来"，取流
+ * mediaExclusive 的 `__tvWebviewResume` 只负责"把该响的响起来"，取流
  * 管线它碰不到：WebView 被系统暂停期间 hls.js 的 pending 分片请求被掐、
  * MSE 不再追加，表现为回页后一直缓冲/定格，退出重进才恢复（实测）。
  * 这里推进两步：引擎侧 startLoad，元素侧补一次 play（延迟 300ms，
@@ -9569,7 +9569,7 @@ defineExpose({
 <template>
   <div
     ref="wrap"
-    class="meow-player-root group relative h-full w-full select-none overflow-hidden bg-black"
+    class="tv-player-root group relative h-full w-full select-none overflow-hidden bg-black"
     :class="pseudoFs ? 'fixed inset-0 z-[100] h-full w-full' : ''"
     :style="rotStyle"
     @mousemove="onRootMouseMove"
@@ -9652,7 +9652,7 @@ defineExpose({
 
     <!-- 顶部标题栏 -->
     <div
-      class="meow-ctrl-bar meow-ctrl-mask-top absolute inset-x-0 top-0 z-30 flex items-center gap-3 pb-10 pr-4 pt-3 sm:pr-5 sm:pt-4"
+      class="tv-ctrl-bar tv-ctrl-mask-top absolute inset-x-0 top-0 z-30 flex items-center gap-3 pb-10 pr-4 pt-3 sm:pr-5 sm:pt-4"
       :class="[
         showCtrl ? 'opacity-100' : 'pointer-events-none invisible opacity-0',
         isDesktopShell() ? 'pl-24' : 'pl-4 sm:pl-5',
@@ -9685,7 +9685,7 @@ defineExpose({
         <!--
           副标题提到 ink-2（白 72%）而不是 ink-3（白 55%）：顶栏这行压在
           视频画面上，亮场景下 55% 白算出来只有 ≈1.9:1（2026-11-24 实报
-          「弹幕 0 条 看不见」）。遮罩已改成带平台段的 .meow-ctrl-mask-top，
+          「弹幕 0 条 看不见」）。遮罩已改成带平台段的 .tv-ctrl-mask-top，
           两边一起才把对比度拉回 ≈4:1。
         -->
         <div class="text-[11px] text-ink-2">
@@ -10314,7 +10314,7 @@ defineExpose({
 
     <!-- 底部控制栏 -->
     <div
-      class="meow-ctrl-bar meow-ctrl-mask absolute inset-x-0 bottom-0 z-30 px-3 pb-2 pt-7 sm:px-5 sm:pb-2.5 sm:pt-9"
+      class="tv-ctrl-bar tv-ctrl-mask absolute inset-x-0 bottom-0 z-30 px-3 pb-2 pt-7 sm:px-5 sm:pb-2.5 sm:pt-9"
       :class="showCtrl ? 'opacity-100' : 'pointer-events-none invisible opacity-0'"
       data-ctrl-root
     >
@@ -11509,7 +11509,7 @@ defineExpose({
           max-w-lg/86vh 收到 max-w-md/72vh。遮罩仍能聚焦，但视频可见。
       -->
       <div
-        class="flex max-h-[72vh] w-full max-w-md flex-col rounded-xl border border-white/10 bg-[var(--color-strip-veil)] p-3.5 meow-light-card backdrop-blur-md"
+        class="flex max-h-[72vh] w-full max-w-md flex-col rounded-xl border border-white/10 bg-[var(--color-strip-veil)] p-3.5 tv-light-card backdrop-blur-md"
         @click.stop
       >
         <div class="mb-3 flex shrink-0 items-center justify-between">
@@ -11722,10 +11722,10 @@ defineExpose({
  *
  * 延迟 0s/280ms：收起时先播完淡出动画再真正隐藏，展开时立刻可见。
  */
-.meow-ctrl-bar {
+.tv-ctrl-bar {
   transition: opacity 280ms ease, visibility 0s linear 280ms;
 }
-.meow-ctrl-bar:not(.invisible) {
+.tv-ctrl-bar:not(.invisible) {
   transition: opacity 280ms ease, visibility 0s;
 }
 

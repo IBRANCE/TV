@@ -23,5 +23,5 @@
 |---|---|
 | 后端加了新端点 | 后端显式路由表（`server/host/src/shared/` 的 routes 或 `ApiServer.java`）+ `api/<域>.ts` 加封装 + 类型 |
 | 改播放结果字段（skips/subs/position） | 后端 `normalizePlay`（毫秒）+ `playExtras.ts` 换算 + 消费组件 |
-| 改后端地址来源 / 端口协商 | `index.ts` 的 base 解析链（localStorage `meow.api` → boot_info → VITE_API_BASE → 同源，AGENTS §4.6）|
+| 改后端地址来源 / 端口协商 | `index.ts` 的 base 解析链（localStorage `tv.api` → boot_info → VITE_API_BASE → 同源，AGENTS §4.6）|
 | 改 GitHub 加速 / 令牌 | `gitAccel.ts` + `stores/githubToken.ts`（调用方在插件源 / 插件面板）|

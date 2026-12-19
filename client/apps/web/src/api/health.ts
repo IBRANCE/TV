@@ -7,7 +7,7 @@ import { request } from './index'
  * 三处共用同一套。前端只负责展示与开关，不要在本文件里再算一遍
  * "连续失败几次算坏"——那会把判定变成两套（实测踩过：手动禁用后某个入口还在打它）。
  *
- * 写入类端点在后端设了 authToken 时会要求 X-Meow-Token，
+ * 写入类端点在后端设了 authToken 时会要求 X-TV-Token，
  * `request()` 已经统一带上，这里不要绕开它自己 fetch。
  */
 

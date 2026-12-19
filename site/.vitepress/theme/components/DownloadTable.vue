@@ -21,7 +21,7 @@ type Spec = { pattern: RegExp; fallback: (v: string) => string; note: string }
 const SPECS: Record<string, Spec[]> = {
   linux: [
     {
-      pattern: /^(?:TV|meow)[-_].*\.deb$/i,
+      pattern: /^(?:TV|tv)[-_].*\.deb$/i,
       fallback: (v) => `TV_${v}_amd64.deb`,
       note: 'x86_64 · 需要系统 Java 21+',
     },
@@ -29,7 +29,7 @@ const SPECS: Record<string, Spec[]> = {
   // pc 是旧页面沿用的别名，等同 Linux 桌面端
   pc: [
     {
-      pattern: /^(?:TV|meow)[-_].*\.deb$/i,
+      pattern: /^(?:TV|tv)[-_].*\.deb$/i,
       fallback: (v) => `TV_${v}_amd64.deb`,
       note: 'x86_64 · 需要系统 Java 21+',
     },

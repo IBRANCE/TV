@@ -2,11 +2,11 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TV",
   "version": "0.0.4",
-  "identifier": "com.meow.tv",
+  "identifier": "com.tv.player",
   "build": {
-    "beforeDevCommand": "pnpm --filter @meow/web dev",
+    "beforeDevCommand": "pnpm --filter @tv/web dev",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "pnpm --filter @meow/web build",
+    "beforeBuildCommand": "pnpm --filter @tv/web build",
     "frontendDist": "../../web/dist"
   },
   "app": {

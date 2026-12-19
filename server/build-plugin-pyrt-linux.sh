@@ -42,7 +42,7 @@ find "$OUT" -maxdepth 1 -name '.*' -exec rm -rf {} + 2>/dev/null || true
 [ -f "$OUT/pyrt.py" ] || { echo "pyrt 载荷缺 pyrt.py" >&2; exit 1; }
 [ -f "$OUT/scripts/base/spider.py" ] || { echo "pyrt 载荷缺 scripts/base" >&2; exit 1; }
 
-# manifest：exec 写 python3 → fpk 的 meowd 会走 deps.python_path()（fnOS 依赖
+# manifest：exec 写 python3 → fpk 的 tvd 会走 deps.python_path()（fnOS 依赖
 # python312）或 PATH 里的系统 python3。
 # ★ 2026-11-28 中期分层：pyrt 只声明 pyRuntimeAddr（.py 源直连它），不再抢
 #   jsRuntime —— jsRuntime 归 drpy，两个引擎互不代理。键名用 pyRuntimeAddr

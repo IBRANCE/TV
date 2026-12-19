@@ -11,7 +11,7 @@
  * 源站的第一条线路经常是坏的或画质最差的，用户手选一条能用的之后，
  * 切集、重进详情页、从历史续播都会退回默认线路——每次都白选一次。
  */
-const KEY = 'meow.linepref'
+const KEY = 'tv.linepref'
 
 type LineMap = Record<string, { name: string; at: number }>
 

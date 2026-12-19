@@ -17,7 +17,7 @@ import { MIN_ROUND_TOKENS } from '../src/ai/orchestrate'
 
 function setPrefs(patch: Record<string, unknown>) {
   localStorage.setItem(
-    'meow.prefs',
+    'tv.prefs',
     JSON.stringify({
       llmEnabled: true,
       llmBaseUrl: 'http://model.test/v1',
@@ -116,11 +116,11 @@ describe('编排的一轮有 token 下限', () => {
   it('偏好 300 也会被抬到 MIN_ROUND_TOKENS', async () => {
     setPrefs({})
     const seen = stubFetch([okText])
-    await chatWithTools([{ role: 'user', content: 'hi' }], [{ type: 'function', function: { name: 'meow_state' } }], {
+    await chatWithTools([{ role: 'user', content: 'hi' }], [{ type: 'function', function: { name: 'tv_state' } }], {
       minTokens: MIN_ROUND_TOKENS,
     })
     expect(seen[0].max_tokens).toBe(MIN_ROUND_TOKENS)
-    expect(seen[0].toolNames).toEqual(['meow_state'])
+    expect(seen[0].toolNames).toEqual(['tv_state'])
   })
 
   it('推理模型（名字命中 r1）仍然拿到 3000 的预算', async () => {

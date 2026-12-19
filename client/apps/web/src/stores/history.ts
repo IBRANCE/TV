@@ -63,7 +63,7 @@ export interface Progress {
   at: number
 }
 
-const KEY = 'meow.history.list'
+const KEY = 'tv.history.list'
 
 function limit(): number {
   const n = getPrefs().historyLimit
@@ -169,7 +169,7 @@ function persist(items: HistoryItem[], opts: { notify?: boolean } = {}) {
   // 用事件而不是直接 import sync：sync 已经依赖本模块，直接引用会循环。
   // 由 app 层监听这个事件去触发防抖上传。
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:history-changed'))
+    window.dispatchEvent(new CustomEvent('tv:history-changed'))
   }
 }
 
@@ -188,7 +188,7 @@ function persist(items: HistoryItem[], opts: { notify?: boolean } = {}) {
  * <p>墓碑只在「远端确实删成功」后清除；后端没有 DELETE（老版本）时
  * 会一直留着并每次启动重试，直到升级 —— 不这样做，那次删除就静静丢掉了。
  */
-const TOMBSTONE_KEY = 'meow.history.tombstones'
+const TOMBSTONE_KEY = 'tv.history.tombstones'
 interface StoredTombstones {
   all?: number
   keys?: string[]
@@ -487,7 +487,7 @@ export function clearHistory() {
 /**
  * 把远端历史并进本地（WebDAV 拉取后的手工还原也走这里）。
  *
- * `notify: false` 是给状态通道用的：合并结果若再广播 `meow:history-changed`，
+ * `notify: false` 是给状态通道用的：合并结果若再广播 `tv:history-changed`，
  * 监听方会把它当成"用户产生了新变更"再去上传，下一轮又拉回来合并……
  * 上传/拉取互相触发，永远停不下来。
  */
@@ -566,10 +566,10 @@ export function applyRemoteHistory(items: HistoryItem[]): void {
    * 常常晚于历史页 `onMounted` 里的 `listHistory()`。不广播的话页面会停在
    * “还没有观看记录”，而 localStorage 里明明已经有 10 条（实测 OECT）。
    *
-   * ★ 用独立事件名而不是 `meow:history-changed`：后者会触发 WebDAV 上传，
+   * ★ 用独立事件名而不是 `tv:history-changed`：后者会触发 WebDAV 上传，
    *   变成“拉取 → 上传 → 再拉取”的自激循环（这就是本函数 notify:false 的理由）。
    */
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:history-synced'))
+    window.dispatchEvent(new CustomEvent('tv:history-synced'))
   }
 }

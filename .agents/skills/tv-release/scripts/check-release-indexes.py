@@ -2,13 +2,13 @@
 """发版后三索引一致性检查（纯标准库，依赖 git 与 gh CLI）。
 
 用法（仓库根目录执行）：
-    python .agents/skills/meow-release/scripts/check-release-indexes.py 1.2.17
-    python .agents/skills/meow-release/scripts/check-release-indexes.py 1.2.17 --skip-gh
+    python .agents/skills/tv-release/scripts/check-release-indexes.py 1.2.17
+    python .agents/skills/tv-release/scripts/check-release-indexes.py 1.2.17 --skip-gh
 
 检查：
-  1. updates 分支 packages.json：meow-pc / meow-tv / apiserver 均为目标版本
-  2. FnDepot fnpack.json：apps.meowtv.releases 含目标版本（键 = 应用中心 appName）
-  3. 主仓 fpk-updates 分支 fpk.json：apps.meow.releases 含目标版本（旧客户端协议键）
+  1. updates 分支 packages.json：tv-pc / tv / apiserver 均为目标版本
+  2. FnDepot fnpack.json：apps.tv.releases 含目标版本（键 = 应用中心 appName）
+  3. 主仓 fpk-updates 分支 fpk.json：apps.tv.releases 含目标版本（旧客户端协议键）
 """
 import argparse
 import json
@@ -50,7 +50,7 @@ def main():
         run(["git", "fetch", "-q", "origin", "updates"])
         pkg = git_json("origin/updates", "packages.json")
         got = {k: v.get("version") for k, v in (pkg.get("packages") or {}).items()
-               if k in ("meow-pc", "meow-tv", "apiserver")}
+               if k in ("tv-pc", "tv", "apiserver")}
         bad = {k: v for k, v in got.items() if v != ver}
         rows.append(("packages.json", not bad, f"source_tag={pkg.get('source_tag')} {got}"))
     except Exception as e:  # noqa: BLE001
@@ -65,8 +65,8 @@ def main():
                        "-H", "Accept: application/vnd.github.raw"])
             fn = json.loads(raw)
             apps = fn.get("apps") or {}
-            # 迁移期兼容旧键 meow；新索引应始终是 meowtv（= 应用中心 appName）
-            rel = (apps.get("meowtv") or apps.get("meow") or {}).get("releases") or {}
+            # 迁移期兼容旧键 tv；新索引应始终是 tv（= 应用中心 appName）
+            rel = (apps.get("tv") or apps.get("tv") or {}).get("releases") or {}
             rows.append(("FnDepot fnpack.json", ver in rel,
                          f"latest={latest(rel)} count={len(rel)}"))
         except Exception as e:  # noqa: BLE001
@@ -76,7 +76,7 @@ def main():
     try:
         run(["git", "fetch", "-q", "origin", "fpk-updates"])
         fp = git_json("origin/fpk-updates", "fpk.json")
-        rel = (fp.get("apps") or {}).get("meow", {}).get("releases") or {}
+        rel = (fp.get("apps") or {}).get("tv", {}).get("releases") or {}
         rows.append(("fpk-updates fpk.json", ver in rel,
                      f"latest={latest(rel)} count={len(rel)}"))
     except Exception as e:  # noqa: BLE001

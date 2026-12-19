@@ -43,7 +43,7 @@ export interface MergedGroup {
 /**
  * 直播源列表指纹：判断缓存里的分组还是不是「当前这组源」解析出来的。
  *
- * <p>为什么需要：分组会持久化到 localStorage（`meow.live.disk.v1`，6h TTL），
+ * <p>为什么需要：分组会持久化到 localStorage（`tv.live.disk.v1`，6h TTL），
  * 而源表可以在设置页随时增删改名。缓存不认源的版本，就会出现
  * 「删了源、菜单里还在」「删掉重加，菜单里两份」——而且每次进页都会把
  * 旧分组写回缓存，TTL 永远不会自然过期。

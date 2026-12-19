@@ -6,7 +6,7 @@
   "fatal": false,
   "version": "1.0.1",
   "pluginApi": 1,
-  "compatId": "meow.danmu-api.v1",
+  "compatId": "tv.danmu-api.v1",
   "capabilities": ["danmaku"],
   "exec": "node",
   "execFallback": ["../node/node.exe", "../node/node", "node.exe"],

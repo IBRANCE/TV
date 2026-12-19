@@ -60,7 +60,7 @@ public final class LogBuffer {
     private static final ArrayDeque<Entry> RING = new ArrayDeque<>(CAPACITY);
 
     /** debug < info < warn < error；低于 {@link #minRank} 的直接丢弃。 */
-    private static volatile int minRank = rankOf(System.getenv("MEOW_LOG_LEVEL"), 20);
+    private static volatile int minRank = rankOf(System.getenv("TV_LOG_LEVEL"), 20);
 
     private static long seq = 0;
     private static long dropped = 0;

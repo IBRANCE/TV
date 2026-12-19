@@ -67,7 +67,7 @@ iqiyi / tencent / danmu_api / aggregator
 |---|---|---|
 | 后端内存 | 进程内 TtlCache | 成功 30 分钟；失败 30 秒（`storeDanmaku`） |
 | 后端磁盘 | `data/cache/danmaku/<md5>.xml` | 30 天（`VideoCache.DANMAKU_TTL_MS`）；写入即查配额，按 lastModified LRU 淘汰，**正在播的那一集受保护**（`VideoCache` 的弹幕配额淘汰分支） |
-| 前端 IndexedDB | `meow-danmaku` | 30 天；单集 ≤2 MB、≤300 集，按 `at` 淘汰最旧（`danmakuStore.ts` 的 `MAX_BYTES` / `MAX_ENTRIES` / `TTL_MS`） |
+| 前端 IndexedDB | `tv-danmaku` | 30 天；单集 ≤2 MB、≤300 集，按 `at` 淘汰最旧（`danmakuStore.ts` 的 `MAX_BYTES` / `MAX_ENTRIES` / `TTL_MS`） |
 
 - 前端**本地优先**：命中就先用，省一次往返；空结果不写本地（避免把上游抖动固化）。
 - 首屏成功后按 **8/12/16/22/30 秒**共 5 个检查点（每集排一次）以 `serverOnly` 只读后端缓存
@@ -116,7 +116,7 @@ iqiyi / tencent / danmu_api / aggregator
 | 区域 | `danmakuArea` | 40% / 55% / 70% / 85% / 全屏 |
 | 屏蔽词 | `danmakuBlock` | 逗号、中文逗号、换行分隔 |
 
-全部存在 `meow.prefs`（localStorage），由设置页读写；**不在 `policy.json`**。
+全部存在 `tv.prefs`（localStorage），由设置页读写；**不在 `policy.json`**。
 
 ## 七、改这块之前
 

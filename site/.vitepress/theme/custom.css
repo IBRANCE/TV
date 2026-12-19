@@ -281,8 +281,8 @@ body {
 }
 
 /* 版本徽标在标题行里不要撑高行距 */
-.vp-doc h1 .meow-version,
-.vp-doc h2 .meow-version {
+.vp-doc h1 .tv-version,
+.vp-doc h2 .tv-version {
   transform: translateY(-2px);
 }
 

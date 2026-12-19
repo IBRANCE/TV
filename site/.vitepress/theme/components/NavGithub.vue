@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // 顶栏右侧的 GitHub 入口：图标 + 「星标 N」合成一枚胶囊（对齐参考站样式）。
-// 构建/启动时由 config.mts 取一份 Star 快照注入（__MEOW_STARS__），运行时再刷新：
+// 构建/启动时由 config.mts 取一份 Star 快照注入（__TV_STARS__），运行时再刷新：
 // 运行时 api.github.com 常被网关拦截或限流，只靠 fetch 会导致整块消失。
 import { computed, onMounted, ref } from 'vue'
 
 // menu=true 时渲染成移动菜单里的一整行（竖屏没有顶栏胶囊，星标数不能只在桌面可见）
 const props = withDefaults(defineProps<{ menu?: boolean }>(), { menu: false })
 
-declare const __MEOW_STARS__: number | null
+declare const __TV_STARS__: number | null
 
 const REPO_URL = 'https://github.com/IBRANCE/TV'
 const CACHE_KEY = 'mw-gh-stars'
 const TTL = 60 * 60 * 1000
 
-const stars = ref<number | null>(__MEOW_STARS__ ?? null)
+const stars = ref<number | null>(__TV_STARS__ ?? null)
 
 const text = computed(() => {
   const n = stars.value

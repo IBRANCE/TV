@@ -12,9 +12,9 @@
 | 插件 zip + 清单 | `bash server/build-release-linux.sh -o release/v<版本>` | `<id>-<版本>.zip` + `packages.json` |
 | 一键编排 | `bash deploy/scripts/release-linux.sh` | `release/v<版本>/` |
 
-- `build-linux.sh` 四步顺序固定：`pnpm --filter @meow/web build` → `server/build-plugin-linux.sh`
+- `build-linux.sh` 四步顺序固定：`pnpm --filter @tv/web build` → `server/build-plugin-linux.sh`
   （apiserver fat jar + `VERSION`）→ `pnpm tauri build --target x86_64-unknown-linux-gnu --bundles deb`
-  → 断言 deb 存在。`SKIP_PLUGINS=1` 只出壳；`MEOW_SKIP_WEB_BUILD=1` 复用已有
+  → 断言 deb 存在。`SKIP_PLUGINS=1` 只出壳；`TV_SKIP_WEB_BUILD=1` 复用已有
   `client/apps/web/dist`（dist 不存在时直接失败，不会静默出一份旧前端）。
 - 打 zip 与写 `packages.json` 走 `server/build-release-linux.sh`，只依赖 `zip` + `node`。
   发版主链路与开发实例脚本全部是 bash，构建/发版不再依赖 PowerShell。

@@ -32,7 +32,7 @@ const parsedCache = new Map<string, { groups: ParsedGroups; at: number }>()
 const PARSE_TTL = 10 * 60_000
 
 /** 上次看的频道（跨会话，localStorage）：电视机开机还是上次那个台 */
-const LAST_KEY = 'meow.live.last'
+const LAST_KEY = 'tv.live.last'
 
 /** 首次起播是否已处理（自动进全屏只做一次） */
 let firstPlayDone = false
@@ -452,8 +452,8 @@ const guideColumn = ref<'source' | 'group' | 'channel'>('channel')
  * <p>TV 上没有指针设备，拖拽条永远不会被触发，默认宽度也不变 ——
  * 遥控器那套 ↑↓/←→/OK 完全不受影响。
  */
-const GUIDE_W_KEY = 'meow.live.guideW'
-const GUIDE_SPLIT_KEY = 'meow.live.guideSplitW'
+const GUIDE_W_KEY = 'tv.live.guideW'
+const GUIDE_SPLIT_KEY = 'tv.live.guideSplitW'
 const guidePanelW = ref(0)
 const guideSplitW = ref(0)
 try {
@@ -658,9 +658,9 @@ function invalidateLiveCache(opts: { keepGroups?: boolean } = {}) {
  * 丢弃 → 隔天第一次进直播页又回到 12 秒的「正在聚合直播源」全屏转圈。
  * 刷新失败不影响已显示的缓存。
  */
-const DISK_KEY = 'meow.live.disk.v1'
+const DISK_KEY = 'tv.live.disk.v1'
 /** 上次在用的源（单源切换时写入；合并模式用它决定线路优先顺序） */
-const SRC_KEY = 'meow.live.source'
+const SRC_KEY = 'tv.live.source'
 
 interface DiskCache {
   at: number
@@ -744,7 +744,7 @@ function lastSourceUrl(): string {
  *   但排序只看"上次选的" → 死源永远排第一，每个台先耗十几秒试死线路。
  *   这里按成功率给源打分，**成功过的源**（而不是点过的源）优先。
  */
-const SRC_SCORE_KEY = 'meow.live.srcScore'
+const SRC_SCORE_KEY = 'tv.live.srcScore'
 type SrcScoreMap = Record<string, { ok: number; fail: number; at: number }>
 const SRC_SCORE_TTL = 7 * 24 * 3600_000
 
@@ -2343,7 +2343,7 @@ function onStagePointerUp() {
  *   Vue 的响应式绑定没有浏览器兼容性问题，统一走事件那条路。
  */
 watch(pseudoFs, (v) => {
-  window.dispatchEvent(new CustomEvent('meow:pseudofs', { detail: v }))
+  window.dispatchEvent(new CustomEvent('tv:pseudofs', { detail: v }))
 })
 
 /**
@@ -2871,7 +2871,7 @@ onMounted(() => {
   wake()
   bufWatchdogTimer = window.setInterval(checkBufferWatchdog, 2000)
   window.addEventListener('keydown', onKeydown)
-  window.addEventListener('meow:lives-changed', onLivesChanged)
+  window.addEventListener('tv:lives-changed', onLivesChanged)
   document.addEventListener('fullscreenchange', onFsChange)
   // 横竖屏跟随（屏幕旋转时底栏出现/消失，横屏 TV 不受影响）
   window.addEventListener('resize', onWindowResize)
@@ -2886,7 +2886,7 @@ onMounted(() => {
 onBeforeUnmount(() => {})
 
 onBeforeUnmount(() => {
-  window.removeEventListener('meow:lives-changed', onLivesChanged)
+  window.removeEventListener('tv:lives-changed', onLivesChanged)
   // 先停媒体再拆 hls（见 stopMedia 的说明）
   if (bufWatchdogTimer) { clearInterval(bufWatchdogTimer); bufWatchdogTimer = undefined }
   stopMedia()
@@ -2905,14 +2905,14 @@ onBeforeUnmount(() => {
   if (swipeHintTimer) clearTimeout(swipeHintTimer)
   ;(window as any).__playerDebug = null
   /*
-   * ★ 卸载时必须复位伪全屏状态：App 的 pseudoFsActive 靠 meow:pseudofs
+   * ★ 卸载时必须复位伪全屏状态：App 的 pseudoFsActive 靠 tv:pseudofs
    *   事件维护，本组件销毁后没人再发事件 → 它会永远停在 true →
    *   首页的 AI 悬浮球（hidden=inFullscreen）一直不显示（实测 76：
    *   从直播页退回首页，FAB 消失了）。
    */
   if (pseudoFs.value) {
     pseudoFs.value = false
-    window.dispatchEvent(new CustomEvent('meow:pseudofs', { detail: false }))
+    window.dispatchEvent(new CustomEvent('tv:pseudofs', { detail: false }))
   }
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('fullscreenchange', onFsChange)
@@ -3227,12 +3227,12 @@ onBeforeUnmount(() => {
           <!--
             顶部信息区：台名 + 线路（2026-12-04 加，对齐点播播放器的顶栏）。
             原来全屏看直播时屏幕上没有任何"当前台"的信息，只有换台那 2 秒的
-            闪现提示；台名只在底栏里有。遮罩用 .meow-ctrl-mask-top（与点播同款），
+            闪现提示；台名只在底栏里有。遮罩用 .tv-ctrl-mask-top（与点播同款），
             渐隐与控制栏同步，不常驻挡画面。左 padding 让开悬浮返回按钮。
           -->
           <div
             v-if="current && !showGuide"
-            class="meow-ctrl-mask-top pointer-events-none absolute inset-x-0 top-0 z-20 pb-8 pr-3 transition-opacity duration-200"
+            class="tv-ctrl-mask-top pointer-events-none absolute inset-x-0 top-0 z-20 pb-8 pr-3 transition-opacity duration-200"
             :class="[showCtrl ? 'opacity-100' : 'opacity-0', liveHeaderPad, liveHeaderTop]"
           >
             <p class="truncate text-sm font-medium text-white/90 sm:text-[length:var(--fs-lg)]">{{ current.name }}</p>
@@ -3316,13 +3316,13 @@ onBeforeUnmount(() => {
               「点击屏幕就暂停了。。不应该呼出控制栏？」）。底栏现在横屏也有，
               点画面 = 显隐它；「频道」按钮是打开「分类-台」面板的唯一入口。
               （见 watch(current)），tv-nav 不接管，↑↓ 换台照旧。
-            ★ 结构与视觉对齐点播播放器（VideoPlayer 的 meow-ctrl-bar）：
+            ★ 结构与视觉对齐点播播放器（VideoPlayer 的 tv-ctrl-bar）：
               同样的渐变背景、同样的按钮尺寸（h-9 w-9 圆形）、同样的
               （TV 焦点落点）。直播没有进度条/倍速，音量条与静音按钮已补（音量偏好与点播分开）。
           -->
           <div
             v-if="!showGuide"
-            class="meow-ctrl-bar meow-ctrl-mask absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.625rem+var(--tabbar-clear))] pt-10 sm:px-5 sm:pb-4 sm:pt-12"
+            class="tv-ctrl-bar tv-ctrl-mask absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.625rem+var(--tabbar-clear))] pt-10 sm:px-5 sm:pb-4 sm:pt-12"
             :class="showCtrl ? 'opacity-100' : 'pointer-events-none invisible opacity-0'"
             data-ctrl-root
           >
@@ -3732,7 +3732,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /*
- * 直播底栏的过渡：与点播播放器（VideoPlayer 的 .meow-ctrl-bar）同款。
+ * 直播底栏的过渡：与点播播放器（VideoPlayer 的 .tv-ctrl-bar）同款。
  *
  * 为什么直播页要自己写一遍：点播那两条规则在 VideoPlayer 的
  * `<style scoped>` 里，scoped 会给它加属性选择器，直播页的元素匹配不到。
@@ -3742,17 +3742,17 @@ onBeforeUnmount(() => {
  * 收起时先播完淡出（visibility 延迟 280ms），展开时立刻可见 ——
  * 否则底栏会"啪"地消失，没有过渡感。
  */
-.meow-ctrl-bar {
+.tv-ctrl-bar {
   transition: opacity 280ms ease, visibility 0s linear 280ms;
 }
-.meow-ctrl-bar:not(.invisible) {
+.tv-ctrl-bar:not(.invisible) {
   transition: opacity 280ms ease, visibility 0s;
 }
 
 /*
  * 「分类-台」面板的光标环。
  *
- * 为什么不直接复用 `.meow-tv-focus`：那个类归 tv-nav 的 highlight() 管，
+ * 为什么不直接复用 `.tv-focus`：那个类归 tv-nav 的 highlight() 管，
  * 它每次移动都会扫全文档清掉旧标记。面板项是**故意不可聚焦**的 div
  * （进了 tv-nav 候选集就会被抢键，见模板里的注释），所以只能自己画一份，
  * 但规格必须和 tv-nav 一模一样。

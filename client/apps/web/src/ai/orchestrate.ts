@@ -21,22 +21,22 @@ import { reportClientLog } from '@/api'
 import { ORCH_SYSTEM_PROMPT } from './prompt'
 import { summarizeForModel } from './summarize'
 import {
-  meowState,
-  meowLogs,
-  meowTranscode,
-  meowDiagnose,
-  meowSearch,
-  meowPlay,
-  meowSources,
-  meowLibrary,
-  meowLive,
-  meowDanmaku,
-  meowCache,
-  meowCacheStart,
-  meowTrace,
-  meowDoctor,
-  meowSourceProbe,
-  meowAct,
+  tvState,
+  tvLogs,
+  tvTranscode,
+  tvDiagnose,
+  tvSearch,
+  tvPlay,
+  tvSources,
+  tvLibrary,
+  tvLive,
+  tvDanmaku,
+  tvCache,
+  tvCacheStart,
+  tvTrace,
+  tvDoctor,
+  tvSourceProbe,
+  tvAct,
 } from './tools'
 
 // ---------------------------------------------------------------- 约束常量
@@ -94,7 +94,7 @@ export const KEEP_ROUNDS = 4
 /**
  * 工具的单次超时。
  *
- * `meow_search` 跨 28 个源并发，实测最慢一次 **20 秒**
+ * `tv_search` 跨 28 个源并发，实测最慢一次 **20 秒**
  * （56 个源里 17 个降级，仍在跑的很多是慢源）。给它 30 秒：
  * 单站超时 8 秒（后端 `HEALTH_PROBE_TIMEOUT`）+ 并发排队与聚合，留 3 倍余量。
  *
@@ -138,27 +138,27 @@ function noteAiFailure(msg: string): void {
 }
 
 const TOOLS: Record<string, ToolSpec> = {
-  meow_state: {
-    desc: '建立上下文：版本、站点数、降级源、日志概况（各级别条数、有哪些模块）。任何任务开始前先调它。要看具体日志正文再调 meow_logs。',
+  tv_state: {
+    desc: '建立上下文：版本、站点数、降级源、日志概况（各级别条数、有哪些模块）。任何任务开始前先调它。要看具体日志正文再调 tv_logs。',
     params: {},
-    run: () => meowState(),
+    run: () => tvState(),
   },
-  meow_logs: {
-    // ★ 触发条件写进 desc —— 模型唯一能看到的说明就是这段（同 meow_search）。
+  tv_logs: {
+    // ★ 触发条件写进 desc —— 模型唯一能看到的说明就是这段（同 tv_search）。
     //   "看多少条 / 什么级别"刻意不写死：日志规模随故障差异极大
     //   （正常时全是 info req，真出事时 warn/error 才有信息），
     //   硬编码采样规则等于替模型做它更该做的判断。
     desc:
       '查后端日志（2000 条环形缓冲；source="file" 时读落盘文件，含重启前的记录）。' +
-      '用户问「刚才报什么错」「为什么失败」「后端怎么了」，或 meow_diagnose 的证据不够、' +
+      '用户问「刚才报什么错」「为什么失败」「后端怎么了」，或 tv_diagnose 的证据不够、' +
       '需要按级别 / 模块 / 时间窗确认时用它。' +
       '**筛选条件由你决定**：拿不准就先不带条件取 50 条看全局（先看 level 分布，' +
-      '再决定是否只看 warn 以上）；已知模块就用 meow_state 的 logTags 里的 tag 精确过滤。' +
+      '再决定是否只看 warn 以上）；已知模块就用 tv_state 的 logTags 里的 tag 精确过滤。' +
       '返回 matched 与 scanned，命中很多时用 limit 取最新的那批，不要一次拉满。' +
       '一条日志带 ×N 表示同一内容 5 秒内重复了 N 次（后端已合并），按 N 判断优先级。',
     params: {
       minLevel: { type: 'string', desc: '最低级别：info / warn / error，只看该级别及以上' },
-      tag: { type: 'string', desc: '模块标签，精确匹配；可用值见 meow_state 的 logTags' },
+      tag: { type: 'string', desc: '模块标签，精确匹配；可用值见 tv_state 的 logTags' },
       keyword: { type: 'string', desc: '关键词，匹配正文或标签，不区分大小写' },
       minutes: { type: 'number', desc: '只看最近多少分钟' },
       limit: { type: 'number', desc: '最多返回多少条（默认 50，上限 500），取最新的' },
@@ -169,7 +169,7 @@ const TOOLS: Record<string, ToolSpec> = {
       sinceId: { type: 'number', desc: '只看 id 比它大的（增量；用上一轮结果里最大的 id）' },
     },
     run: (a) =>
-      meowLogs({
+      tvLogs({
         minLevel:
           a.minLevel === 'warn' || a.minLevel === 'error' || a.minLevel === 'info'
             ? a.minLevel
@@ -182,21 +182,21 @@ const TOOLS: Record<string, ToolSpec> = {
         sinceId: typeof a.sinceId === 'number' ? a.sinceId : undefined,
       }),
   },
-  meow_transcode: {
+  tv_transcode: {
     desc:
       '转码任务清单：在跑几个、各转出多少秒、失败码是什么、空了多久、ffmpeg 是否可用。' +
       '用户问「为什么一直转不完 / 为什么这么慢 / 卡在转码」时用它——比只看日志更直接。',
     params: {},
-    run: () => meowTranscode(),
+    run: () => tvTranscode(),
   },
-  meow_diagnose: {
+  tv_diagnose: {
     desc:
       '解释播放失败的原因（读取播放器状态、最近 10 分钟的网络失败与后端日志；证据按 /api/<site>/<action> 归因，不拿旧会话的 404 冒充当前）。' +
       '用户问"为什么播不了/卡/黑屏/没画面"时用它。',
     params: {},
-    run: () => meowDiagnose(),
+    run: () => tvDiagnose(),
   },
-  meow_search: {
+  tv_search: {
     // ★ 描述必须写清"什么时候**不**该用"。
     //   踩过：原描述只有"按片名搜索"，模型就把「那就放它吧」当关键词传进来，
     //   搜出无关片并当结果展示。ZCode 的技能也是靠描述里的触发条件被选中的，
@@ -204,71 +204,71 @@ const TOOLS: Record<string, ToolSpec> = {
     desc:
       '按**片名**搜索影片。' +
       '仅在用户这句话里出现了新的片名（如「庆余年」「想找流浪地球」）时使用。' +
-      '以下情况**不要**调用：用户说「那就放它吧/就这个/好/行」这类应答词（应直接用上一轮的 site+vod_id 调 meow_play）；' +
+      '以下情况**不要**调用：用户说「那就放它吧/就这个/好/行」这类应答词（应直接用上一轮的 site+vod_id 调 tv_play）；' +
       '用户说「还有别的吗/换个源」（用上一轮结果，不要重搜）；' +
       '用户描述的是类型而非片名（如「下饭的喜剧」）。' +
       'keyword 只能填片名本身，绝不能把整句话或应答词填进去。',
     params: {
       keyword: { type: 'string', desc: '片名关键词，只填片名（如「庆余年」），不要填整句话', required: true },
     },
-    run: (a) => meowSearch(String(a.keyword ?? '')),
+    run: (a) => tvSearch(String(a.keyword ?? '')),
   },
-  meow_play: {
+  tv_play: {
     // ★ 描述里强调"用上一轮的 id"：多轮里用户说"就播它"时，
     //   模型应该复用上文拿到的 site/vod_id，而不是重新搜一遍。
     desc:
       '取播放地址（内部自动换线路）。需要 site 与 vod_id。' +
-      '如果上一轮 meow_search 已经拿到了 site 和 vod_id，直接用它，不要为了拿 id 重新搜索。' +
+      '如果上一轮 tv_search 已经拿到了 site 和 vod_id，直接用它，不要为了拿 id 重新搜索。' +
       '用户说「就播它/那就放它吧/好」时也用上一轮的 id 调它。',
     params: {
-      site: { type: 'string', desc: '来源标识（来自 meow_search 的结果）', required: true },
-      vod_id: { type: 'string', desc: '影片在该源的 id（来自 meow_search 的结果）', required: true },
+      site: { type: 'string', desc: '来源标识（来自 tv_search 的结果）', required: true },
+      vod_id: { type: 'string', desc: '影片在该源的 id（来自 tv_search 的结果）', required: true },
       episode: { type: 'string', desc: '集数，如 "1"。不填取第一集' },
     },
     run: (a) =>
-      meowPlay({
+      tvPlay({
         site: String(a.site ?? ''),
         vod_id: String(a.vod_id ?? ''),
         episode: a.episode ? String(a.episode) : undefined,
       }),
   },
-  meow_sources: {
+  tv_sources: {
     desc: '源健康清单（只看有问题的），返回哪些源降级/停用及失败原因。用户问"哪些源挂了/源还好吗"时用它。',
     params: {},
-    run: () => meowSources(),
+    run: () => tvSources(),
   },
-  meow_library: {
+  tv_library: {
     desc: '本地 / NAS 片库概览（有几个库、多少部片）。用户问"我本地有什么片"时用它；不涉及第三方源。',
     params: {},
-    run: () => meowLibrary(),
+    run: () => tvLibrary(),
   },
-  meow_live: {
+  tv_live: {
     desc: '直播频道概览。用户问"直播能看吗/有哪些台"时用它。返回里若 failed 等于 tried，说明上游当天全挂，不是应用问题。',
     params: {},
-    run: () => meowLive(),
+    run: () => tvLive(),
   },
-  meow_danmaku: {
+  tv_danmaku: {
     desc: '查某部片的弹幕源。用户问"这部为什么没弹幕"时用它；视频能播但没弹幕是常见情况，与视频源无关。',
     params: {
       name: { type: 'string', desc: '片名（用于匹配弹幕源）' },
       episode: { type: 'string', desc: '集数，如 "1"' },
     },
     run: (a) =>
-      meowDanmaku({
+      tvDanmaku({
         name: a.name ? String(a.name) : undefined,
         episode: a.episode ? String(a.episode) : undefined,
       }),
   },
-  meow_cache: {
+  tv_cache: {
     desc: '查本地缓存：已缓存哪几部片、各下到第几集、占多少空间、有没有在下载。用户问"我缓存了什么/那部下完没/占多大空间"时用它。这是查询，不会开始下载。',
     params: {},
-    run: () => meowCache('list'),
+    run: () => tvCache('list'),
   },
-  meow_trace: {
+  tv_trace: {
     desc:
       '查链路：一次用户动作的完整树（搜索→源→详情→线路→解析→拉流→起播），' +
       '每个阶段带耗时/成功/失败码。用户问「刚才那次为什么失败」「卡在哪一步」' +
-      '「换了几次线」时用它；比 meow_logs 更直接（日志是行，链路是树）。' +
+      '「换了几次线」时用它；比 tv_logs 更直接（日志是行，链路是树）。' +
       '不传 traceId 就列最近的链路；stage 过滤如 stream.frag / play.resolve。',
     params: {
       traceId: { type: 'string', desc: '指定链路 id；不填则列最近几条' },
@@ -279,7 +279,7 @@ const TOOLS: Record<string, ToolSpec> = {
       detail: { type: 'string', desc: 'summary（默认）/ full（完整 span）' },
     },
     run: (a) =>
-      meowTrace({
+      tvTrace({
         traceId: a.traceId ? String(a.traceId) : undefined,
         scene: a.scene ? String(a.scene) : undefined,
         stage: a.stage ? String(a.stage) : undefined,
@@ -288,29 +288,29 @@ const TOOLS: Record<string, ToolSpec> = {
         detail: a.detail === 'full' ? 'full' : undefined,
       }),
   },
-  meow_doctor: {
+  tv_doctor: {
     desc:
       '体检：后端可达 / 请求池 / 内存 / 源健康 / 脚本运行时 / 转码 / 弹幕能力 / 日志 / 链路，' +
       '一次给出每项 pass/fail 与证据。用户问「整体是不是坏了」「帮我检查一下」' +
       '「为什么都用不了」时先用它，比逐个工具快且结论稳定。',
     params: {},
-    run: () => meowDoctor(),
+    run: () => tvDoctor(),
   },
-  meow_source_probe: {
+  tv_source_probe: {
     desc:
       '源探测：判一个源是不是「正常源」——①探活 ②能不能展示 tab/列表/剧集 ③每一集能不能播，' +
       '全过才 ok，否则 problems 里给坏点。用户问「这个源行不行/为什么这个源用不了/帮我测一下这个源」时用它。' +
-      '传 site（源 key，meow_sources 的 key）做单站探测；传 taskId 查全量探测进度；' +
+      '传 site（源 key，tv_sources 的 key）做单站探测；传 taskId 查全量探测进度；' +
       '传 all=1 启动全量探测（异步，返回 taskId）；depth=sample 是每站覆盖、随机抽一个 tab 下一部剧的一集（适合快速盘点）；默认含隐私源并标 privacy:true；不传看上一次探测盘点。',
     params: {
-      site: { type: 'string', desc: '要探测的源 key（来自 meow_sources；多个用逗号分隔）' },
+      site: { type: 'string', desc: '要探测的源 key（来自 tv_sources；多个用逗号分隔）' },
       taskId: { type: 'string', desc: '全量探测任务 id，查进度/结果' },
       all: { type: 'string', desc: '传 1 启动全部源的异步探测' },
       depth: { type: 'string', desc: 'alive 只探活 / display 到剧集 / full 完整 / sample 随机抽检（默认 full）' },
       maxEpisodes: { type: 'number', desc: '每站最多验多少集（默认 0=全部）' },
     },
     run: (a) =>
-      meowSourceProbe({
+      tvSourceProbe({
         site: a.site ? String(a.site) : undefined,
         taskId: a.taskId ? String(a.taskId) : undefined,
         all: a.all ? String(a.all) : undefined,
@@ -318,7 +318,7 @@ const TOOLS: Record<string, ToolSpec> = {
         maxEpisodes: typeof a.maxEpisodes === 'number' ? a.maxEpisodes : undefined,
       }),
   },
-  meow_act: {
+  tv_act: {
     desc:
       '执行界面动作（唯一写工具，只含可逆动作）。不传 action 时列出当前可用动作；' +
       '传 action 执行。播放页可用：play.switch_line（换线，参数 line 可选）、' +
@@ -342,11 +342,11 @@ const TOOLS: Record<string, ToolSpec> = {
           })
         }
       }
-      return meowAct({ action: a.action ? String(a.action) : undefined, args })
+      return tvAct({ action: a.action ? String(a.action) : undefined, args })
     },
   },
-  meow_cache_start: {
-    desc: '开始把一部片缓存到本地（断网也能看）。用户说"帮我缓存这部/下载下来/缓存第3集"时用它。必须先有 site 和 vod_id（来自 meow_search 的结果，不要自己编）。不传 episodes 就是整季。这一步会真的开始下载，调用前确认用户确实要下载。',
+  tv_cache_start: {
+    desc: '开始把一部片缓存到本地（断网也能看）。用户说"帮我缓存这部/下载下来/缓存第3集"时用它。必须先有 site 和 vod_id（来自 tv_search 的结果，不要自己编）。不传 episodes 就是整季。这一步会真的开始下载，调用前确认用户确实要下载。',
     params: {
       site: { type: 'string', desc: '源标识，来自搜索结果的 site 字段', required: true },
       vod_id: { type: 'string', desc: '影片 id，来自搜索结果的 vod_id 字段', required: true },
@@ -354,7 +354,7 @@ const TOOLS: Record<string, ToolSpec> = {
       line: { type: 'string', desc: '线路名，不传用第一条能用的' },
     },
     run: (a) =>
-      meowCacheStart({
+      tvCacheStart({
         site: String(a.site ?? ''),
         vod_id: String(a.vod_id ?? ''),
         episodes: a.episodes
@@ -404,7 +404,7 @@ export interface OrchestrateResult {
      * 工具的完整返回数据。
      *
      * <p>为什么要把整个 data 带出来：界面需要的不只是摘要——
-     * `meow_cache_start` 的摘要是一句话，界面真正要的是它解析出的
+     * `tv_cache_start` 的摘要是一句话，界面真正要的是它解析出的
      * 待确认计划（CachePlan：多少集、哪些直链），好在确认框里展示。
      * 只给 summary 的话，缓存功能在 UI 上等于没有消费方。
      */
@@ -493,7 +493,7 @@ export async function orchestrate(
   // 死循环判定，两个维度：
   //   ① 同工具 + 同参数连续 2 次  → 模型在机械重复
   //   ② 同工具连续失败 2 次        → 换参数硬试也没用，得换方法
-  // 踩过：只按①判会让"每次参数略有不同"的重试全部绕过——实测 meow_play
+  // 踩过：只按①判会让"每次参数略有不同"的重试全部绕过——实测 tv_play
   // 连试 4 次（有时带 line 有时不带）签名都不同，一路试到轮数耗尽。
   let lastSig = ''
   let sameCount = 0

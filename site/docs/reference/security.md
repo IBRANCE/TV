@@ -22,7 +22,7 @@
 
 ## 本地存了什么
 
-数据目录默认是 `~/.local/share/com.meow.tv/`（Tauri `app_data_dir()`），后端自己的数据在其中的 `data/`：
+数据目录默认是 `~/.local/share/com.tv.player/`（Tauri `app_data_dir()`），后端自己的数据在其中的 `data/`：
 
 | 数据 | 位置 | 说明 |
 |---|---|---|
@@ -39,7 +39,7 @@
 
 ### 1. 把后端从回环改到对外监听
 
-`apiserver` 插件默认带 `MEOW_BIND=127.0.0.1`（见 `server/plugin-manifests/apiserver.manifest.json`），
+`apiserver` 插件默认带 `TV_BIND=127.0.0.1`（见 `server/plugin-manifests/apiserver.manifest.json`），
 只有本机能访问。改成 `0.0.0.0` 之后：
 
 - 同一网段任何人都能调 `/api/*`：读配置、拿播放地址；写接口在没有令牌时**没有鉴权**
@@ -49,10 +49,10 @@
 必须对外时至少做到：
 
 ```
-1. 设 MEOW_AUTH_TOKEN（长随机串），并确认 /api/health 的 authSource 变成 env
+1. 设 TV_AUTH_TOKEN（长随机串），并确认 /api/health 的 authSource 变成 env
 2. 只在可信网络或 VPN 内
 3. 前面挂反向代理 + HTTPS
-4. 用完把 MEOW_BIND 改回 127.0.0.1
+4. 用完把 TV_BIND 改回 127.0.0.1
 ```
 
 ### 2. 插件源
@@ -75,7 +75,7 @@ spider jar 是第三方代码，在宿主 JVM 里**直接执行**，能力等同
 
 ### 4. 跨域设置
 
-`MEOW_CORS` 默认放行所有来源（本机自用最省事）。设成白名单（或 `none`）更严，
+`TV_CORS` 默认放行所有来源（本机自用最省事）。设成白名单（或 `none`）更严，
 但注意写门禁与 CORS 下发共用同一份判据（`ApiServer.java` 的 `originAllowed()` 与
 `corsAllowList()`）；白名单写漏了会表现为首页第一个请求就 403。
 即使不设令牌，跨源页面的写请求也会被 Origin 判据拦下，防的是浏览器里的 CSRF 盲写。
@@ -84,7 +84,7 @@ spider jar 是第三方代码，在宿主 JVM 里**直接执行**，能力等同
 
 | 项 | 存哪 | 备注 |
 |---|---|---|
-| `MEOW_AUTH_TOKEN` | 环境变量，或 `policy.json` 的 `authToken` | 明文，别提交进 git |
+| `TV_AUTH_TOKEN` | 环境变量，或 `policy.json` 的 `authToken` | 明文，别提交进 git |
 | 模型 `apiKey` | 浏览器 localStorage / 本机偏好 | 明文，共用电脑注意 |
 | WebDAV 凭据 | 后端数据目录 | 明文 |
 | 网盘 Cookie | `data/netdisk-cookie.json` | 明文（夸克 / UC / 115 登录后写入） |
@@ -106,7 +106,7 @@ spider jar 是第三方代码，在宿主 JVM 里**直接执行**，能力等同
 ## 建议
 
 - 源包、插件只从自己信任的渠道获取
-- 不允许的话把 `MEOW_BIND` 留在 `127.0.0.1`；要远程看，走 VPN
+- 不允许的话把 `TV_BIND` 留在 `127.0.0.1`；要远程看，走 VPN
 - 定期备份 `data/`（见 [备份与恢复](/guide/backup)）
 - 共用电脑时不要保存模型 key 与 WebDAV 凭据
 

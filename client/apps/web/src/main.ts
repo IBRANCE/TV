@@ -48,7 +48,7 @@ import {
   tauriInvoke,
 } from './api'
 // 副作用导入：注册主题 → 原生窗口底色的推送。
-// 不能等某个页面按需 import —— 首帧主题已经生效，晚加载会错过第一次 meow:theme。
+// 不能等某个页面按需 import —— 首帧主题已经生效，晚加载会错过第一次 tv:theme。
 import './api/nativeBridge'
 import { installDiagnostics } from './diagnostics'
 import { installToolBridge } from './ai/bridge'
@@ -95,7 +95,7 @@ router.onError((err) => {
    */
   if (/dynamically imported module|Importing a module script failed|Loading chunk/i.test(msg)) {
     try {
-      const key = 'meow.chunkReloadAt'
+      const key = 'tv.chunkReloadAt'
       const last = Number(sessionStorage.getItem(key) || 0)
       if (Date.now() - last > 10_000) {
         sessionStorage.setItem(key, String(Date.now()))
@@ -106,7 +106,7 @@ router.onError((err) => {
     }
   }
 })
-// 外部 MCP 的工具桥（docs/47 §1.8）：把 9 个 meow_* 挂到 window，
+// 外部 MCP 的工具桥（docs/47 §1.8）：把 9 个 tv_* 挂到 window，
 // 壳（PC 的 pc_eval / TV 的 tv_eval）注入脚本即可调用，业务逻辑不必在壳里重写。
 installToolBridge()
 // 全局媒体互斥：任何 <video>/<audio> 开始播放就停掉其它在播的。
@@ -173,17 +173,17 @@ registerAction({
 function installPrefsBridge() {
   const w = window as unknown as Record<string, unknown>
   /** 供 PushServer 读当前设置（含全部字段，未校验的由 getPrefs 兜底） */
-  w.__meowPrefsJson = () => JSON.stringify(getPrefs())
+  w.__tvPrefsJson = () => JSON.stringify(getPrefs())
   /**
    * 供 PushServer 写入窄屏推来的设置。
    *
-   * `savePrefs` 会派发 `meow:prefs`，主题/列数/播放器都监听它 ——
+   * `savePrefs` 会派发 `tv:prefs`，主题/列数/播放器都监听它 ——
    * 所以推完立即生效，不需要 reloadApp。
    *
    * 只转发**已知字段**：窄屏页和前端是两个独立的实现，字段名拼错时
    * 静默丢弃比写进 localStorage 变成一个永远不生效的垃圾键要好。
    */
-  w.__meowPrefsApply = (json: string) => {
+  w.__tvPrefsApply = (json: string) => {
     try {
       const patch = JSON.parse(String(json || '{}'))
       if (!patch || typeof patch !== 'object') return 0
@@ -201,14 +201,14 @@ function installPrefsBridge() {
   }
 
   /**
-   * WebDAV 配置（存在 `meow.webdav`，**不在** prefs 里）。
+   * WebDAV 配置（存在 `tv.webdav`，**不在** prefs 里）。
    *
    * 为什么单独一个桥：WebDAV 有密码，且有自己的开关组（历史/设置/搜索词/
    * 片库），混进 prefs 会让"设置同步"把密码也带走。前端 `saveWebdav()`
-   * 会派发 `meow:webdav`，同步模块据此重排任务，所以同样不用重启。
+   * 会派发 `tv:webdav`，同步模块据此重排任务，所以同样不用重启。
    */
-  w.__meowWebdavJson = () => JSON.stringify(getWebdav())
-  w.__meowWebdavApply = (json: string) => {
+  w.__tvWebdavJson = () => JSON.stringify(getWebdav())
+  w.__tvWebdavApply = (json: string) => {
     try {
       const patch = JSON.parse(String(json || '{}'))
       if (!patch || typeof patch !== 'object') return 0
@@ -231,20 +231,20 @@ function installPrefsBridge() {
    * 要么（TV 本机执行时）写端内网关那份。所以是异步的。
    *
    * ★ 与 ai/bridge.ts 一样提供两条通道：
-   *   · `__meowPolicyJson` / `__meowPolicyApply` —— 直接返回 Promise
+   *   · `__tvPolicyJson` / `__tvPolicyApply` —— 直接返回 Promise
    *     （PC 的 CDP 能 awaitPromise）
-   *   · `__meowPolicyStart` / `__meowPolicyPoll` —— 投任务 + 轮询
+   *   · `__tvPolicyStart` / `__tvPolicyPoll` —— 投任务 + 轮询
    *     （TV 的 evaluateJavascript 是同步回调，拿不到 Promise 结果）
    * 壳侧只能用后者，见 MainActivity.pushPrefsHost。
    */
-  w.__meowPolicyJson = async () => {
+  w.__tvPolicyJson = async () => {
     try {
       return JSON.stringify(await fetchPolicy())
     } catch {
       return '{}'
     }
   }
-  w.__meowPolicyStart = (id: string, json: string) => {
+  w.__tvPolicyStart = (id: string, json: string) => {
     gcPolicyPending()
     const key = String(id || '')
     if (!key) return false
@@ -264,7 +264,7 @@ function installPrefsBridge() {
     })()
     return true
   }
-  w.__meowPolicyReadStart = (id: string) => {
+  w.__tvPolicyReadStart = (id: string) => {
     gcPolicyPending()
     const key = String(id || '')
     if (!key) return false
@@ -280,7 +280,7 @@ function installPrefsBridge() {
     })()
     return true
   }
-  w.__meowPolicyPoll = (id: string) => {
+  w.__tvPolicyPoll = (id: string) => {
     const p = policyPending.get(String(id || ''))
     if (!p) return { pending: false, missing: true }
     if (!p.done) return { pending: true }
@@ -296,7 +296,7 @@ function installPrefsBridge() {
    *
    * <p>同样用"投任务 + 轮询"：下面两个都是 HTTP 请求。
    */
-  w.__meowActionStart = (id: string, name: string) => {
+  w.__tvActionStart = (id: string, name: string) => {
     gcPolicyPending()
     const key = String(id || '')
     if (!key) return false
@@ -322,7 +322,7 @@ function installPrefsBridge() {
 
 /**
  * policy 是异步的（要发 HTTP），而 `evaluateJavascript` 是同步回调 ——
- * 跟 `ai/bridge.ts` 的 `__meowToolStart/Poll` 用同一套"投任务 + 轮询"。
+ * 跟 `ai/bridge.ts` 的 `__tvToolStart/Poll` 用同一套"投任务 + 轮询"。
  */
 const policyPending = new Map<
   string,
@@ -363,10 +363,10 @@ async function bootstrap() {
   } else {
     /*
      * Web 页面（浏览器直连）：页面层品牌开屏。
-     * 150ms 内就绪会直接跳过（App.vue 在 boot 完成后派发 meow:boot-ready）。
+     * 150ms 内就绪会直接跳过（App.vue 在 boot 完成后派发 tv:boot-ready）。
      */
     bootMask.showBrand('正在加载…')
-    window.addEventListener('meow:boot-ready', () => bootMask.readyBrand(), { once: true })
+    window.addEventListener('tv:boot-ready', () => bootMask.readyBrand(), { once: true })
   }
 
   // ★ 必须在 mount 之前：挂载后再降级会让首帧闪一下错乱布局
@@ -447,7 +447,7 @@ function warmLazyRoutes() {
 // ---------------------------------------------------------------- 桌面端偏好桥
 //
 // Rust 在 CloseRequested 里同步读 {appData}/desktop-prefs.json，而 WebView
-// 的 localStorage 它看不见。所以前端在启动时和每次 `meow:prefs` 变更时
+// 的 localStorage 它看不见。所以前端在启动时和每次 `tv:prefs` 变更时
 // 把 closeToTray 递过去——这样「关闭窗口时最小化到托盘」不是假开关。
 //
 // 默认 true 与 prefs.ts 的 DEFAULTS 保持一致；第一次同步即使用户没进过
@@ -465,7 +465,7 @@ function installDesktopPrefsBridge() {
     })
   }
   sync()
-  window.addEventListener('meow:prefs', sync)
+  window.addEventListener('tv:prefs', sync)
 }
 
 // ---------------------------------------------------------------- WebDAV 自动同步
@@ -487,24 +487,24 @@ function startBackgroundJobs() {
   })
 
   // 历史变更 → 防抖上传
-  window.addEventListener('meow:history-changed', () => {
+  window.addEventListener('tv:history-changed', () => {
     scheduleUpload(base, 5000)
   })
 
   // 设置变更 → 防抖上传（只看同步开关，不看具体改了哪项）
-  window.addEventListener('meow:prefs', () => {
+  window.addEventListener('tv:prefs', () => {
     scheduleUpload(base, 3000)
   })
 
   // 搜索关键词变更 → 防抖上传
-  window.addEventListener('meow:search-history', () => {
+  window.addEventListener('tv:search-history', () => {
     scheduleUpload(base, 4000)
   })
 
   // 手动片头/片尾标记变更 → 防抖上传。
   // 标记只随快照走（dedupe 已把它纳入比较），不监听的话"只标片头"的
   // 用户永远等不到一次上传。
-  window.addEventListener('meow:skipmarks-changed', () => {
+  window.addEventListener('tv:skipmarks-changed', () => {
     scheduleUpload(base, 6000)
   })
 
@@ -515,7 +515,7 @@ function startBackgroundJobs() {
   window.addEventListener('pagehide', () => flushUpload(base))
 
   // 停用同步时清掉待发队列
-  window.addEventListener('meow:webdav', () => {
+  window.addEventListener('tv:webdav', () => {
     if (!getWebdav().enabled) cancelPending()
   })
 }
@@ -589,7 +589,7 @@ async function pushFavoriteChange(change: FavoriteChange): Promise<void> {
 /**
  * 正在把远端设置应用到本地。
  *
- * 应用时会派发 `meow:prefs`（否则主题/列数不刷新），而那个事件的监听器
+ * 应用时会派发 `tv:prefs`（否则主题/列数不刷新），而那个事件的监听器
  * 会把"设置变了"当成用户操作再推回后端——拉取立刻变成上传，两台设备
  * 同时启动就会互相覆盖。这个标记只在同步派发期间为真，监听器据此跳过。
  */
@@ -599,7 +599,7 @@ let applyingRemotePrefs = false
  * 上次与**某个后端**对齐的设置时间戳；远端不比它新就不覆盖本地。
  *
  * <p><b>为什么时间戳要按后端分开存</b>（2026-10-31 用户报的问题 1）：
- * 原来是全局单值 `meow.prefs.syncedAt`，于是切后端时——
+ * 原来是全局单值 `tv.prefs.syncedAt`，于是切后端时——
  * 只要目标后端的 `state-prefs.json` 里 `at` 比这个值新，就会**整份覆盖**
  * 本机的 themeStyle / themeMode / homeCols / 弹幕样式 / 连播 / 跳过 等 19 项。
  * 用户看到的是"换个后端主题自己变了"，而且取决于目标后端历史上是谁、什么时候
@@ -609,7 +609,7 @@ let applyingRemotePrefs = false
  * 首次连一个新后端仍然会接受它的设置（本地没有这个 key 时按 0 处理）——
  * 这是想要的（换设备时能拿到那边的配置），但不会再"随机"发生。
  */
-const PREFS_SYNCED_AT = 'meow.prefs.syncedAt'
+const PREFS_SYNCED_AT = 'tv.prefs.syncedAt'
 
 /**
  * 当前后端标识（用于给同步时间戳分桶）。
@@ -734,7 +734,7 @@ async function startStateChannel() {
   // 一个必然失败的请求、控制台一直刷错误。
   if (!supported) return
 
-  // 启动拉一次并合并。applyRemoteHistory 刻意不派发 'meow:history-changed'，
+  // 启动拉一次并合并。applyRemoteHistory 刻意不派发 'tv:history-changed'，
   // 否则"拉取 → 触发上传 → 下次启动又拉取"会变成自激循环。
   //
   // ★ 拉之前先把上次没删成功的墓碑重放一遍（离线清空、后端一时不通都会留下）：
@@ -780,14 +780,14 @@ async function startStateChannel() {
     }
   }
 
-  window.addEventListener('meow:history-changed', () => {
+  window.addEventListener('tv:history-changed', () => {
     // 8 秒防抖：暂停/拖动/切集会在几秒内连出多次事件，逐次 POST 没意义。
     // 比 WebDAV 的 5 秒长，是因为这条通道只推一条，代价在请求数而不是体积。
     clearTimeout(statePushTimer)
     statePushTimer = window.setTimeout(() => pushLatestItem(), 8000)
   })
 
-  window.addEventListener('meow:prefs', () => {
+  window.addEventListener('tv:prefs', () => {
     // 应用远端设置时也会派发这个事件，那不是用户改动，不能推回去
     if (applyingRemotePrefs) return
     // 设置改动更零碎（拖滑块、切下拉），防抖比进度更长一些
@@ -795,7 +795,7 @@ async function startStateChannel() {
     prefsPushTimer = window.setTimeout(() => void pushLocalPrefs(), 4000)
   })
 
-  window.addEventListener('meow:favorites-changed', (ev) => {
+  window.addEventListener('tv:favorites-changed', (ev) => {
     const change = (ev as CustomEvent<FavoriteChange>).detail
     if (!change) return
     // 收藏是明确的一次操作（点一下按钮），不需要长防抖；1 秒只为合并连点

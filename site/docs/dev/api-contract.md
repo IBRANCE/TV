@@ -49,11 +49,11 @@
 | 形态 | 地址 |
 |---|---|
 | 桌面（插件宿主） | `http://127.0.0.1:9979`；被占时插件顺延 9980–9985，**以 `boot_info` 协商值为准** |
-| 裸 JVM | `java … ApiServer --port=9979`；`MEOW_PORT` / `MEOW_BIND` 可覆盖（默认绑 `0.0.0.0`） |
+| 裸 JVM | `java … ApiServer --port=9979`；`TV_PORT` / `TV_BIND` 可覆盖（默认绑 `0.0.0.0`） |
 | Web 开发 | Vite 代理 `/api` 到 `http://127.0.0.1:9979`（`VITE_API_TARGET` 可改），base 留空 |
 
-前端 `api/index.ts` 的 `resolveBase()`：桌面端 `meow.api`（仅 `scope=desktop`）+ `boot_info`
-的 `backend_base`（手填回环地址会让位给插件协商值）；Web 端带 scope 的 `meow.api` +
+前端 `api/index.ts` 的 `resolveBase()`：桌面端 `tv.api`（仅 `scope=desktop`）+ `boot_info`
+的 `backend_base`（手填回环地址会让位给插件协商值）；Web 端带 scope 的 `tv.api` +
 `VITE_API_BASE`；最后才是同源空串。
 **桌面端没拿到确定地址时报错，绝不退化成同源请求**（否则会显示另一个后端的数据）；
 仍是单后端 + 手填覆盖，没有多后端列表。
@@ -76,16 +76,16 @@ fragment 截掉。后端按 `/` 切段后 `URLDecoder.decode`，传 `Bili%232`�
 
 ```
 Content-Type: application/json      （POST 必带）
-X-Meow-Token: <token>               （可选；写操作）
+X-TV-Token: <token>               （可选；写操作）
 ```
 
-- 令牌来源：`MEOW_AUTH_TOKEN` 优先，其次 `policy.authToken`；两处都空 = 关闭（默认）。
+- 令牌来源：`TV_AUTH_TOKEN` 优先，其次 `policy.authToken`；两处都空 = 关闭（默认）。
 - **GET/HEAD/OPTIONS 永不拦**；写端点（`/api/state/*`、`config/{import,backup,history,site/remove,packs/remove,netdisk-cookie}`、
   `lives`、`policy`、`webdav`、`library/*`、`cache/*`、`health/*`、`transcode/*`、`logs`、
   `_clientlog`、`posters`、`scrape`、`source/*`、`egress/{scan,audit}`、`search/cache`、
   `llm/relay`、`cast`）需要令牌，也接受 `?token=`。
-  缺失/不匹配 → `401 {"code":-1,"msg":"unauthorized: X-Meow-Token required"}`。
-- **跨源写**：默认 `MEOW_CORS` 未设或为 `*` 时不拦；只有配了 CORS 白名单，来源不在名单里
+  缺失/不匹配 → `401 {"code":-1,"msg":"unauthorized: X-TV-Token required"}`。
+- **跨源写**：默认 `TV_CORS` 未设或为 `*` 时不拦；只有配了 CORS 白名单，来源不在名单里
   的写请求才 403（`cross-origin write blocked`）。curl / 本机脚本不带 Origin，放行。
 - 固定窗口限流（默认 10s）：`/api/parse` 30 次/窗口，`/api/proxy/*` 240 次/窗口；
   `policy.rateLimit` 可调，设 0 关闭。超限 → `429 {"code":-1,"msg":"too many requests"}`。
@@ -96,12 +96,12 @@ X-Meow-Token: <token>               （可选；写操作）
 Content-Type: application/json; charset=utf-8
 Access-Control-Allow-Origin: <请求的 Origin>      （无 Origin 时回 *）
 Access-Control-Allow-Methods: GET,POST,DELETE,OPTIONS
-Access-Control-Allow-Headers: Content-Type,Range,X-Meow-Token,X-Meow-Trace,X-Meow-Scene,X-Meow-Goal
+Access-Control-Allow-Headers: Content-Type,Range,X-TV-Token,X-TV-Trace,X-TV-Scene,X-TV-Goal
 Access-Control-Expose-Headers: Content-Length,Content-Range,Accept-Ranges,X-Danmaku-*
 Cache-Control: no-store, no-cache, must-revalidate
 ```
 
-- **CORS 默认放行任何来源**（`MEOW_CORS` 未设置或 `*`）；设逗号分隔白名单才收紧，
+- **CORS 默认放行任何来源**（`TV_CORS` 未设置或 `*`）；设逗号分隔白名单才收紧，
   `none` 只放行本机（`localhost` / `127.0.0.1`）与桌面壳（`tauri://localhost`、
   `http(s)://tauri.localhost`）。下发**请求的 Origin**，不是 `*`；非 `*` 时带 `Vary: Origin`。
 - `no-store` 由 `ApiServer.sendText` 统一加；`routes/` 模块里用 `Api.sendJson` 的响应
@@ -220,7 +220,7 @@ Cache-Control: no-store, no-cache, must-revalidate
 - 只下发 **8 张数组表**；`wallpaper`/`logo`/`danmaku` 三个字符串字段**不下发**。
 - `spider` 的 md5 必须是**这份响应实际给出的 jar** 的 md5；取不到 jar 时不写 `;md5;` 段。
 - Base URL 由 `Host`/`Origin`/`Referer`/`X-Forwarded-Proto` 推导，并拼 `X-Forwarded-Prefix`；
-  反代子路径部署（如 `/app/meow`）依赖它。
+  反代子路径部署（如 `/app/tv`）依赖它。
 
 ### 2.5 `GET /spider-latest.jar`
 
@@ -535,7 +535,7 @@ spider 对象经 `normalizePlay` 的结果，**不是** `{ok,data}` 包装：
 - `url` 支持 `图片地址@Referer=…@User-Agent=…` 内嵌尾巴，也接受独立 `referer`/`ua`。
 - 入口宽松档 SSRF；回环与云元数据仍拒绝。
 - **先查磁盘海报缓存**：命中零网络请求，`Cache-Control: public, max-age=604800`，
-  `X-Meow-Poster: disk`。
+  `X-TV-Poster: disk`。
 - 未命中：按魔数判真实格式，不信任 `Content-Type`；能识别就按 `jpeg/png/gif/webp` 下发，
   识别不出退回上游类型。**AVIF/HEIC 一律 415**（内核支持参差，统一拒绝比让封面黑块好排查）。响应
   `Cache-Control: public, max-age=86400`，并顺手落盘。
@@ -665,7 +665,7 @@ id 由我们自己的 `/list` 或 `/search` 生成，不依赖上游临时地址
 |---|---|---|
 | `GET/POST /api/library`、`GET /api/library/stream` | 片库配置、列目录、流 | `path` 是**相对库根**的路径，服务端拼接；`stream` 必须透传 Range |
 | `POST /api/webdav` | WebDAV 转发（PUT/GET/DELETE/MKCOL/PROPFIND） | **始终 200** + `{ok,status,body}`；传输失败 `ok:false,status:0,msg`；`PROPFIND` 默认 `Depth: 1`；body 截断 200KB |
-| `/api/cache*`（10 条） | 离线缓存：批次、状态、续传、导出 | `GET /api/cache` 带 `cacheDirReloadRequired`；导出格式由 `X-Meow-Export-Format`（mp4/ts）说明；`export-to` 仅回环可用 |
+| `/api/cache*`（10 条） | 离线缓存：批次、状态、续传、导出 | `GET /api/cache` 带 `cacheDirReloadRequired`；导出格式由 `X-TV-Export-Format`（mp4/ts）说明；`export-to` 仅回环可用 |
 | `POST/GET/DELETE /api/transcode` | MKV/HEVC 现转 HLS | 不带 `src` 回 `{available,bytes}`（探测 ffmpeg）；首次 `state=running` 且清单为空**不能判失败**；状态 JSON 含 `duration`（源真实总时长，秒）/ `readySeconds`（已转出，含 `startOffset`，按清单 EXTINF 求和）/ `startOffset`；`start=N` 从源第 N 秒起转（参与幂等键，status/DELETE 必须带同一个值） |
 | `GET/POST/DELETE /api/scrape` | 刮削 | 缺 `groups` / `title` → 400 |
 | `GET/POST /api/cast` | DLNA 发现 / 控制 | POST 需 `device{controlUrl,…}`；投的 url 走宽松档 SSRF |
@@ -683,7 +683,7 @@ id 由我们自己的 `/list` 或 `/search` 生成，不依赖上游临时地址
 |---|---|---|
 | `200` | 正常；也可能业务失败 | 领域 JSON / `{"code":-1,"msg"}` / `{"ok":false,…}` |
 | `400` | 坏 JSON、缺必填参数、参数超范围 | `{"code":-1,"msg":"…"}` |
-| `401` | 写操作缺令牌 / 不匹配 | `unauthorized: X-Meow-Token required` |
+| `401` | 写操作缺令牌 / 不匹配 | `unauthorized: X-TV-Token required` |
 | `403` | SSRF 拒绝、跨源写、`export-to` 非回环、relay 未启用 | `{"code":-1,"msg":"…"}` 或 `{ok:false,error}` |
 | `404` | 未知端点、任务/备份/缓存导出/jar 不存在 | `{"code":-1,"msg":"…"}` |
 | `405` | 方法不允许 | `{"code":-1,"msg":"…"}` |

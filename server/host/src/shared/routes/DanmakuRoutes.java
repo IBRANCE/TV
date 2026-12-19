@@ -146,9 +146,9 @@ public final class DanmakuRoutes {
 
     // ---------------------------------------------------------------- 弹幕域
 
-    /** 是否配置了外部弹幕 API（policy.json 的 danmakuApi 或 MEOW_DANMAKU_API）。 */
+    /** 是否配置了外部弹幕 API（policy.json 的 danmakuApi 或 TV_DANMAKU_API）。 */
     public static boolean danmakuApiConfigured() {
-        String env = System.getenv("MEOW_DANMAKU_API");
+        String env = System.getenv("TV_DANMAKU_API");
         if (env != null && !env.trim().isEmpty()) return true;
         String p = loadPolicy().optString("danmakuApi", "");
         return !p.trim().isEmpty();
@@ -267,7 +267,7 @@ public final class DanmakuRoutes {
         }
         String clean = cleanName(name);
         /*
-         * 搜索源与播放源分开：policy.danmakuApi 可能是 meow 后端的
+         * 搜索源与播放源分开：policy.danmakuApi 可能是 tv 后端的
          * /api/proxy/danmaku（播放 XML），手动搜索需要 JSON 候选，不能混用。
          * 缓存键带上源集合的指纹：node 模块起来/换后端/改 policy 后旧缓存自动失效。
          */
@@ -1408,7 +1408,7 @@ public final class DanmakuRoutes {
      * <p>每次请求都问一次（不缓存）：端口是探出来的，模块重启可能换端口，
      * 缓存住就会"模块在跑、弹幕不出来"。
      *
-     * <p>兼容旧路径：壳没装 hook 时读 {@code meow.danmaku.bundled} 系统属性。
+     * <p>兼容旧路径：壳没装 hook 时读 {@code tv.danmaku.bundled} 系统属性。
      */
     public static String bundledDanmakuHost() {
         try {
@@ -1417,7 +1417,7 @@ public final class DanmakuRoutes {
         } catch (Throwable ignored) {
         }
         try {
-            String v = System.getProperty("meow.danmaku.bundled", "");
+            String v = System.getProperty("tv.danmaku.bundled", "");
             if (v != null && !v.trim().isEmpty()) return v.trim();
         } catch (Throwable ignored) {
         }
@@ -1547,7 +1547,7 @@ public final class DanmakuRoutes {
      *
      * <p>来源三处，前面的优先：
      * <ol>
-     *   <li>{@code MEOW_DANMAKU_API} 环境变量（PC sidecar 注入，
+     *   <li>{@code TV_DANMAKU_API} 环境变量（PC sidecar 注入，
      *       支持逗号或换行分隔多个）</li>
      *   <li>{@code policy.json} 的 {@code danmakuApi} 字段（用户在设置页填的）</li>
      *   <li>内置 {@link #DANMAKU_HOSTS} 兜底</li>
@@ -1560,7 +1560,7 @@ public final class DanmakuRoutes {
         java.util.Set<String> seen = new java.util.HashSet<>();
 
         // 1) 环境变量
-        String env = System.getenv("MEOW_DANMAKU_API");
+        String env = System.getenv("TV_DANMAKU_API");
         if (env != null && !env.trim().isEmpty()) {
             for (String line : env.split("[\\r\\n,]+")) {
                 String s = line.trim();
@@ -1614,7 +1614,7 @@ public final class DanmakuRoutes {
      * 手动搜索用的聚合源（必须返回 JSON 候选）。
      *
      * <p>不能直接复用 {@link #danmakuHosts()}：policy.danmakuApi 可能是
-     * meow 后端的“播放”端点 {@code /api/proxy/danmaku}，它返回 XML；手动搜索
+     * tv 后端的“播放”端点 {@code /api/proxy/danmaku}，它返回 XML；手动搜索
      * 需要 {@code [{name,url}]} JSON。直接拿它当搜索源会 100% 空，还会占掉
      * 轮询预算（2026-12-12 投影仪实测：本机网关的 policy 里留着之前连 OECT
      * 时写入的播放地址，结果手动搜索永远只有直连）。
@@ -1629,7 +1629,7 @@ public final class DanmakuRoutes {
         String bundled = bundledDanmakuHost();
         if (!bundled.isEmpty() && seen.add(bundled)) out.add(bundled);
 
-        String env = System.getenv("MEOW_DANMAKU_API");
+        String env = System.getenv("TV_DANMAKU_API");
         if (env != null && !env.trim().isEmpty()) {
             for (String line : env.split("[\\r\\n,]+")) addSearchHost(out, seen, line);
         }
@@ -1656,7 +1656,7 @@ public final class DanmakuRoutes {
      * 把配置里的弹幕地址转成“手动搜索可用的 JSON 端点模板”。
      *
      * <ul>
-     *   <li>meow 后端 {@code /api/proxy/danmaku}（播放 XML）→
+     *   <li>tv 后端 {@code /api/proxy/danmaku}（播放 XML）→
      *       {@code /api/proxy/danmaku/search?name={name}&episode={episode}}</li>
      *   <li>已经是 {@code /api/proxy/danmaku/search} → 补占位符</li>
      *   <li>带 {@code {name}}/{@code {episode}} 的用户 danmu_api → 原样保留</li>
@@ -2965,7 +2965,7 @@ public final class DanmakuRoutes {
     }
 
     /**
-     * 这个 host 是不是用户配的（policy 的 danmakuApi 或 MEOW_DANMAKU_API）。
+     * 这个 host 是不是用户配的（policy 的 danmakuApi 或 TV_DANMAKU_API）。
      *
      * <p>用来区分"自建地址"和"内置镜像"：前者通常 5ms 就返回，
      * 后者多为死域名、每个要等满超时。混在一起并发时，死镜像会把
@@ -3520,7 +3520,7 @@ public final class DanmakuRoutes {
                          *
                          * ★ 原来每个分片都打一整份 key 列表 + 320 字样本（实测一次
                          *   弹幕请求 91 行、约 64KB），属于典型的"调试打印忘了关"。
-                         *   现在只在打开 MEOW_LOG_LEVEL=debug 时打一次，且进环形缓冲
+                         *   现在只在打开 TV_LOG_LEVEL=debug 时打一次，且进环形缓冲
                          *   （tag=danmaku），不再刷 stdout。
                          */
                         if (core.LogBuffer.debugEnabled()) {
@@ -4877,12 +4877,12 @@ public final class DanmakuRoutes {
         if (host == null || host.isEmpty()) host = "127.0.0.1:9979";
         String proto = ex.getRequestHeaders().getFirst("X-Forwarded-Proto");
         if (proto == null || proto.trim().isEmpty()) proto = "http";
-        // 飞牛微应用（fnOS）经网关把 /app/meow/... 转到 unix socket，此时 Host 是
-        // NAS:5666，真正入口却在 /app/meow 下；不补前缀，m3u8 分片会被改写成站点根
+        // 飞牛微应用（fnOS）经网关把 /app/tv/... 转到 unix socket，此时 Host 是
+        // NAS:5666，真正入口却在 /app/tv 下；不补前缀，m3u8 分片会被改写成站点根
         // 地址（不属于本应用），播放必坏。TCP 直连没有该头，行为不变。
         //
         // ★ 同一层网关还常把端口丢掉（nginx `proxy_set_header Host $host` 只给主机名）。
-        // 实测 fnOS 5666：Host=nas.local（无端口）→ 分片被改写成 http://nas.local/app/meow/...
+        // 实测 fnOS 5666：Host=nas.local（无端口）→ 分片被改写成 http://nas.local/app/tv/...
         // → 打到 80 端口变成登录页 302，播放永远起不来。浏览器请求自带的 Origin/Referer
         // 是带端口的，主机名一致时优先用它（只换 authority，路径前缀仍走上面的头）。
         return externalOrigin(ex, host, proto) + forwardedPrefix(ex);

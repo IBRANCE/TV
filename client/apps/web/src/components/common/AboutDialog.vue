@@ -46,7 +46,7 @@ const iconSrc = computed(() => `${import.meta.env.BASE_URL}icon-192.png`)
 /**
  * 把焦点交给 tv-nav（TV 壳）或原生 focus。
  *
- * ★ TV 上不能只调 `el.focus()`：tv-nav 的焦点框是加 `.meow-tv-focus` class 画的，
+ * ★ TV 上不能只调 `el.focus()`：tv-nav 的焦点框是加 `.tv-focus` class 画的，
  *   原生 `:focus` 是另一套。只调原生焦点时方向键动的是 tv-nav 的框、原生那圈留在
  *   原处；而且初始焦点可能被 tv-nav 自己的 initialFocus 抢走（2026-11-18 踩过，
  *   LibraryAddDialog 同款处理）。

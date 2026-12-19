@@ -1,6 +1,6 @@
 ---
-name: meow-control
-description: 用TV应用自带的 MCP 操作/调试 Linux 桌面版TV。需要读页面状态、复现界面问题、截图、点按输入、查网络或控制台、跑业务工具（搜索/播放/缓存/日志/诊断）时使用。统一走仓库里的 smoke/meow_mcp.py。
+name: tv-control
+description: 用TV应用自带的 MCP 操作/调试 Linux 桌面版TV。需要读页面状态、复现界面问题、截图、点按输入、查网络或控制台、跑业务工具（搜索/播放/缓存/日志/诊断）时使用。统一走仓库里的 smoke/tv_mcp.py。
 metadata:
   type: skill
   version: "2.0.0"
@@ -8,23 +8,23 @@ metadata:
 
 # TV应用控制（Linux 桌面版，走应用内置 MCP）
 
-驱动**真实运行中的TV**做验收与排障。工具由桌面壳自己暴露（`pc_*` + 业务工具 `meow_*`），
+驱动**真实运行中的TV**做验收与排障。工具由桌面壳自己暴露（`pc_*` + 业务工具 `tv_*`），
 不需要外部浏览器、不需要手写调试协议。
 
 ## 这套东西在哪
 
 | 东西 | 位置 |
 |---|---|
-| 本技能（仓库唯一真源） | `.agents/skills/meow-control/SKILL.md` |
-| MCP 客户端（唯一实现） | `.agents/skills/meow-control/scripts/meow_mcp.py`（纯标准库）；`smoke/meow_mcp.py` 是兼容入口 |
+| 本技能（仓库唯一真源） | `.agents/skills/tv-control/SKILL.md` |
+| MCP 客户端（唯一实现） | `.agents/skills/tv-control/scripts/tv_mcp.py`（纯标准库）；`smoke/tv_mcp.py` 是兼容入口 |
 | MCP 服务与 `pc_*` 工具 | `client/apps/desktop/src-tauri/src/mcp.rs` |
-| `meow_*` 业务工具 | `client/apps/web/src/ai/tools.ts`（面板与外部桥同一批实现） |
+| `tv_*` 业务工具 | `client/apps/web/src/ai/tools.ts`（面板与外部桥同一批实现） |
 
 **安装到本机**（ZCode 在项目内会自动发现 `.agents/skills/`，通常不需要装）：
 
 ```bash
-# 仓库技能是唯一真源（含 scripts/meow_mcp.py）；装到用户级只是拷贝，改完仓库要重跑一次
-cp -r .agents/skills/meow-control ~/.zcode/skills/
+# 仓库技能是唯一真源（含 scripts/tv_mcp.py）；装到用户级只是拷贝，改完仓库要重跑一次
+cp -r .agents/skills/tv-control ~/.zcode/skills/
 ```
 
 用户级同名技能会**遮蔽**仓库副本；两处不一致时以仓库为准。
@@ -42,7 +42,7 @@ cp -r .agents/skills/meow-control ~/.zcode/skills/
 ## 前置：先探活，再动手
 
 ```bash
-python smoke/meow_mcp.py probe
+python smoke/tv_mcp.py probe
 ```
 
 MCP 端口**不写在** `~/.zcode/tv-mcp.json` 里（该文件只有 pid / version，
@@ -60,16 +60,16 @@ curl -s --max-time 5 http://127.0.0.1:9339/health
 | `plugins[].phase` | sidecar 状态 | 非 `ready` 看 `error` |
 | `version` | 应用版本 | 与预期不符先查是不是旧包 |
 
-## 客户端：`smoke/meow_mcp.py`（兼容入口，实现在本技能 `scripts/`）
+## 客户端：`smoke/tv_mcp.py`（兼容入口，实现在本技能 `scripts/`）
 
 ```bash
-python smoke/meow_mcp.py probe
-python smoke/meow_mcp.py tools --target pc
-python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
+python smoke/tv_mcp.py probe
+python smoke/tv_mcp.py tools --target pc
+python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
 ```
 
-没有仓库副本时，把 `smoke/meow_mcp.py` 拷出来单独用即可（纯标准库，无依赖）。
-按站点说明独立安装 skill 时，客户端在 `~/.zcode/skills/meow-control/scripts/meow_mcp.py`，
+没有仓库副本时，把 `smoke/tv_mcp.py` 拷出来单独用即可（纯标准库，无依赖）。
+按站点说明独立安装 skill 时，客户端在 `~/.zcode/skills/tv-control/scripts/tv_mcp.py`，
 参数与上面完全一样，只换脚本路径。安装方式见 `site/docs/guide/automation.md`。
 
 ## 工具清单
@@ -93,21 +93,21 @@ python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"locatio
 `pc_click` / `pc_type` / `pc_key` / `pc_hover` / `pc_drag` / `pc_wait` / `pc_navigate`。
 用真实鼠标事件验证点击类问题；合成 `click` 常打不到正确 target。
 
-### 业务工具（`meow_*`）
+### 业务工具（`tv_*`）
 
-`meow_state`（任何任务开始前先调）、`meow_logs`、`meow_diagnose`、
-`meow_search` → `meow_play`、`meow_sources`、`meow_library`、`meow_live`、
-`meow_danmaku`、`meow_cache`（只读；`meow_cache_start` 是写操作，不进外部桥）。
+`tv_state`（任何任务开始前先调）、`tv_logs`、`tv_diagnose`、
+`tv_search` → `tv_play`、`tv_sources`、`tv_library`、`tv_live`、
+`tv_danmaku`、`tv_cache`（只读；`tv_cache_start` 是写操作，不进外部桥）。
 
 ## 常用配方
 
-**播放失败**：`meow_diagnose` → 不够再 `meow_logs {minLevel:"warn", limit:50}` →
+**播放失败**：`tv_diagnose` → 不够再 `tv_logs {minLevel:"warn", limit:50}` →
 `pc_network {only_failed:true}` 看是哪一层失败。
 
 **检查更新 UI**：`pc_eval` 切 `#/settings` → 点「更新」→ 读
 `document.querySelector('[data-update-center]').innerText`；弹框读 `[role=dialog]`。
 
-**搜索并播放**：`meow_search {keyword}` 取 `site` + `vod_id` → `meow_play`。
+**搜索并播放**：`tv_search {keyword}` 取 `site` + `vod_id` → `tv_play`。
 
 ## 红线（踩过的，必须遵守）
 

@@ -11,7 +11,7 @@
 //! ## 关于 "required"
 //!
 //! 它**只表示"没有它应用就没有后端"这个事实**，不是"不许关"。
-//! 用户可以随时停掉 apiserver 并改用自己的远端地址（`meow.api`），
+//! 用户可以随时停掉 apiserver 并改用自己的远端地址（`tv.api`），
 //! 这是合法的使用形态（连 NAS / 连别人的服务器）。所以：
 //!   - `required` 不再禁止手动停止
 //!   - `required` 也不再强制 autostart，是否启动看用户的 `enabled` 设置
@@ -60,7 +60,7 @@ pub struct PluginState {
     pub tool: bool,
     /// 插件声明的应用侧插件 API 版本（缺省 1，见 installer::PLUGIN_API）
     pub plugin_api: u32,
-    /// 兼容标识（如 meow.drpy.v1）；未声明为空串
+    /// 兼容标识（如 tv.drpy.v1）；未声明为空串
     pub compat_id: String,
     /// 能力位（js / py / park / hgx / backend / danmaku …）
     pub capabilities: Vec<String>,
@@ -659,7 +659,7 @@ impl PluginManager {
     /// 后端插件（capability=backend）的基地址，前端启动时用它拼 API。
     ///
     /// 不再要求 `required`：用户可能把 apiserver 换成自己的远端地址，
-    /// 那时本地没有 ready 的插件，返回 None 让前端走 `meow.api` 或同源。
+    /// 那时本地没有 ready 的插件，返回 None 让前端走 `tv.api` 或同源。
     pub fn backend_base(&self) -> Option<String> {
         let g = self.inner.lock().unwrap();
         g.values()
@@ -1210,7 +1210,7 @@ mod tests {
     fn tmp_policy(tag: &str, body: &str) -> PathBuf {
         let mut p = std::env::temp_dir();
         let uniq = format!(
-            "meow-inject-{}-{}-{}.json",
+            "tv-inject-{}-{}-{}.json",
             tag,
             std::process::id(),
             std::time::SystemTime::now()
@@ -1262,19 +1262,19 @@ mod tests {
     /// `plugins\api` 这个插件的进程一起杀掉（两个插件名前缀相同）。
     #[test]
     fn exe_under_requires_separator_boundary() {
-        let dir = r"C:\Users\me\AppData\Roaming\com.meow.tv\plugins\apiserver";
+        let dir = r"C:\Users\me\AppData\Roaming\com.tv.player\plugins\apiserver";
         assert!(exe_under(
-            r"C:\Users\me\AppData\Roaming\com.meow.tv\plugins\apiserver\jre\bin\java.exe",
+            r"C:\Users\me\AppData\Roaming\com.tv.player\plugins\apiserver\jre\bin\java.exe",
             dir
         ));
         // 前缀相同但不是一个插件目录
         assert!(!exe_under(
-            r"C:\Users\me\AppData\Roaming\com.meow.tv\plugins\apiserver2\jre\bin\java.exe",
+            r"C:\Users\me\AppData\Roaming\com.tv.player\plugins\apiserver2\jre\bin\java.exe",
             dir
         ));
         // 兄弟插件
         assert!(!exe_under(
-            r"C:\Users\me\AppData\Roaming\com.meow.tv\plugins\api\jre\bin\java.exe",
+            r"C:\Users\me\AppData\Roaming\com.tv.player\plugins\api\jre\bin\java.exe",
             dir
         ));
         // 完全无关
@@ -1310,34 +1310,34 @@ mod tests {
 
         let new: Manifest = serde_json::from_str(
             r#"{"id":"drpy","name":"drpy 运行时","exec":"node",
-                "pluginApi":1,"compatId":"meow.drpy.v1",
+                "pluginApi":1,"compatId":"tv.drpy.v1",
                 "capabilities":["js","park","hgx"]}"#,
         )
         .unwrap();
         assert_eq!(new.plugin_api, 1);
-        assert_eq!(new.compat_id, "meow.drpy.v1");
+        assert_eq!(new.compat_id, "tv.drpy.v1");
         assert_eq!(new.capabilities, vec!["js", "park", "hgx"]);
 
         // 兼容手写/旧脚本可能产的 snake_case
         let snake: Manifest = serde_json::from_str(
             r#"{"id":"pyrt","name":"Python","exec":"python3",
-                "plugin_api":1,"compat_id":"meow.pyrt.v1","capabilities":null}"#,
+                "plugin_api":1,"compat_id":"tv.pyrt.v1","capabilities":null}"#,
         )
         .unwrap();
-        assert_eq!(snake.compat_id, "meow.pyrt.v1");
+        assert_eq!(snake.compat_id, "tv.pyrt.v1");
         assert!(snake.capabilities.is_empty());
     }
 
     #[test]
     fn health_解析出握手字段() {
         let h = parse_health(
-            r#"{"ok":true,"service":"meow-drpy","version":"0.1.13",
-                "compatId":"meow.drpy.v1","capabilities":["js","park","hgx"]}"#,
-            "meow.drpy.v1",
+            r#"{"ok":true,"service":"tv-drpy","version":"0.1.13",
+                "compatId":"tv.drpy.v1","capabilities":["js","park","hgx"]}"#,
+            "tv.drpy.v1",
         )
         .expect("应解析出握手字段");
         assert_eq!(h.version, "0.1.13");
-        assert_eq!(h.compat_id, "meow.drpy.v1");
+        assert_eq!(h.compat_id, "tv.drpy.v1");
         assert_eq!(h.capabilities, vec!["js", "park", "hgx"]);
         assert!(!h.compat_mismatch);
     }
@@ -1346,9 +1346,9 @@ mod tests {
     /// 绝不能返回错误或影响 ready 判定。
     #[test]
     fn health_缺字段不致命() {
-        assert!(parse_health(r#"{"ok":true,"js":true,"py":false}"#, "meow.drpy.v1").is_none());
-        assert!(parse_health("not json", "meow.drpy.v1").is_none());
-        assert!(parse_health("[]", "meow.drpy.v1").is_none());
+        assert!(parse_health(r#"{"ok":true,"js":true,"py":false}"#, "tv.drpy.v1").is_none());
+        assert!(parse_health("not json", "tv.drpy.v1").is_none());
+        assert!(parse_health("[]", "tv.drpy.v1").is_none());
         // 只有 caps 没有 version/compatId：返回 Some 但空字段
         let h = parse_health(r#"{"ok":true,"capabilities":["py"]}"#, "").unwrap();
         assert_eq!(h.capabilities, vec!["py"]);
@@ -1358,15 +1358,15 @@ mod tests {
     #[test]
     fn health_兼容_snake_case_并标记不一致() {
         let h = parse_health(
-            r#"{"ok":true,"compat_id":"meow.drpy.v2","capabilities":["js"]}"#,
-            "meow.drpy.v1",
+            r#"{"ok":true,"compat_id":"tv.drpy.v2","capabilities":["js"]}"#,
+            "tv.drpy.v1",
         )
         .unwrap();
-        assert_eq!(h.compat_id, "meow.drpy.v2");
+        assert_eq!(h.compat_id, "tv.drpy.v2");
         assert!(h.compat_mismatch);
 
         // 任一侧为空时不报不一致（老插件没有 compatId）
-        let h = parse_health(r#"{"ok":true,"version":"0.1.0"}"#, "meow.drpy.v1").unwrap();
+        let h = parse_health(r#"{"ok":true,"version":"0.1.0"}"#, "tv.drpy.v1").unwrap();
         assert!(!h.compat_mismatch);
     }
 
@@ -1385,14 +1385,14 @@ mod tests {
     /// discover() 是前端 3s 轮询的数据源：清单里的元数据必须原样出现在 PluginState。
     #[test]
     fn discover_返回清单元数据() {
-        let base = std::env::temp_dir().join(format!("meow-plugin-meta-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("tv-plugin-meta-{}", std::process::id()));
         let root = base.join("plugins");
         let dir = root.join("drpy");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("manifest.json"),
             r#"{"id":"drpy","name":"drpy 运行时","version":"0.1.13","exec":"node",
-                "pluginApi":1,"compatId":"meow.drpy.v1",
+                "pluginApi":1,"compatId":"tv.drpy.v1",
                 "capabilities":["js","park","hgx"],"unknown_future":{"x":1}}"#,
         )
         .unwrap();
@@ -1401,7 +1401,7 @@ mod tests {
         let list = mgr.discover();
         let p = list.iter().find(|p| p.id == "drpy").expect("应发现 drpy");
         assert_eq!(p.plugin_api, 1);
-        assert_eq!(p.compat_id, "meow.drpy.v1");
+        assert_eq!(p.compat_id, "tv.drpy.v1");
         assert_eq!(p.capabilities, vec!["js", "park", "hgx"]);
         assert!(p.health.is_none());
         let _ = std::fs::remove_dir_all(&base);

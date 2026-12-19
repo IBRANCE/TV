@@ -48,7 +48,7 @@ bash server/build-plugin-danmu-linux.sh
 <安装目录>/plugins/
 ```
 
-Linux 默认在 `~/.local/share/com.meow.tv/plugins/`。
+Linux 默认在 `~/.local/share/com.tv.player/plugins/`。
 
 ### 4. 在应用里启用
 

@@ -12,7 +12,7 @@
  *
  * 这个模块只读三类证据，全部已在运行时采集：
  *   · `window.__playerDebug`（VideoPlayer 的 collectDebug）
- *   · `window.__meowDiag`（diagnostics.ts 的 errors / net / netFail）
+ *   · `window.__tvDiag`（diagnostics.ts 的 errors / net / netFail）
  *   · `GET /api/logs`（后端环形缓冲）
  */
 
@@ -129,7 +129,7 @@ export interface DiagSources {
   /**
    * 最近一次聚合搜索的规模（2026-11-27）。
    *
-   * <p>只在"刚搜过"时有（`window.__meowSearchStats`，10 分钟内有效）。
+   * <p>只在"刚搜过"时有（`window.__tvSearchStats`，10 分钟内有效）。
    * 用来区分「源全失败」与「确实没这部片」——两者对用户的建议完全相反。
    */
   search?: {
@@ -146,13 +146,13 @@ export interface DiagSources {
    * 证据新鲜度窗口（毫秒，默认 10 分钟）。
    *
    * <p>netFail 会持久化到 localStorage（2026-12-01 起），旧会话的 `detail/play 404`
-   * 会跟着进下一次诊断。实测（2026-12-18 验收）：meow_diagnose 报 `POST /detail → 404`、
+   * 会跟着进下一次诊断。实测（2026-12-18 验收）：tv_diagnose 报 `POST /detail → 404`、
    * `POST /play → 404`，而 pc_network 里这次请求实际是 200。证据必须带时间窗，
    * 过期条目宁可不出。
    */
   evidenceWindowMs?: number
   /**
-   * 后端健康探针的结果（`GET /api/health` 是否成功；由 meowDiagnose 现探）。
+   * 后端健康探针的结果（`GET /api/health` 是否成功；由 tvDiagnose 现探）。
    *
    * <p>2026-12-18 实机：错误页诊断卡写「后端不可达」，而同一时刻 /api/health
    * ok=true、同一页的 /api/line/probe 还是 200。旧判据只看"最近 60 秒 ≥5 条
@@ -169,12 +169,12 @@ export interface DiagSources {
 export function collectSources(extra: Partial<DiagSources> = {}): DiagSources {
   const w = window as unknown as Record<string, any>
   const dbg = (w.__playerDebug || null) as PlayerDebug | null
-  const diag = w.__meowDiag || null
+  const diag = w.__tvDiag || null
   /*
-   * 最近一次聚合搜索的规模（meow_search 写入，10 分钟内有效）。
+   * 最近一次聚合搜索的规模（tv_search 写入，10 分钟内有效）。
    * 过期的不带上：否则用户半小时后问"为什么播不了"，还会拿到一次旧搜索的结论。
    */
-  const rawSearch = w.__meowSearchStats as
+  const rawSearch = w.__tvSearchStats as
     | { wd?: string; groups?: number; hits?: number; total?: number; returned?: number; count?: number; at?: number }
     | undefined
   const search =

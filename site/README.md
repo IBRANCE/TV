@@ -34,7 +34,7 @@
 | 能力状态 / 排期变更 | `reference/roadmap.md`、`reference/compatibility.md` |
 | 端 / 设备 / 尺寸判据 | `dev/device-adaptive.md`（唯一真源）、`dev/frontend.md` |
 | 重构 / 搬域拆分 | `dev/refactor-playbook.md`（判据与步骤唯一真源）+ 对应层 `README.md`（文件清单、bind 模式与触层表） |
-| 新增或移除用户可见能力 | 首页 `FeatureGrid.vue`、`guide/what-is-meow.md` 的 `CapabilityGrid.vue` |
+| 新增或移除用户可见能力 | 首页 `FeatureGrid.vue`、`guide/what-is-tv.md` 的 `CapabilityGrid.vue` |
 
 未列出的 `dev/*.md` 按主题就近挂到上面某一行，不要让它谁都不挂。
 

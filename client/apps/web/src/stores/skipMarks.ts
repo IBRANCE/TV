@@ -34,7 +34,7 @@ export interface SkipMarks {
 
 type MarkMap = Record<string, SkipMarks>
 
-const KEY = 'meow.skipmarks'
+const KEY = 'tv.skipmarks'
 
 /** 存储键：同一部片的各集共用一套标记 */
 function keyOf(site: string, vodId: string): string {
@@ -61,7 +61,7 @@ function writeAll(m: MarkMap) {
   // 标记是长期数据、只在用户点「设片头/片尾」时变：变更后要能触发一次
   // WebDAV 上传，否则只标片头不改进设置的用户，远端快照永远是旧的。
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:skipmarks-changed'))
+    window.dispatchEvent(new CustomEvent('tv:skipmarks-changed'))
   }
 }
 

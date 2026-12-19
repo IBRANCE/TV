@@ -13,7 +13,7 @@
  * 而线路名是源站改名后仍可读的稳定标识（下标会整体错位）。
  * TTL 30 天：源站会修，不能永久判死。
  */
-const KEY = 'meow.line.health.v1'
+const KEY = 'tv.line.health.v1'
 const MAX_SITES = 300
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000
 

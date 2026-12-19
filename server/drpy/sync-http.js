@@ -16,8 +16,8 @@ const path = require('path')
 const os = require('os')
 const fs = require('fs')
 
-// 端内（iOS）强制 worker；也可以在测试里用 MEOW_SYNC_HTTP=worker 强行走同一条路
-const FORCE_WORKER = process.env.MEOW_SYNC_HTTP === 'worker' || process.platform === 'ios'
+// 端内（iOS）强制 worker；也可以在测试里用 TV_SYNC_HTTP=worker 强行走同一条路
+const FORCE_WORKER = process.env.TV_SYNC_HTTP === 'worker' || process.platform === 'ios'
 
 function makeResponse(payload) {
   const buf = Buffer.from(payload.body || '', 'base64')
@@ -44,7 +44,7 @@ function workerFetch(url, init) {
   const ctl = new Int32Array(sab)
   const outFile = path.join(
     os.tmpdir(),
-    'meow-sync-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(16).slice(2) + '.json',
+    'tv-sync-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(16).slice(2) + '.json',
   )
   const timeout = Number(init && init.timeout) || 25000
   const w = new Worker(path.join(__dirname, 'sync-http-worker.js'), {

@@ -9,7 +9,7 @@ import {
 } from '../src/stores/favorites'
 import type { FavoriteItem } from '../src/stores/favorites'
 
-const KEY = 'meow.favorites.list'
+const KEY = 'tv.favorites.list'
 
 const mk = (
   site: string,
@@ -139,9 +139,9 @@ describe('收藏：变更事件', () => {
       const d = (e as CustomEvent).detail
       seen.push({ action: d.action, site: d.site, name: d.item?.vod_name })
     }
-    window.addEventListener('meow:favorites-changed', h)
+    window.addEventListener('tv:favorites-changed', h)
     toggleFavorite(mk('A', '1', 1000, '庆余年'))
-    window.removeEventListener('meow:favorites-changed', h)
+    window.removeEventListener('tv:favorites-changed', h)
     expect(seen).toEqual([{ action: 'add', site: undefined, name: '庆余年' }])
   })
 
@@ -152,9 +152,9 @@ describe('收藏：变更事件', () => {
       const d = (e as CustomEvent).detail
       seen.push({ action: d.action, site: d.site, vod_id: d.vod_id })
     }
-    window.addEventListener('meow:favorites-changed', h)
+    window.addEventListener('tv:favorites-changed', h)
     toggleFavorite(mk('A', '1', 2000))
-    window.removeEventListener('meow:favorites-changed', h)
+    window.removeEventListener('tv:favorites-changed', h)
     expect(seen).toEqual([{ action: 'remove', site: 'A', vod_id: '1' }])
   })
 
@@ -163,9 +163,9 @@ describe('收藏：变更事件', () => {
     const h = () => {
       count++
     }
-    window.addEventListener('meow:favorites-changed', h)
+    window.addEventListener('tv:favorites-changed', h)
     applyRemoteFavorites([mk('R', 'r1', 5000) as FavoriteItem])
-    window.removeEventListener('meow:favorites-changed', h)
+    window.removeEventListener('tv:favorites-changed', h)
     expect(count).toBe(0)
   })
 
@@ -174,9 +174,9 @@ describe('收藏：变更事件', () => {
     const h = () => {
       count++
     }
-    window.addEventListener('meow:favorites-changed', h)
+    window.addEventListener('tv:favorites-changed', h)
     toggleFavorite(mk('A', '1', 1000), { notify: false })
-    window.removeEventListener('meow:favorites-changed', h)
+    window.removeEventListener('tv:favorites-changed', h)
     expect(count).toBe(0)
     expect(listFavorites()).toHaveLength(1)
   })
@@ -187,16 +187,16 @@ describe('远端收藏晚到：广播同步事件（冷启动竞态）', () => {
     localStorage.clear()
   })
 
-  it('applyRemoteFavorites 派发 meow:favorites-synced 且不派发 changed', () => {
+  it('applyRemoteFavorites 派发 tv:favorites-synced 且不派发 changed', () => {
     let synced = 0
     let changed = 0
     const onSynced = () => (synced += 1)
     const onChanged = () => (changed += 1)
-    window.addEventListener('meow:favorites-synced', onSynced)
-    window.addEventListener('meow:favorites-changed', onChanged)
+    window.addEventListener('tv:favorites-synced', onSynced)
+    window.addEventListener('tv:favorites-changed', onChanged)
     applyRemoteFavorites([mk('A', '1', 5000)])
-    window.removeEventListener('meow:favorites-synced', onSynced)
-    window.removeEventListener('meow:favorites-changed', onChanged)
+    window.removeEventListener('tv:favorites-synced', onSynced)
+    window.removeEventListener('tv:favorites-changed', onChanged)
     expect(synced).toBe(1)
     expect(changed).toBe(0) // 派发 changed 会触发回推，形成"拉→推→拉"循环
     expect(listFavorites()).toHaveLength(1)

@@ -57,7 +57,7 @@ async function main() {
   check('短名归一：homeContent 存在', typeof normalized.homeContent === 'function')
   check('短名归一：searchContent 存在', typeof normalized.searchContent === 'function')
   check('短名归一：保留原方法', typeof normalized.home === 'function')
-  check('短名归一：__meowDialect', normalized.__meowDialect === 'vbox')
+  check('短名归一：__tvDialect', normalized.__tvDialect === 'vbox')
   const home = normalized.homeContent(false)
   check('短名归一：homeVod 合并进 home', Array.isArray(home.class) && Array.isArray(home.list))
 
@@ -124,11 +124,11 @@ async function main() {
   const [rs, rh] = wrapped('u', { withHeaders: true })
   check('wrapReq withHeaders', String(rs) === 'abc' && rh.x === 'y')
   check('wrapReq returnObj', wrapped('u', { returnObj: true }).content === 'abc')
-  const bin = compat.wrapReq(() => ({ __meowBuffer: Buffer.from([0, 255, 1]).toString('base64') }))('u')
-  check('wrapReq __meowBuffer → Uint8Array', bin instanceof Uint8Array && bin.length === 3 && bin[1] === 255)
+  const bin = compat.wrapReq(() => ({ __tvBuffer: Buffer.from([0, 255, 1]).toString('base64') }))('u')
+  check('wrapReq __tvBuffer → Uint8Array', bin instanceof Uint8Array && bin.length === 3 && bin[1] === 255)
   const bin3 = compat.wrapReq(() => ({
-    __meowBuffer: Buffer.from([0, 255, 1]).toString('base64'),
-    __meowBufferType: 3,
+    __tvBuffer: Buffer.from([0, 255, 1]).toString('base64'),
+    __tvBufferType: 3,
   }))('u')
   check('wrapReq buffer=3 → ArrayBuffer', bin3 instanceof ArrayBuffer)
 

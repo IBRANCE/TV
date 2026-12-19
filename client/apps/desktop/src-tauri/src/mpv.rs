@@ -82,7 +82,7 @@ pub struct MpvStatus {
     pub error: Option<String>,
 }
 
-/// 探测本机 mpv。`MEOW_MPV` 是给测试/非标准安装位置用的显式覆盖。
+/// 探测本机 mpv。`TV_MPV` 是给测试/非标准安装位置用的显式覆盖。
 pub fn available() -> MpvAvailability {
     let path = match resolve_mpv() {
         Ok(p) => p,
@@ -134,12 +134,12 @@ pub fn available() -> MpvAvailability {
 }
 
 fn resolve_mpv() -> Result<PathBuf, String> {
-    if let Some(raw) = std::env::var_os("MEOW_MPV") {
+    if let Some(raw) = std::env::var_os("TV_MPV") {
         let p = PathBuf::from(raw);
         if is_executable(&p) {
             return Ok(p);
         }
-        return Err(format!("MEOW_MPV 指向的文件不可执行：{}", p.display()));
+        return Err(format!("TV_MPV 指向的文件不可执行：{}", p.display()));
     }
     let Some(path) = std::env::var_os("PATH") else {
         return Err("PATH 为空，找不到 mpv".to_string());
@@ -690,7 +690,7 @@ fn connect_socket(child: &mut Child, socket: &Path) -> Result<UnixStream, String
 fn unique_socket_path() -> PathBuf {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    let name = format!("meow-mpv-{}-{seq}.sock", std::process::id());
+    let name = format!("tv-mpv-{}-{seq}.sock", std::process::id());
     let dir = std::env::temp_dir();
     // Unix socket 路径有 ~108 字节上限；TMPDIR 很长时退回 /tmp，否则 bind 会静默失败。
     if dir.join(&name).as_os_str().len() <= 100 {
@@ -949,7 +949,7 @@ mod tests {
         let url = format!("http://127.0.0.1:{port}/hevc10.mp4");
         let headers = json!({
             "Referer": "https://example.com/",
-            "User-Agent": "meow-test",
+            "User-Agent": "tv-test",
         });
         let t0 = std::time::Instant::now();
         let st = mgr.open(&url, Some(&headers), Some(1.0)).expect("mpv_open");

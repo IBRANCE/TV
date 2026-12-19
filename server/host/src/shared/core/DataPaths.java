@@ -16,7 +16,7 @@ import java.nio.file.Paths;
  *   <li>本地运行、PC 内置两种场景的落盘位置不同，需要可配置</li>
  * </ol>
  *
- * <p>优先级：{@code -Dmeow.data} 系统属性 &gt; {@code MEOW_DATA} 环境变量
+ * <p>优先级：{@code -Dtv.data} 系统属性 &gt; {@code TV_DATA} 环境变量
  * &gt; 命令行 {@code --data-dir=...} &gt; 默认 {@code ./data}。
  *
  * <p>目录结构：
@@ -31,8 +31,8 @@ import java.nio.file.Paths;
  */
 public final class DataPaths {
 
-    private static final String ENV_DATA = "MEOW_DATA";
-    private static final String PROP_DATA = "meow.data";
+    private static final String ENV_DATA = "TV_DATA";
+    private static final String PROP_DATA = "tv.data";
     private static volatile Path root;
 
     private DataPaths() {
@@ -56,11 +56,11 @@ public final class DataPaths {
     }
 
     private static Path resolveRoot() {
-        // 1) -Dmeow.data=...
+        // 1) -Dtv.data=...
         String prop = System.getProperty(PROP_DATA);
         if (prop != null && !prop.trim().isEmpty()) return Paths.get(prop.trim());
 
-        // 2) MEOW_DATA 环境变量（PC sidecar 用）
+        // 2) TV_DATA 环境变量（PC sidecar 用）
         String env = System.getenv(ENV_DATA);
         if (env != null && !env.trim().isEmpty()) return Paths.get(env.trim());
 

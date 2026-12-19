@@ -6,12 +6,12 @@
 ## 一、数据根目录怎么定
 
 桌面版的全部数据在 **`{appData}/data`**：Linux 的 appData 由 Tauri `app_data_dir()` 决定，
-identifier 是 `com.meow.tv`，所以通常是 `~/.local/share/com.meow.tv/data`。
+identifier 是 `com.tv.player`，所以通常是 `~/.local/share/com.tv.player/data`。
 
 后端自己的解析顺序（`server/host/src/shared/core/DataPaths.java` 的 `resolveRoot()`）：
 
 ```
--Dmeow.data  >  MEOW_DATA  >  --data-dir=...  >  ./data
+-Dtv.data  >  TV_DATA  >  --data-dir=...  >  ./data
 ```
 
 桌面壳通过插件清单 `server/plugin-manifests/apiserver.manifest.json` 传
@@ -52,7 +52,7 @@ identifier 是 `com.meow.tv`，所以通常是 `~/.local/share/com.meow.tv/data`
 | 出站代理 | `proxy{url,connectTimeoutMs}`、`playViaProxy` |
 | 模型转发 | `llmRelay.enabled`（`server/host/src/shared/routes/LlmRelay.java`） |
 
-- `authToken` / `corsOrigins` 都是**环境变量优先**（`MEOW_AUTH_TOKEN` / `MEOW_CORS`，
+- `authToken` / `corsOrigins` 都是**环境变量优先**（`TV_AUTH_TOKEN` / `TV_CORS`，
   `ApiServer.java` 的 `authTokenExpected()` / `corsAllowList()`）；`GET /api/policy`
   回包摘掉 `authToken`、只回 `authRequired`（`handlePolicy()` 里的 `p.remove("authToken")`）。
 - **只有 `policy.json` 的 `proxy{url}` 是应用级出站代理**（HTTP/SOCKS5，一次管住后端所有出站）；
@@ -84,13 +84,13 @@ identifier 是 `com.meow.tv`，所以通常是 `~/.local/share/com.meow.tv/data`
 5 秒心跳在 `VideoPlayer.vue` 的 `onTimeUpdate`（`>= 5` 才发）；进度节流落盘时
 `notify:false`，不触发 WebDAV 上传（`history.ts`），否则播放全程每 5 秒就 PUT 一次整份历史。
 
-**偏好（prefs）只走 localStorage**（键 `meow.prefs`），后端 `state-prefs.json` 只同步
+**偏好（prefs）只走 localStorage**（键 `tv.prefs`），后端 `state-prefs.json` 只同步
 `StateRoutes.STATE_PREFS_SYNC` 白名单里的 19 个键；`STATE_PREFS_SKIP` 只有声明、全仓无读取点——
 **不要拿它当防护网**，白名单才是。
 
 ### 4.1 迁移
 
-老版本存在 localStorage 的散装键由 `prefs.ts` 的 `migrate()` 一次性搬进 `meow.prefs`
+老版本存在 localStorage 的散装键由 `prefs.ts` 的 `migrate()` 一次性搬进 `tv.prefs`
 （`LEGACY` 表），`autoNext` / `timeBadgeMode` 两个改过语义的字段也在同一处归一，
 并顺手删掉旧键。`migrateDanmakuDefaults()` 单独处理「停在旧默认值」的弹幕偏好。
 迁移/判断必须读**原始对象**而不是合并过 `DEFAULTS` 的结果——合并后字段恒有值，
@@ -100,8 +100,8 @@ identifier 是 `com.meow.tv`，所以通常是 `~/.local/share/com.meow.tv/data`
 
 ```bash
 # 可以删，会自动重建（建议先退出应用，避免任务跑到一半）
-rm -rf ~/.local/share/com.meow.tv/data/{cache,posters,jars}
-rm -f  ~/.local/share/com.meow.tv/data/{site-health.json,scrape-cache.json}
+rm -rf ~/.local/share/com.tv.player/data/{cache,posters,jars}
+rm -f  ~/.local/share/com.tv.player/data/{site-health.json,scrape-cache.json}
 # 不能删
 # config.sites.json  policy.json  library.json
 # state-progress.json  state-favorites.json  state-prefs.json

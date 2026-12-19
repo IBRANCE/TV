@@ -268,7 +268,7 @@ function isCooling(id: string): boolean {
 // ★ 不记 jsDelivr：raw 文件它可能返回小时级缓存，旧清单会冒充「已是最新」。
 // ★ 24h 过期 + 该线路失败即清：网络换了（公司/家里/热点）不能一直朝老路上撞。
 
-const BEST_KEY = 'meow.accel.best'
+const BEST_KEY = 'tv.accel.best'
 const BEST_TTL_MS = 24 * 60 * 60 * 1000
 
 export type AccelKind = 'index' | 'file'
@@ -538,7 +538,7 @@ export function isLineTooSlow(windowBytes: number, elapsedMs: number): boolean {
 }
 
 /**
- * 低速换线开关：默认开，`localStorage['meow.accel.slow'] = '0'` 关掉。
+ * 低速换线开关：默认开，`localStorage['tv.accel.slow'] = '0'` 关掉。
  *
  * <p>为什么留开关：32KB/s 这条线对"极慢但能通"的网络是一个取舍——
  * 按 PC/TV 现有口径换线下一条，但如果所有线路都只有 20KB/s，
@@ -546,21 +546,21 @@ export function isLineTooSlow(windowBytes: number, elapsedMs: number): boolean {
  */
 export function accelSlowDisabled(): boolean {
   try {
-    return localStorage.getItem('meow.accel.slow') === '0'
+    return localStorage.getItem('tv.accel.slow') === '0'
   } catch {
     return false
   }
 }
 
 /**
- * 竞速开关：默认开，`localStorage['meow.accel.race'] = '0'` 退回串行。
+ * 竞速开关：默认开，`localStorage['tv.accel.race'] = '0'` 退回串行。
  *
  * <p>为什么要开关：竞速是唯一可能"抢答拿到旧清单"的改动（排除 jsDelivr 之后
  * 风险已经很小，但仍留一条一键退回的路，不用等发版）。
  */
 export function accelRaceDisabled(): boolean {
   try {
-    return localStorage.getItem('meow.accel.race') === '0'
+    return localStorage.getItem('tv.accel.race') === '0'
   } catch {
     return false
   }

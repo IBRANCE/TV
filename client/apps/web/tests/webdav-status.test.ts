@@ -22,7 +22,7 @@ const CFG = {
   url: 'http://nas:5005/ceshi',
   user: 'admin',
   pass: 'pw',
-  dir: 'meow',
+  dir: 'tv',
   syncHistory: true,
   syncPrefs: true,
   syncSearchHistory: true,
@@ -40,7 +40,7 @@ function mockProxy(payload: unknown) {
 
 describe('webdavPing（连接测试）', () => {
   beforeEach(() => {
-    localStorage.setItem('meow.webdav', JSON.stringify(CFG))
+    localStorage.setItem('tv.webdav', JSON.stringify(CFG))
   })
   afterEach(() => {
     ;(globalThis as { fetch: unknown }).fetch = realFetch
@@ -65,10 +65,10 @@ describe('webdavPing（连接测试）', () => {
       ok: true,
       status: 207,
       body:
-        '<D:multistatus><D:href>/meow/</D:href>' +
-        '<D:href>/meow/history.json</D:href>' +
-        '<D:href>/meow/search-history.json</D:href>' +
-        '<D:href>/meow/backups/</D:href></D:multistatus>',
+        '<D:multistatus><D:href>/tv/</D:href>' +
+        '<D:href>/tv/history.json</D:href>' +
+        '<D:href>/tv/search-history.json</D:href>' +
+        '<D:href>/tv/backups/</D:href></D:multistatus>',
     })
     const r = await webdavPing('http://192.168.1.20:30010', CFG)
     expect(r.ok).toBe(true)
@@ -86,8 +86,8 @@ describe('webdavPing（连接测试）', () => {
 
 describe('pushHistory（上传）失败原因', () => {
   beforeEach(() => {
-    localStorage.setItem('meow.webdav', JSON.stringify(CFG))
-    localStorage.setItem('meow.history.list', JSON.stringify([]))
+    localStorage.setItem('tv.webdav', JSON.stringify(CFG))
+    localStorage.setItem('tv.history.list', JSON.stringify([]))
   })
   afterEach(() => {
     ;(globalThis as { fetch: unknown }).fetch = realFetch

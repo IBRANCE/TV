@@ -59,7 +59,7 @@ let count = 0
 for (const [w, h, sizeName] of SIZES) {
   for (const [hash, routeName] of ROUTES) {
     const file = join(OUT, `${sizeName}-${routeName}.png`)
-    const profile = mkdtempSync(join(tmpdir(), 'meow-shot-'))
+    const profile = mkdtempSync(join(tmpdir(), 'tv-shot-'))
     const args = [
       '--headless=new',
       '--disable-gpu',

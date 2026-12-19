@@ -58,7 +58,7 @@ describe('没有 IndexedDB 时的水合', () => {
   it('水合后仍按 localStorage 同步读写', async () => {
     await hydratePodcastStore()
     subscribePodcast(FEED)
-    expect(localStorage.getItem('meow.podcast.library')).not.toBeNull()
+    expect(localStorage.getItem('tv.podcast.library')).not.toBeNull()
     expect(listPodcasts()).toHaveLength(1)
   })
 })

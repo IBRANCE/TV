@@ -162,7 +162,7 @@ public final class CacheRoutes {
                     continue;
                 }
                 if (!core.UrlSafety.isSafeMediaUrl(u)
-                        && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+                        && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
                     skipped.put(new JSONObject().put("ep", e).put("reason", "地址不被允许"));
                     continue;
                 }
@@ -195,7 +195,7 @@ public final class CacheRoutes {
         // 例外只有测试：本机假 HLS 服务在 127.0.0.1 上，用系统属性显式放开，
         // 默认关闭且不读 policy（用户配置里改不到，避免变成"一键关掉 SSRF"）。
         if (!core.UrlSafety.isSafeMediaUrl(url)
-                && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+                && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
             Api.sendJson(ex, 403, "{\"code\":-1,\"msg\":\"url not allowed\"}");
             return;
         }
@@ -253,7 +253,7 @@ public final class CacheRoutes {
             }
             // 与单集下载同一道 SSRF 校验：批量不能成为绕过它的口子
             if (!core.UrlSafety.isSafeMediaUrl(url)
-                    && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+                    && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
                 skipped.put(new JSONObject().put("ep", ep).put("reason", "地址不被允许"));
                 continue;
             }
@@ -397,7 +397,7 @@ public final class CacheRoutes {
      *   <li><b>A</b>：无 ffmpeg → 按序拼接 TS 分片，流出一个 .ts（MPEG-TS 本身可拼接，
      *       ExoPlayer/VLC 能播；比"一堆分片目录"好管理）。</li>
      * </ol>
-     * 响应头 {@code X-Meow-Export-Format} 告诉客户端实际格式，前端据此决定
+     * 响应头 {@code X-TV-Export-Format} 告诉客户端实际格式，前端据此决定
      * 「已合并为 mp4」还是「缺少 ffmpeg，已存为 .ts（装插件可升级）」。
      */
     public static void handleCacheExport(HttpExchange ex) throws Exception {
@@ -441,7 +441,7 @@ public final class CacheRoutes {
         String base = exportFileName(id);
         Headers h = ex.getResponseHeaders();
         Api.cors(ex);
-        h.set("X-Meow-Export-Format", merged != null ? "mp4" : "ts");
+        h.set("X-TV-Export-Format", merged != null ? "mp4" : "ts");
         h.set("Content-Disposition", contentDisposition(base + (merged != null ? ".mp4" : ".ts")));
 
         if (merged != null) {
@@ -910,7 +910,7 @@ public final class CacheRoutes {
             ep = meta.optString("ep", "");
         }
         String raw = (name + (ep.isEmpty() ? "" : " - " + ep)).trim();
-        if (raw.isEmpty()) raw = "meow-" + id;
+        if (raw.isEmpty()) raw = "tv-" + id;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < raw.length() && sb.length() < 120; i++) {
             char c = raw.charAt(i);
@@ -918,7 +918,7 @@ public final class CacheRoutes {
                     || c == '"' || c == '<' || c == '>' || c == '|') continue;
             sb.append(c);
         }
-        return sb.length() == 0 ? "meow-" + id : sb.toString();
+        return sb.length() == 0 ? "tv-" + id : sb.toString();
     }
     public static java.nio.file.Path uniqueTarget(java.nio.file.Path dir, String base, String ext) {
         java.nio.file.Path p = dir.resolve(base + ext);
@@ -932,7 +932,7 @@ public final class CacheRoutes {
     public static String contentDisposition(String filename) {
         try {
             String enc = java.net.URLEncoder.encode(filename, "UTF-8").replace("+", "%20");
-            return "attachment; filename=\"meow-export\"; filename*=UTF-8''" + enc;
+            return "attachment; filename=\"tv-export\"; filename*=UTF-8''" + enc;
         } catch (Exception e) {
             return "attachment";
         }

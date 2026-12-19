@@ -142,7 +142,7 @@ CSS 的 `wide` 是样式变体，不是 JS 判据。不要再用 `orientation` /
 - 新增"某端隐藏"先加 `data-*` 选择器，不允许到处 `matchMedia`。
 - 新弹层用 `Teleport to="body"`，否则被 `sticky z-30` 顶栏压住。
 - 焦点环只在 `data-input='key'` 时显示；`tokens.css` 末尾只留一条
-  `html[data-input='touch'] .meow-tv-focus { … }` 统一收环。
+  `html[data-input='touch'] .tv-focus { … }` 统一收环。
 - 缩放档位变化只当"重算信号"：Tauri 壳用常量 `SCALE_CHANGED_EVENT` 派发
   `CustomEvent`，前端 `compat/deviceProfile.ts` 监听；`devicePixelRatio` 只用于
   重武装 `resolution` 监听并补派 `resize`，不作为布局或字号判据。

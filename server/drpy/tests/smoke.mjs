@@ -15,7 +15,7 @@ import { createRequire } from 'node:module'
 
 // --worker：强制同步 HTTP 走 worker_threads（iOS 端内路径，见 sync-http.js）。
 // 必须在 require host.js 之前设，sync-http 在加载期读这个开关。
-if (process.argv.includes('--worker')) process.env.MEOW_SYNC_HTTP = 'worker'
+if (process.argv.includes('--worker')) process.env.TV_SYNC_HTTP = 'worker'
 
 const require = createRequire(import.meta.url)
 const { loadSpider } = require('../host.js')

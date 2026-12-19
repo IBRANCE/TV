@@ -15,14 +15,14 @@ import { describe, expect, it } from 'vitest'
  *
  * 这两条都是"看一眼代码觉得没问题"的类型，必须用真实 HTTP 验证。
  *
- * 跑法：需要一个已编译并启动的实例，地址由环境变量 `MEOW_TEST_API` 提供；
+ * 跑法：需要一个已编译并启动的实例，地址由环境变量 `TV_TEST_API` 提供；
  * 未提供时整组跳过（CI 里没有 java 实例，不该因此 fail）。
  *
  *   cd server/host && javac -encoding UTF-8 -cp 'libs/*' -d classes $(find src -name '*.java')
- *   MEOW_PORT=19971 java -cp "classes:libs/*" ApiServer --data-dir=<tmp>
- *   MEOW_TEST_API=http://127.0.0.1:19971 npx vitest run tests/cors-origin.test.ts
+ *   TV_PORT=19971 java -cp "classes:libs/*" ApiServer --data-dir=<tmp>
+ *   TV_TEST_API=http://127.0.0.1:19971 npx vitest run tests/cors-origin.test.ts
  */
-const API = process.env.MEOW_TEST_API || ''
+const API = process.env.TV_TEST_API || ''
 const REPO = join(__dirname, '..', '..', '..', '..')
 const SRC = readFileSync(join(REPO, 'server', 'host', 'src', 'shared', 'ApiServer.java'), 'utf8')
 
@@ -50,7 +50,7 @@ async function getAcao(origin: string): Promise<string> {
 const suite = API ? describe : describe.skip
 
 suite('默认策略：不拦截（用户明确要求「默认不拦截」）', () => {
-  it('任意公网来源也能读能写（MEOW_CORS 未设置 = *）', async () => {
+  it('任意公网来源也能读能写（TV_CORS 未设置 = *）', async () => {
     // 这条是策略本身：部署形态太多，靠猜网段必然漏
     expect(await getAcao('http://8.8.8.8:30010')).toBe('http://8.8.8.8:30010')
     expect(await post('http://evil.example.com')).toBe(200)
@@ -68,12 +68,12 @@ suite('默认策略：不拦截（用户明确要求「默认不拦截」）', (
       'http://[::1]:30010',
       'http://[::1]',
       'http://sg.tailnet-abc.ts.net:30010',
-      'http://meow.local:30010',
+      'http://tv.local:30010',
       'null',
       'tauri://localhost',
       'http://tauri.localhost',
       'https://appassets.androidplatform.net',
-      'https://meow.example.com',
+      'https://tv.example.com',
     ]) {
       expect(await post(o), o).toBe(200)
     }
@@ -102,7 +102,7 @@ describe('判据单一真源（防止两份白名单再次漂移）', () => {
     expect(i).toBeGreaterThan(-1)
     const body = code.slice(i, i + 1800)
     // 未配置时必须落到"返回 null"这条分支
-    expect(body).toMatch(/MEOW_CORS/)
+    expect(body).toMatch(/TV_CORS/)
     expect(body).toContain('return null')
   })
 

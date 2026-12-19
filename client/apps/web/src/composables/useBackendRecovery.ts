@@ -168,9 +168,9 @@ export function createBackendRecovery(store = useAppStore()): BackendRecovery {
       document.addEventListener('visibilitychange', onVisible)
     }
     if (typeof window !== 'undefined') {
-      window.addEventListener('meow:apibase', onAddressCleared)
+      window.addEventListener('tv:apibase', onAddressCleared)
       // 网络进程被回收 / 网关断开：App 会派这个事件，立刻探一次，不等 30 秒
-      window.addEventListener('meow:net-unhealthy', onNetUnhealthy)
+      window.addEventListener('tv:net-unhealthy', onNetUnhealthy)
     }
   }
 
@@ -187,8 +187,8 @@ export function createBackendRecovery(store = useAppStore()): BackendRecovery {
     graceTimer = undefined
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
     if (typeof window !== 'undefined') {
-      window.removeEventListener('meow:apibase', onAddressCleared)
-      window.removeEventListener('meow:net-unhealthy', onNetUnhealthy)
+      window.removeEventListener('tv:apibase', onAddressCleared)
+      window.removeEventListener('tv:net-unhealthy', onNetUnhealthy)
     }
   }
 

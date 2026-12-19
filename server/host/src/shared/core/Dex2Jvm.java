@@ -29,9 +29,9 @@ import java.util.zip.ZipFile;
  *
  * <p>只在 JVM 生效：Android 端继续用 DexClassLoader，不转换。
  *
- * <p>转换器优先级：{@code -Dmeow.dex2jar.inprocess=true} 且端内有
+ * <p>转换器优先级：{@code -Dtv.dex2jar.inprocess=true} 且端内有
  * {@code core.Dex2JvmInProcess} 时直接调 dex2jar 库（iOS 无 fork/exec）；否则走
- * {@code MEOW_DEX2JAR}（dex2jar 的 d2j-dex2jar.sh）。
+ * {@code TV_DEX2JAR}（dex2jar 的 d2j-dex2jar.sh）。
  * 转换失败、含 native .so、或转换后没有 spider 类时，保留原配置并返回原因；
  * 不阻断其它非 jar 站点的导入。
  */
@@ -51,7 +51,7 @@ public final class Dex2Jvm {
     public static JSONObject rewrite(JSONObject doc, String configBase) throws Exception {
         JSONObject out = new JSONObject();
         // iOS 没有 fork/exec：属性打开且端内转换器在 classpath 时，直接调库转换。
-        // 属性优先，端上即使误设 MEOW_DEX2JAR 也不会再去 exec。
+        // 属性优先，端上即使误设 TV_DEX2JAR 也不会再去 exec。
         boolean inproc = inProcessAvailable();
         File tool = inproc ? null : resolveTool();
         out.put("enabled", Jars.isJvm() && (tool != null || inproc));
@@ -60,7 +60,7 @@ public final class Dex2Jvm {
             return out;
         }
         if (tool == null && !inproc) {
-            out.put("skipped", "dex2jar not found (tools/dex2jar or MEOW_DEX2JAR)");
+            out.put("skipped", "dex2jar not found (tools/dex2jar or TV_DEX2JAR)");
             return out;
         }
 
@@ -508,7 +508,7 @@ public final class Dex2Jvm {
     }
 
     private static boolean inProcessAvailable() {
-        if (!"true".equalsIgnoreCase(System.getProperty("meow.dex2jar.inprocess", ""))) {
+        if (!"true".equalsIgnoreCase(System.getProperty("tv.dex2jar.inprocess", ""))) {
             return false;
         }
         try {
@@ -555,7 +555,7 @@ public final class Dex2Jvm {
      * 目录形态要求内含 lib/*.jar（dex2jar 发行包）。
      */
     private static File resolveTool() {
-        String env = System.getenv("MEOW_DEX2JAR");
+        String env = System.getenv("TV_DEX2JAR");
         if (env != null && !env.trim().isEmpty()) {
             File f = new File(env.trim());
             if (usableTool(f)) return f;

@@ -85,8 +85,8 @@ describe('D-5 双击按事件来源分流', () => {
     const v = fakeMedia(w)
     const stage = stageOf(w)
     centerRect(stage.element)
-    // 全屏作用在 wrap（.meow-player-root），不是 stage
-    const wrap = w.find('.meow-player-root').element as HTMLElement & { requestFullscreen: unknown }
+    // 全屏作用在 wrap（.tv-player-root），不是 stage
+    const wrap = w.find('.tv-player-root').element as HTMLElement & { requestFullscreen: unknown }
     const fullscreen = vi.fn().mockResolvedValue(undefined)
     wrap.requestFullscreen = fullscreen
 
@@ -105,8 +105,8 @@ describe('D-5 双击按事件来源分流', () => {
     const v = fakeMedia(w)
     const stage = stageOf(w)
     centerRect(stage.element)
-    // 全屏作用在 wrap（.meow-player-root），不是 stage
-    const wrap = w.find('.meow-player-root').element as HTMLElement & { requestFullscreen: unknown }
+    // 全屏作用在 wrap（.tv-player-root），不是 stage
+    const wrap = w.find('.tv-player-root').element as HTMLElement & { requestFullscreen: unknown }
     const fullscreen = vi.fn().mockResolvedValue(undefined)
     wrap.requestFullscreen = fullscreen
 

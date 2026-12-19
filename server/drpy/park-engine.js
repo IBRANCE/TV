@@ -16,7 +16,7 @@ const { createPark, loadSource, makeInstance } = require('./park-host')
 const SOURCES_DIR = process.env.PARKRT_SOURCES || ''
 // 落 tmpdir 而不是某个固定绝对路径：固定路径在桌面插件里没有写权限，
 // mkdirSync 失败后每次请求都退到新 mkdtemp —— 缓存永远不复用（踩过）。
-const CACHE_DIR = (process.env.PARKRT_CACHE || path.join(os.tmpdir(), 'meow-park-cache'))
+const CACHE_DIR = (process.env.PARKRT_CACHE || path.join(os.tmpdir(), 'tv-park-cache'))
     .replace(/\/$/, '')
 const SOURCE_BASE = (process.env.PARKRT_SOURCE_BASE || '').replace(/\/$/, '')
 const REQ_TIMEOUT_MS = Number(process.env.PARKRT_TIMEOUT_MS || 15000)

@@ -13,7 +13,7 @@ import { withBase } from 'vitepress'
  *
  * 不在深层链接上拦截：从搜索引擎直接进 /guide/xxx 的访客不该被挡。
  */
-const KEY = 'meow.welcomed.v1'
+const KEY = 'tv.welcomed.v1'
 const BASE = import.meta.env.BASE_URL || '/'
 
 const show = ref(false)

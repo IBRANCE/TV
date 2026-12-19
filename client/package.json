@@ -5,10 +5,10 @@
   "license": "GPL-3.0-only",
   "packageManager": "pnpm@11.9.0",
   "scripts": {
-    "dev": "pnpm --filter @meow/web dev",
-    "build": "pnpm --filter @meow/web build",
-    "preview": "pnpm --filter @meow/web preview",
-    "tauri": "pnpm --filter @meow/desktop tauri"
+    "dev": "pnpm --filter @tv/web dev",
+    "build": "pnpm --filter @tv/web build",
+    "preview": "pnpm --filter @tv/web preview",
+    "tauri": "pnpm --filter @tv/desktop tauri"
   },
   "devDependencies": {
     "sharp": "^0.35.5"

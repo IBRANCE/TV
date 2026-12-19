@@ -8,7 +8,7 @@
  * 换台设备也能看到自己常搜的词。
  */
 
-const KEY = 'meow.search.history'
+const KEY = 'tv.search.history'
 const MAX = 20
 
 function read(): string[] {
@@ -30,7 +30,7 @@ function write(items: string[], opts: { notify?: boolean } = {}): void {
   }
   if (opts.notify === false) return
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:search-history'))
+    window.dispatchEvent(new CustomEvent('tv:search-history'))
   }
 }
 
@@ -71,7 +71,7 @@ export function exportSearchHistory(): string[] {
  * 导入（覆盖）搜索词。
  *
  * `notify:false` 给 WebDAV 上传前的合并用：把远端词并进本地时若再广播
- * `meow:search-history`，监听方会当成"用户搜了新词"又排队上传一次。
+ * `tv:search-history`，监听方会当成"用户搜了新词"又排队上传一次。
  */
 export function importSearchHistory(items: unknown, opts: { notify?: boolean } = {}): void {
   if (!Array.isArray(items)) return

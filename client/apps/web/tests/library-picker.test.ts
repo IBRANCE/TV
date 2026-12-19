@@ -25,9 +25,9 @@ function repo(rel: string): string {
 describe('片库根的来源与防护', () => {
   it('三种来源都读，且没有可浏览目录时返回空数组（不猜路径）', () => {
     const r = repo('server/host/src/shared/core/LibraryRoots.java')
-    expect(r).toContain('MEOW_SHARE_PATHS')
-    expect(r).toContain('MEOW_ALLOWED_PATHS')
-    expect(r).toContain('MEOW_LIBRARY_ROOTS')
+    expect(r).toContain('TV_SHARE_PATHS')
+    expect(r).toContain('TV_ALLOWED_PATHS')
+    expect(r).toContain('TV_LIBRARY_ROOTS')
     // 空变量必须直接 return：猜 /vol1、/mnt 只会给出一堆死链接
     expect(r).toMatch(/if \(raw == null \|\| raw\.trim\(\)\.isEmpty\(\)\) return;/)
   })

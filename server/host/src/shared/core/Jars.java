@@ -281,7 +281,7 @@ public final class Jars {
      * "整站不可见"有用得多；洁癖用户可显式打开。
      */
     public static boolean strictMd5() {
-        if (Boolean.getBoolean("meow.jarStrictMd5")) return true;
+        if (Boolean.getBoolean("tv.jarStrictMd5")) return true;
         try {
             String raw = DataPaths.read("policy.json");
             if (raw != null && !raw.trim().isEmpty()) {
@@ -1056,7 +1056,7 @@ public final class Jars {
             c = (HttpURLConnection) Outbound.open(new URL(url));
             c.setConnectTimeout(8_000);
             c.setReadTimeout(20_000);
-            c.setRequestProperty("User-Agent", "meow-spider-jar/1");
+            c.setRequestProperty("User-Agent", "tv-spider-jar/1");
             int code = c.getResponseCode();
             if (code != 200) throw new Exception("HTTP " + code);
             try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
@@ -1178,7 +1178,7 @@ public final class Jars {
      * 是否 JVM 宿主。
      *
      * <p>判据用 {@code jvm.JvmHttpServer}：TV 的 gradle 只挂 {@code shared/}，
-     * 这个类根本没编进 APK；同理 Android 的 {@code com.meow.tv.SocketHttpServer}
+     * 这个类根本没编进 APK；同理 Android 的 {@code com.tv.player.SocketHttpServer}
      * 在 JVM 上不存在。比"看 Build.VERSION"可靠——我们在 JVM 上也提供 android 桩。
      */
     public static boolean isJvm() {

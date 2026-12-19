@@ -233,19 +233,19 @@ def probe_env(r, mcp):
         "MCP=%r info=%r" % (v, mcp.version),
     )
 
-    # tools/list：18 个 pc_* UI 原语 + 业务工具（meow_*）
+    # tools/list：18 个 pc_* UI 原语 + 业务工具（tv_*）
     mcp._id += 1
     tl = mcp._post({"jsonrpc": "2.0", "id": mcp._id, "method": "tools/list", "params": {}})
     tools = [t["name"] for t in (tl.get("result") or {}).get("tools", [])]
     pc_tools = [t for t in tools if t.startswith("pc_")]
-    meow_tools = [t for t in tools if t.startswith("meow_")]
-    # meow_* 会随后端能力增长（2026-12-18 实测：新增 meow_source_probe → 13 个 = 31 工具），
+    tv_tools = [t for t in tools if t.startswith("tv_")]
+    # tv_* 会随后端能力增长（2026-12-18 实测：新增 tv_source_probe → 13 个 = 31 工具），
     # 写死 12/30 会让每次加工具都假红。只锁「pc_* 数量」与「没冒第三个前缀」两条稳定判据。
     r.check(
-        len(pc_tools) == 18 and len(meow_tools) >= 12
-        and len(tools) == len(pc_tools) + len(meow_tools),
+        len(pc_tools) == 18 and len(tv_tools) >= 12
+        and len(tools) == len(pc_tools) + len(tv_tools),
         "mcp",
-        "tools/list 含 18 个 pc_* + ≥12 个 meow_* 工具",
+        "tools/list 含 18 个 pc_* + ≥12 个 tv_* 工具",
         "%d 个: %s" % (len(tools), ",".join(tools)),
     )
 
@@ -593,8 +593,8 @@ def probe_player(r, mcp):
 
 
 def probe_persist(r, mcp):
-    """8. 数据持久化：设置项写入后 localStorage 能读回（meow.prefs）"""
-    print("\n[8] 数据持久化 / meow.prefs")
+    """8. 数据持久化：设置项写入后 localStorage 能读回（tv.prefs）"""
+    print("\n[8] 数据持久化 / tv.prefs")
     mcp.tool("pc_navigate", {"hash": "#/settings"})
     time.sleep(2.0)
     # 关掉可能残留的弹层，避免选项按钮被两次匹配。
@@ -623,13 +623,13 @@ def probe_persist(r, mcp):
     # 读初值
     try:
         before = mcp.js(
-            "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('meow.prefs')||'null')}catch(e){return 'parse-error'}})()})"
+            "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('tv.prefs')||'null')}catch(e){return 'parse-error'}})()})"
         )
     except Exception as e:
-        r.check(False, "persist", "读取初始 meow.prefs", "exception: %s" % e)
+        r.check(False, "persist", "读取初始 tv.prefs", "exception: %s" % e)
         return
     p0 = before.get("prefs")
-    r.truthy("persist", "meow.prefs 存在（或可创建）", p0 is not None,
+    r.truthy("persist", "tv.prefs 存在（或可创建）", p0 is not None,
              detail="type=%s" % type(p0).__name__)
     orig_fit = (p0 or {}).get("videoFit") if isinstance(p0, dict) else None
 
@@ -670,14 +670,14 @@ def probe_persist(r, mcp):
 
     try:
         after = mcp.js(
-            "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('meow.prefs')||'null')}catch(e){return 'parse-error'}})(),"
+            "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('tv.prefs')||'null')}catch(e){return 'parse-error'}})(),"
             "tile:(function(){var t=document.querySelector('[data-sec=\"play\"] button.tile');return t?t.innerText.replace(/\\n/g,'/'):null})()})"
         )
     except Exception as e:
-        r.check(False, "persist", "读取写入后的 meow.prefs", "exception: %s" % e)
+        r.check(False, "persist", "读取写入后的 tv.prefs", "exception: %s" % e)
         return
     p1 = after.get("prefs") or {}
-    r.eq("persist", "meow.prefs.videoFit 已写入", p1.get("videoFit"), target)
+    r.eq("persist", "tv.prefs.videoFit 已写入", p1.get("videoFit"), target)
     r.check(
         label in (after.get("tile") or ""),
         "persist",
@@ -692,7 +692,7 @@ def probe_persist(r, mcp):
     for _ in range(6):
         try:
             again = mcp.js(
-                "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('meow.prefs')||'null')}catch(e){return null}})()})"
+                "JSON.stringify({prefs:(function(){try{return JSON.parse(localStorage.getItem('tv.prefs')||'null')}catch(e){return null}})()})"
             )
             break
         except Exception:
@@ -712,9 +712,9 @@ def probe_persist(r, mcp):
         try:
             mcp.js(
                 "JSON.stringify((function(){"
-                "var raw=JSON.parse(localStorage.getItem('meow.prefs')||'{}');"
-                "raw.videoFit=%s;localStorage.setItem('meow.prefs',JSON.stringify(raw));"
-                "window.dispatchEvent(new CustomEvent('meow:prefs',{detail:raw}));return 'restored';})())"
+                "var raw=JSON.parse(localStorage.getItem('tv.prefs')||'{}');"
+                "raw.videoFit=%s;localStorage.setItem('tv.prefs',JSON.stringify(raw));"
+                "window.dispatchEvent(new CustomEvent('tv:prefs',{detail:raw}));return 'restored';})())"
                 % json.dumps(orig_fit)
             )
             print("  (已还原 videoFit=%s)" % orig_fit)
@@ -773,7 +773,7 @@ def main():
 
     # diagnostics 的 errors 会落 localStorage、跨重启留存；开跑先清，别把上一场的旧账算到本次。
     try:
-        mcp.js("(window.__meowDiag&&window.__meowDiag.clear&&window.__meowDiag.clear(),'cleared')")
+        mcp.js("(window.__tvDiag&&window.__tvDiag.clear&&window.__tvDiag.clear(),'cleared')")
     except Exception:
         pass
 

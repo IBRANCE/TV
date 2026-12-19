@@ -17,7 +17,7 @@
  * - **收到导航键**（方向键 / 回车 / Esc / Tab / 空格 / 退格）→ `key`，环出现。
  * - **触摸或鼠标按下** → `touch`，环收起。
  *
- * 样式侧只写一条 `html[data-input='touch'] .meow-tv-focus { … }`（见
+ * 样式侧只写一条 `html[data-input='touch'] .tv-focus { … }`（见
  * tokens.css 末尾），因此：窄屏默认无环；接了蓝牙键盘按方向键立刻有环；
  * 真电视不受影响。
  *

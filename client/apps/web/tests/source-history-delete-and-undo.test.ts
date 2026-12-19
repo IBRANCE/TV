@@ -85,7 +85,7 @@ describe('「可撤回」胶囊替代裸黄点', () => {
 
   it('入场动画只在备份刚产生时播一次，平时静止', () => {
     expect(settings).toContain('backupFresh')
-    expect(settings).toContain('meow.cfgBackup.seenAt')
+    expect(settings).toContain('tv.cfgBackup.seenAt')
     expect(tokens).toContain('@keyframes undo-pop')
     expect(tokens).toContain('.undo-pop')
   })

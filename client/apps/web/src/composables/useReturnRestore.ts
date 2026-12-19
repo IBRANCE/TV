@@ -16,7 +16,7 @@ import { onBeforeRouteLeave } from 'vue-router'
  * <p><b>做法</b>：
  * <ol>
  *   <li>卸载时记住"滚动量最大的那个容器"的 scrollTop（找不到就用 window）</li>
- *   <li>以及当前 `.meow-tv-focus` 元素的选择器路径</li>
+ *   <li>以及当前 `.tv-focus` 元素的选择器路径</li>
  *   <li>重新挂载时恢复两者；焦点元素找不到就退回原来的元素</li>
  * </ol>
  *
@@ -39,7 +39,7 @@ export function canRestoreTo(top: number, maxScroll: number): boolean {
 }
 
 export function useReturnRestore(key: string): void {
-  const storageKey = `meow.restore.${key}`
+  const storageKey = `tv.restore.${key}`
 
   /** 找当前滚动量最大的可见容器（含 window）。 */
   function activeScroller(): { el: HTMLElement | null; top: number } {
@@ -71,7 +71,7 @@ export function useReturnRestore(key: string): void {
    * "父元素 nth-child 链"——后者在列表重排后会失效，所以只是兜底。
    */
   function focusPath(): string {
-    const el = document.querySelector('.meow-tv-focus')
+    const el = document.querySelector('.tv-focus')
     if (!el || !(el instanceof HTMLElement)) return ''
     const ds = el.dataset || {}
     for (const k of Object.keys(ds)) {
@@ -225,7 +225,7 @@ export function useReturnRestore(key: string): void {
         if (target && (target as HTMLElement).getBoundingClientRect().width > 2) {
           /*
            *
-           * 手动 `classList.add('meow-tv-focus')` 只画框，**不会同步 tv-nav
+           * 手动 `classList.add('tv-focus')` 只画框，**不会同步 tv-nav
            * 内部的 current 索引**；下一次按方向键时它会从旧索引（通常是 -1）
            * 出发算几何，表现为"按一下方向键，焦点从别处开始跳"。
            */

@@ -296,7 +296,7 @@ fn write_response_with_origin(
          Content-Type: {ctype}\r\n\
          Content-Length: {}\r\n\
          {allow_origin}\
-         Access-Control-Allow-Headers: Content-Type, X-Meow-Token\r\n\
+         Access-Control-Allow-Headers: Content-Type, X-TV-Token\r\n\
          Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n\
          Connection: close\r\n\r\n",
         body.as_bytes().len()
@@ -546,19 +546,19 @@ fn tool_defs() -> Vec<Value> {
         // ---- 语义工具（docs/47 §1.8 方案 A）----
         //
         // 这 9 个不是 UI 原语，而是"一次调用完成一件事"的业务工具。
-        // 实现不在 Rust 里，而是转发到页面已有的 `window.__meowTool`（src/ai/bridge.ts）：
+        // 实现不在 Rust 里，而是转发到页面已有的 `window.__tvTool`（src/ai/bridge.ts）：
         // 业务逻辑唯一真源留在前端 tools.ts，壳只做转发，不会出现
         // "Rust 版和 TS 版行为不一致"。
         //
         // 用它们代替 pc_dom + pc_click 的循环：找片从 5-10 轮 DOM 往返降到 1 次调用。
-        meow_tool_def(
-            "meow_state",
-            "建立上下文：后端版本、站点数、哪些源降级、日志概况与可用日志模块。任何任务开始前先调它。要看具体日志再调 meow_logs。",
+        tv_tool_def(
+            "tv_state",
+            "建立上下文：后端版本、站点数、哪些源降级、日志概况与可用日志模块。任何任务开始前先调它。要看具体日志再调 tv_logs。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_logs",
-            "查后端日志（2000 条环形缓冲）。用户问“刚才报什么错/为什么失败/后端怎么了”，或 meow_diagnose 的结论不够、需要按级别/模块/时间窗确认时用它。条件由你决定：拿不准就先不带条件取 50 条看全局，再按需收窄。",
+        tv_tool_def(
+            "tv_logs",
+            "查后端日志（2000 条环形缓冲）。用户问“刚才报什么错/为什么失败/后端怎么了”，或 tv_diagnose 的结论不够、需要按级别/模块/时间窗确认时用它。条件由你决定：拿不准就先不带条件取 50 条看全局，再按需收窄。",
             json!({
                 "type": "object",
                 "properties": {
@@ -567,20 +567,20 @@ fn tool_defs() -> Vec<Value> {
                         "enum": ["info", "warn", "error"],
                         "description": "最低级别：只看该级别及以上（info < warn < error）"
                     },
-                    "tag": {"type": "string", "description": "模块标签，精确匹配；可用值见 meow_state 的 logTags"},
+                    "tag": {"type": "string", "description": "模块标签，精确匹配；可用值见 tv_state 的 logTags"},
                     "keyword": {"type": "string", "description": "关键词，匹配正文或标签，不区分大小写"},
                     "minutes": {"type": "integer", "description": "只看最近多少分钟"},
                     "limit": {"type": "integer", "description": "最多返回多少条（默认 50，上限 500），取最新的"}
                 }
             }),
         ),
-        meow_tool_def(
-            "meow_diagnose",
+        tv_tool_def(
+            "tv_diagnose",
             "解释播放失败的原因（读播放器状态、最近 10 分钟的网络失败与后端日志，证据按 /api/<site>/<action> 归因）。用户问“为什么播不了/卡/黑屏”时用它。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_search",
+        tv_tool_def(
+            "tv_search",
             "按片名搜索影片，跨多源合并，返回影片与可播来源。仅在用户这句话里出现了新的片名时使用；回应/追问（“就播它”“还有别的吗”）不要调用。",
             json!({
                 "type": "object",
@@ -591,37 +591,37 @@ fn tool_defs() -> Vec<Value> {
                 }
             }),
         ),
-        meow_tool_def(
-            "meow_play",
-            "取播放地址（内部自动换线路）。需要 site 与 vod_id，二者从 meow_search 的结果里拿。如果上一轮已经拿到这两项，直接复用，不要为了拿 id 重新搜索。",
+        tv_tool_def(
+            "tv_play",
+            "取播放地址（内部自动换线路）。需要 site 与 vod_id，二者从 tv_search 的结果里拿。如果上一轮已经拿到这两项，直接复用，不要为了拿 id 重新搜索。",
             json!({
                 "type": "object",
                 "required": ["site", "vod_id"],
                 "properties": {
-                    "site": {"type": "string", "description": "来源标识（来自 meow_search）"},
-                    "vod_id": {"type": "string", "description": "影片在该源的 id（来自 meow_search）"},
+                    "site": {"type": "string", "description": "来源标识（来自 tv_search）"},
+                    "vod_id": {"type": "string", "description": "影片在该源的 id（来自 tv_search）"},
                     "line": {"type": "string", "description": "指定线路名，不填自动挑"},
                     "episode": {"type": "string", "description": "集数，如 “1”；不填取第一集"}
                 }
             }),
         ),
-        meow_tool_def(
-            "meow_sources",
+        tv_tool_def(
+            "tv_sources",
             "源健康清单（哪些降级/停用及失败原因）。用户问“哪些源挂了/源还好吗”时用它。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_library",
+        tv_tool_def(
+            "tv_library",
             "本地 / NAS 片库概览（几个库、多少部片）。用户问“我本地有什么片”时用它。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_live",
+        tv_tool_def(
+            "tv_live",
             "直播频道概览。返回里若 failed 等于 tried，说明上游当天全挂，不是应用问题。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_danmaku",
+        tv_tool_def(
+            "tv_danmaku",
             "查某部片的弹幕源。视频能播但没弹幕是常见情况，与视频源无关。",
             json!({
                 "type": "object",
@@ -631,13 +631,13 @@ fn tool_defs() -> Vec<Value> {
                 }
             }),
         ),
-        meow_tool_def(
-            "meow_cache",
+        tv_tool_def(
+            "tv_cache",
             "本地缓存/离线下载概览（已缓存多少、占用、有无进行中任务）。只支持查询，不能开始下载。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_trace",
+        tv_tool_def(
+            "tv_trace",
             "查链路：一次用户动作的完整树（搜索→源→详情→线路→解析→拉流→起播），每段带耗时与失败码。用户问“刚才为什么失败/卡在哪一步/换了几次线”时用它。",
             json!({
                 "type": "object",
@@ -651,13 +651,13 @@ fn tool_defs() -> Vec<Value> {
                 }
             }),
         ),
-        meow_tool_def(
-            "meow_doctor",
+        tv_tool_def(
+            "tv_doctor",
             "体检：后端/请求池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路，一次给出每项 pass/fail。",
             json!({"type": "object", "properties": {}}),
         ),
-        meow_tool_def(
-            "meow_source_probe",
+        tv_tool_def(
+            "tv_source_probe",
             "源探测：判一个源是不是正常源——探活→展示 tab/列表/剧集→播放，全过才 ok，否则 problems 给坏点。depth=sample 每站覆盖、随机抽一个 tab 下一部剧的一集；默认含隐私源并标 privacy:true。传 site 单站探测；taskId 查进度；all=1 启动全量探测。",
             json!({
                 "type": "object",
@@ -673,11 +673,11 @@ fn tool_defs() -> Vec<Value> {
     ]
 }
 
-/// 生成一个 `meow_*` 语义工具的定义。
+/// 生成一个 `tv_*` 语义工具的定义。
 ///
 /// 单独抽出来是因为这 9 个形制完全一致（名字 + 描述 + schema），
 /// 逐个手写 json! 容易漏字段。
-fn meow_tool_def(name: &str, desc: &str, schema: Value) -> Value {
+fn tv_tool_def(name: &str, desc: &str, schema: Value) -> Value {
     json!({
         "name": name,
         "description": desc,
@@ -818,7 +818,7 @@ fn call_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, 
             // 读前端 diagnostics.ts 挂的采集器。
             // 没有它时（老版本/Web 端）返回明确提示，而不是空数组冒充"无错误"。
             let js = r#"(function(){
-  var d = window.__meowDiag;
+  var d = window.__tvDiag;
   if (!d) return JSON.stringify({available:false, hint:'页面未安装诊断钩子（旧版本或非桌面端）'});
   return JSON.stringify({available:true, errors:d.errors(), total:d.errors().length});
 })()"#;
@@ -833,7 +833,7 @@ fn call_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, 
             let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(40);
             let js = format!(
                 r#"(function(){{
-  var d = window.__meowDiag;
+  var d = window.__tvDiag;
   if (!d) return JSON.stringify({{available:false, hint:'页面未安装诊断钩子'}});
   var all = d.net();
   var f = {filter_js};
@@ -866,19 +866,19 @@ fn call_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, 
         }
         "pc_danmaku" => danmaku_probe(state),
         "pc_perf" => perf_probe(state, args),
-        // 语义工具：全部转发到页面里的 window.__meowTool（src/ai/bridge.ts）。
-        // 逐个 match 是刻意的——未知的 meow_* 名字会落到最后的兜底分支报错，
-        // 而不是被一个 starts_with("meow_") 通配掉（那样打错工具名不会提示）。
-        "meow_state" | "meow_logs" | "meow_diagnose" | "meow_search" | "meow_play"
-        | "meow_sources" | "meow_library" | "meow_live" | "meow_danmaku" | "meow_cache"
-        | "meow_trace" | "meow_doctor" | "meow_source_probe" => {
-            call_meow_tool(name, args, state)
+        // 语义工具：全部转发到页面里的 window.__tvTool（src/ai/bridge.ts）。
+        // 逐个 match 是刻意的——未知的 tv_* 名字会落到最后的兜底分支报错，
+        // 而不是被一个 starts_with("tv_") 通配掉（那样打错工具名不会提示）。
+        "tv_state" | "tv_logs" | "tv_diagnose" | "tv_search" | "tv_play"
+        | "tv_sources" | "tv_library" | "tv_live" | "tv_danmaku" | "tv_cache"
+        | "tv_trace" | "tv_doctor" | "tv_source_probe" => {
+            call_tv_tool(name, args, state)
         }
         _ => Err(format!("未知工具: {name}")),
     }
 }
 
-/// 把一次 `meow_*` 调用转发到页面内的 `window.__meowTool`。
+/// 把一次 `tv_*` 调用转发到页面内的 `window.__tvTool`。
 ///
 /// 为什么这样而不是在 Rust 里重写：业务逻辑（跨源搜索、换线、诊断规则）
 /// 已经在前端 `src/ai/tools.ts` 里了，重写一遍必然漂移。壳只做转发。
@@ -891,15 +891,15 @@ fn call_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, 
 /// ★ 不做 `JSON.stringify`：`bridge::evaluate` 已经把非字符串结果 `to_string()` 成
 /// JSON 了（见那边的 match）。这里再 stringify 会变成"转义过的字符串"，
 /// 外部 MCP 客户端拿到的是 `"{\"ok\":true...}"` 而不是对象。
-fn call_meow_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, String> {
+fn call_tv_tool(name: &str, args: &Value, state: &Arc<McpState>) -> Result<String, String> {
     // 用 JSON.stringify 传参，避免字符串拼接被引号/换行破坏
     let args_json = serde_json::to_string(args).unwrap_or_else(|_| "{}".into());
     let js = format!(
         r#"(async function(){{
-  if (typeof window.__meowTool !== 'function') {{
-    return {{ok:false, error:'页面里没有 __meowTool，可能是前端版本过旧（需要 0.9.22+）'}};
+  if (typeof window.__tvTool !== 'function') {{
+    return {{ok:false, error:'页面里没有 __tvTool，可能是前端版本过旧（需要 0.9.22+）'}};
   }}
-  return await window.__meowTool({name}, {args});
+  return await window.__tvTool({name}, {args});
 }})()"#,
         name = serde_json::to_string(name).unwrap_or_else(|_| "\"\"".into()),
         args = args_json,
@@ -1142,10 +1142,10 @@ fn parse_combo(key: &str) -> (Vec<String>, String) {
 ///
 /// canvas 里画的东西 DOM 读不到，但渲染器自己在
 /// `danmaku.ts` 里维护 active 队列。VideoPlayer 把它挂在
-/// `window.__meowDm` 上供这里读取。
+/// `window.__tvDm` 上供这里读取。
 fn danmaku_probe(state: &Arc<McpState>) -> Result<String, String> {
     let js = r#"(function(){
-  var d = window.__meowDm;
+  var d = window.__tvDm;
   if (!d) return JSON.stringify({available:false, hint:'当前不在播放页，或弹幕未初始化'});
   var out = {available:true};
   try { out.canvas = d.debugCanvasSize(); } catch(e) {}

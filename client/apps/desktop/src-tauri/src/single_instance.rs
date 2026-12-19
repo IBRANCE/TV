@@ -39,8 +39,8 @@ mod win {
 
     /// 同一会话内唯一。用 `Local\` 而不是 `Global\`：多用户/多 RDP 会话
     /// 各自可以有自己的一份猫窝，互不打扰。
-    const MUTEX_NAME: &str = "Local\\com.meow.tv.single-instance";
-    const EVENT_NAME: &str = "Local\\com.meow.tv.show-window";
+    const MUTEX_NAME: &str = "Local\\com.tv.player.single-instance";
+    const EVENT_NAME: &str = "Local\\com.tv.player.show-window";
     /// 首实例 pid。第二个实例需要它来调用 AllowSetForegroundWindow：
     /// 第二个实例通常刚被用户双击启动、拥有前台权限，由它授权首实例
     /// 抢前台，比首实例自己 SetForegroundWindow 可靠。
@@ -117,7 +117,7 @@ mod win {
             let event_addr = event as usize;
             let app = app.clone();
             if let Err(e) = std::thread::Builder::new()
-                .name("meow-single-instance".into())
+                .name("tv-single-instance".into())
                 .spawn(move || loop {
                     if WaitForSingleObject(event_addr as HANDLE, INFINITE) != WAIT_OBJECT_0 {
                         break;

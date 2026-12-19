@@ -95,8 +95,8 @@ GET /api/library?action=capabilities
 
 ## 六、历史来源（不是支持承诺）
 
-`LibraryRoots.roots()` 里还留着三条环境变量来源：`MEOW_SHARE_PATHS`、`MEOW_ALLOWED_PATHS`
-（fnOS 授权目录/共享目录）和 `MEOW_LIBRARY_ROOTS`（旧部署形态的挂载点），
+`LibraryRoots.roots()` 里还留着三条环境变量来源：`TV_SHARE_PATHS`、`TV_ALLOWED_PATHS`
+（fnOS 授权目录/共享目录）和 `TV_LIBRARY_ROOTS`（旧部署形态的挂载点），
 配套的 `mountLabel()` 也在。
 这些是已下线平台的残留，桌面端**不需要设置任何变量**，也不会走到它们；不要据此写部署指南。
 （容器探测 `inContainer()` 已随多容器部署一起删除。）

@@ -13,7 +13,7 @@
  * 存 localStorage，单条记录只占几十字节；上限 500 条，超出按插入顺序淘汰。
  */
 
-const KEY = 'meow.dm.offset.v1'
+const KEY = 'tv.dm.offset.v1'
 const MAX_ENTRIES = 500
 const MAX_ABS_SEC = 30
 

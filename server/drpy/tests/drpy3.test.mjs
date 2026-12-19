@@ -75,7 +75,7 @@ function safeJson(text) {
   }
 }
 
-const tmpRule = path.join(os.tmpdir(), 'meow-drpy3-rule-' + process.pid + '.js')
+const tmpRule = path.join(os.tmpdir(), 'tv-drpy3-rule-' + process.pid + '.js')
 const port = await freePort()
 const origin = 'http://127.0.0.1:' + port
 const child = spawn(process.execPath, [path.join(fixtures, 'mock-site.mjs'), String(port), tmpRule], {

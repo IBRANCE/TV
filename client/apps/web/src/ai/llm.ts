@@ -17,7 +17,7 @@ import type { Diagnosis } from './diagnose'
 
 // ---------------------------------------------------------------- 配置读取
 //
-// 字段平铺在 meow.prefs 里（与 meow.api 同层），不嵌套成 llm:{...}。
+// 字段平铺在 tv.prefs 里（与 tv.api 同层），不嵌套成 llm:{...}。
 // ★ 判断"用户配过没"必须看密钥本身，不能看 llmEnabled 的合并值——
 //   合并过 DEFAULTS 之后恒为 false，`=== undefined` 那类判断是死代码（踩过）。
 
@@ -507,7 +507,7 @@ export function buildUserMessage(d: Diagnosis, question?: string): string {
  * ★ 失败时返回 null 而**不是抛错**：explanation 为空只表示少了一句解释，
  *   诊断结论（规则层）照常展示。用户不该看到"你没配模型所以只有半套功能"。
  */
-const EXPLAIN_CACHE_KEY = 'meow.llm.explain.v1'
+const EXPLAIN_CACHE_KEY = 'tv.llm.explain.v1'
 const EXPLAIN_TTL_MS = 7 * 24 * 3600 * 1000
 const EXPLAIN_MAX = 50
 

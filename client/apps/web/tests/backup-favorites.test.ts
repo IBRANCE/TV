@@ -3,9 +3,9 @@ import { applyBackup, makeBackup } from '../src/stores/prefs'
 import { listFavorites, toggleFavorite } from '../src/stores/favorites'
 import type { FavoriteItem } from '../src/stores/favorites'
 
-const FAV_KEY = 'meow.favorites.list'
-const PREFS_KEY = 'meow.prefs'
-const HIST_KEY = 'meow.history.list'
+const FAV_KEY = 'tv.favorites.list'
+const PREFS_KEY = 'tv.prefs'
+const HIST_KEY = 'tv.history.list'
 
 const fav = (site: string, id: string, at: number, name = ''): FavoriteItem => ({
   site,
@@ -110,7 +110,7 @@ describe('备份：收藏往返', () => {
   it('还原会派发 restore 事件（供同步层重建后端那份）', () => {
     const seen: string[] = []
     const h = (e: Event) => seen.push((e as CustomEvent).detail?.action)
-    window.addEventListener('meow:favorites-changed', h)
+    window.addEventListener('tv:favorites-changed', h)
     applyBackup({
       version: 1,
       exportedAt: Date.now(),
@@ -118,7 +118,7 @@ describe('备份：收藏往返', () => {
       history: [],
       favorites: [fav('A', '1', 1000)],
     })
-    window.removeEventListener('meow:favorites-changed', h)
+    window.removeEventListener('tv:favorites-changed', h)
     expect(seen).toEqual(['restore'])
   })
 })

@@ -61,7 +61,7 @@ beforeEach(() => {
   __resetPrefsCache()
   localStorage.clear()
   document.documentElement.removeAttribute('data-tv')
-  window.__meowTvKeyOwner = false
+  window.__tvKeyOwner = false
 })
 
 describe('片头标记不覆盖历史续播位置', () => {

@@ -71,7 +71,7 @@ describe('成功线路记忆', () => {
 
   it('jsDelivr 永远不进记忆（它的响应可能是小时级缓存）', () => {
     rememberAccelWinner('index', { url: 'x', baseUrl: 'x', proxyId: 'jsdelivr' } as AccelCandidate)
-    expect(localStorage.getItem('meow.accel.best')).toBeNull()
+    expect(localStorage.getItem('tv.accel.best')).toBeNull()
   })
 })
 
@@ -132,13 +132,13 @@ describe('preconnect 预热', () => {
 describe('两个回退开关（出问题不用等发版）', () => {
   it('竞速：默认开，置 0 退回串行', () => {
     expect(accelRaceDisabled()).toBe(false)
-    localStorage.setItem('meow.accel.race', '0')
+    localStorage.setItem('tv.accel.race', '0')
     expect(accelRaceDisabled()).toBe(true)
   })
 
   it('低速换线：默认开，置 0 关掉（极慢但能通的网络仍能慢慢下完）', () => {
     expect(accelSlowDisabled()).toBe(false)
-    localStorage.setItem('meow.accel.slow', '0')
+    localStorage.setItem('tv.accel.slow', '0')
     expect(accelSlowDisabled()).toBe(true)
   })
 })

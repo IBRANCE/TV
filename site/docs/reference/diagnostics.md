@@ -52,7 +52,7 @@ curl -s http://127.0.0.1:9979/api/health | jq
 | `danmakuApi` | `builtin` 表示只用内置直连，`configured` 表示接了外部弹幕服务 |
 | `capabilities` | 前端据此显示/隐藏功能；缺 `webdav` 说明后端不支持片库 |
 | `authRequired` | 是否开启写鉴权（设了令牌即 `true`） |
-| `authSource` | 鉴权来源：`none` = 未设令牌，`env` = 环境变量 `MEOW_AUTH_TOKEN`，`policy` = 策略文件 |
+| `authSource` | 鉴权来源：`none` = 未设令牌，`env` = 环境变量 `TV_AUTH_TOKEN`，`policy` = 策略文件 |
 | `disabled` | 被手动停用的站点 key 数组 |
 
 ::: tip `ok:false` 不等于进程没起来
@@ -67,7 +67,7 @@ curl -s http://127.0.0.1:9979/api/health | jq
 | 应用内面板 | 设置 →**运行日志**：2000 条环形缓冲，重启就清空；右上角可 **复制** / **导出**，旁边是 **诊断中心** |
 | 后端落盘日志 | `data/logs/backend.log`（2 MB 轮转，只留两份）。重启后的现场去文件里看 |
 | 插件崩溃输出 | `plugins/<插件id>/<插件id>.stderr.log`（后端与各运行时插件的 stderr 都写这里） |
-| 数据目录 | Linux 通常是 `~/.local/share/com.meow.tv/`，里面有 `data/` 与 `plugins/` |
+| 数据目录 | Linux 通常是 `~/.local/share/com.tv.player/`，里面有 `data/` 与 `plugins/` |
 
 「插件起不来 / 启动超时」先看 `<插件id>.stderr.log`：插件的 stderr 全部写在这里，
 `apiserver` 的 JVM 异常（含 `VerifyError` / `NoClassDefFoundError`）也在其中。
@@ -78,9 +78,9 @@ curl -s http://127.0.0.1:9979/api/health | jq
 
 - **链路 trace**：一次用户动作（搜索 → 源 → 线路 → 解析 → 拉流）的完整树，失败全留、成功采样。
   诊断中心的「链路」页看，AI 助手也能读到它，识别「后端不可达」等故障。
-- **体检与动作**：`meow_doctor` 一次给出后端可达 / 请求池 / 搜索池 / 内存 / 源健康 / 脚本运行时 / 转码 / 弹幕能力 / 日志 / 链路的 pass/fail；
-  `meow_logs` 按级别 / 模块 / 时间窗查日志；`meow_trace` 查链路；`meow_act` 执行可逆动作（危险动作需确认）；
-  `meow_source_probe` 做完整源探测（探活 → tab/列表/剧集 → 逐集播放，逐条给坏点）。
+- **体检与动作**：`tv_doctor` 一次给出后端可达 / 请求池 / 搜索池 / 内存 / 源健康 / 脚本运行时 / 转码 / 弹幕能力 / 日志 / 链路的 pass/fail；
+  `tv_logs` 按级别 / 模块 / 时间窗查日志；`tv_trace` 查链路；`tv_act` 执行可逆动作（危险动作需确认）；
+  `tv_source_probe` 做完整源探测（探活 → tab/列表/剧集 → 逐集播放，逐条给坏点）。
   通过 MCP 或设置页的 AI 助手调用，详见 [脚本与 AI 操作](/guide/automation)。
 
 ## 播放错误分八类
@@ -169,7 +169,7 @@ URL 只保留域名、片名只保留哈希，**token 和完整播放地址不�
 ### 日志怎么拿（知道再填）
 
 设置 → 运行日志 → 右上角 **复制** 或 **导出**；
-文件在 `data/logs/backend.log`（数据目录通常是 `~/.local/share/com.meow.tv/data`）。
+文件在 `data/logs/backend.log`（数据目录通常是 `~/.local/share/com.tv.player/data`）。
 日志页右上角的 **诊断中心** 里还能看链路、指标和体检结果。
 
 ### 后端用户（会用浏览器）

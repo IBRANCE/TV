@@ -31,7 +31,7 @@ export type Orient = 'portrait' | 'landscape'
  * 与 Rust `install_scale_watcher` 派发的 CustomEvent 同源；两端字面量由
  * tests/ui-scale.test.ts 的源码契约同时锁住，改名必须一起改。
  */
-export const SCALE_CHANGED_EVENT = 'meow-scale-changed'
+export const SCALE_CHANGED_EVENT = 'tv-scale-changed'
 
 /** 视口 → 形态（纯函数，方便单测与门禁） */
 export function resolveForm(width: number, height: number, finePointer: boolean): Form {

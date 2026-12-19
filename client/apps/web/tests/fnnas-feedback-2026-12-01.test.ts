@@ -131,9 +131,9 @@ describe('直播页缓存：源表变化即失效，单源打开清全部旧分�
   })
 
   it('设置页改源会广播事件，直播页监听并重载', () => {
-    expect(settings).toContain('meow:lives-changed')
-    expect(liveView).toContain("window.addEventListener('meow:lives-changed'")
-    expect(liveView).toContain("window.removeEventListener('meow:lives-changed'")
+    expect(settings).toContain('tv:lives-changed')
+    expect(liveView).toContain("window.addEventListener('tv:lives-changed'")
+    expect(liveView).toContain("window.removeEventListener('tv:lives-changed'")
   })
 
   it('/api/live 失败时不再把播放列表清空', () => {

@@ -3,7 +3,7 @@
  *
  * TV 有原生 LanScan（Java 线程 + Socket 探测）；浏览器里没有 socket，
  * 只能用 fetch 探 `/api/health`。可行性靠两条事实：
- *   · /api/health 带全放行 CORS（apiserver 与 meowd 都是），跨域读得到 JSON；
+ *   · /api/health 带全放行 CORS（apiserver 与 tvd 都是），跨域读得到 JSON；
  *   · LAN 里"没人监听"的地址会立刻回 ECONNREFUSED，fetch 秒失败，
  *     只有真的没主机的 IP 才会拖到超时——所以整体耗时可控。
  *
@@ -58,7 +58,7 @@ const CONFIRM_TIMEOUT_MS = 2500
 /** 并发上限：60 个在飞（不同主机，不受同源 6 连接限制） */
 const CONCURRENCY = 30
 /** 上次扫到的后端缓存：先复核它们，避免"上次有、这次漏" */
-const HITS_CACHE = 'meow.lan.hits.v1'
+const HITS_CACHE = 'tv.lan.hits.v1'
 /**
  * 最多扫几个网段。
  *
@@ -116,7 +116,7 @@ export function lanSubnets(extra: string[] = []): string[] {
     /* file:// 等特殊 origin 忽略 */
   }
   try {
-    const saved = localStorage.getItem('meow.api') || ''
+    const saved = localStorage.getItem('tv.api') || ''
     if (saved) base.push(subnetOf(new URL(saved).hostname) || '')
   } catch {
     /* localStorage 不可用忽略 */
@@ -179,7 +179,7 @@ function rememberHits(urls: string[]): void {
 /** 当前手填的后端地址（插件托管时为空） */
 function manualBase(): string {
   try {
-    return (localStorage.getItem('meow.api') || '').replace(/\/$/, '')
+    return (localStorage.getItem('tv.api') || '').replace(/\/$/, '')
   } catch {
     return ''
   }
@@ -210,7 +210,7 @@ function sameHost(a: string, b: string): boolean {
 }
 
 /**
- * 扫描局域网里的 meow 后端。
+ * 扫描局域网里的 tv 后端。
  *
  * @param extra 后端用它自己的网卡报上来的真实网段（`GET /api/net/lan`）。
  *   传了它就不再盲扫兜底网段 —— 这是「家里不是 192.168.1.x 就永远扫不到」

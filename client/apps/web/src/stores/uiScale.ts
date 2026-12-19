@@ -38,7 +38,7 @@ export function syncUiScaleFromPrefs(): void {
 }
 
 /**
- * 启动时挂一次：应用当前偏好 + 监听 `meow:prefs` 变化。返回注销函数。
+ * 启动时挂一次：应用当前偏好 + 监听 `tv:prefs` 变化。返回注销函数。
  *
  * 与 deviceProfile 一样模块评估即安装（main.ts 早于业务 import），
  * 保证首帧脚本（index.html）之后、Vue 挂载前属性已就位。
@@ -46,9 +46,9 @@ export function syncUiScaleFromPrefs(): void {
 export function installUiScaleWatcher(): () => void {
   syncUiScaleFromPrefs()
   const onPrefs = () => syncUiScaleFromPrefs()
-  window.addEventListener('meow:prefs', onPrefs)
+  window.addEventListener('tv:prefs', onPrefs)
   return () => {
-    window.removeEventListener('meow:prefs', onPrefs)
+    window.removeEventListener('tv:prefs', onPrefs)
   }
 }
 

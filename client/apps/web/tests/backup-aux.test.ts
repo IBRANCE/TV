@@ -16,7 +16,7 @@ const CFG = {
   url: 'http://nas:5005/ceshi',
   user: 'admin',
   pass: 'pw',
-  dir: 'meow',
+  dir: 'tv',
   syncHistory: true,
   syncPrefs: true,
   syncSearchHistory: true,
@@ -33,7 +33,7 @@ function mockProxy(payload: unknown) {
 beforeEach(() => {
   localStorage.clear()
   __resetPrefsCache()
-  localStorage.setItem('meow.webdav', JSON.stringify(CFG))
+  localStorage.setItem('tv.webdav', JSON.stringify(CFG))
 })
 
 afterEach(() => {
@@ -42,13 +42,13 @@ afterEach(() => {
 
 describe('辅助数据进快照', () => {
   it('四类数据都能导出', () => {
-    localStorage.setItem('meow.skipmarks', JSON.stringify({ 'A|1': { intro: 60, outro: 90, at: 5 } }))
-    localStorage.setItem('meow.linepref', JSON.stringify({ 'A|1': { name: '线路二', at: 7 } }))
+    localStorage.setItem('tv.skipmarks', JSON.stringify({ 'A|1': { intro: 60, outro: 90, at: 5 } }))
+    localStorage.setItem('tv.linepref', JSON.stringify({ 'A|1': { name: '线路二', at: 7 } }))
     localStorage.setItem(
-      'meow.fav.remarks',
+      'tv.fav.remarks',
       JSON.stringify({ seen: { 'A|1': '更新至5集' }, at: 0, hits: {} }),
     )
-    localStorage.setItem('meow.watch.stats', JSON.stringify({ days: { '2026-11-01': 300 }, total: 300, at: 0 }))
+    localStorage.setItem('tv.watch.stats', JSON.stringify({ days: { '2026-11-01': 300 }, total: 300, at: 0 }))
     const aux = makeBackup([], [], []).aux
     expect(aux?.skipMarks).toEqual([{ key: 'A|1', marks: { intro: 60, outro: 90, at: 5 } }])
     expect(aux?.linePrefs).toEqual({ 'A|1': { name: '线路二', at: 7 } })
@@ -58,16 +58,16 @@ describe('辅助数据进快照', () => {
 
   it('还原只合并不删除：本机更新/更全的数据不被旧快照覆盖', () => {
     localStorage.setItem(
-      'meow.skipmarks',
+      'tv.skipmarks',
       JSON.stringify({ 'A|1': { intro: 100, outro: 200, at: 2000 } }),
     )
-    localStorage.setItem('meow.linepref', JSON.stringify({ 'A|1': { name: '线路三', at: 2000 } }))
+    localStorage.setItem('tv.linepref', JSON.stringify({ 'A|1': { name: '线路三', at: 2000 } }))
     localStorage.setItem(
-      'meow.fav.remarks',
+      'tv.fav.remarks',
       JSON.stringify({ seen: { 'A|1': '更新至9集' }, at: 0, hits: {} }),
     )
     localStorage.setItem(
-      'meow.watch.stats',
+      'tv.watch.stats',
       JSON.stringify({ days: { '2026-11-01': 100, '2026-11-02': 50 }, total: 150, at: 0 }),
     )
 
@@ -87,19 +87,19 @@ describe('辅助数据进快照', () => {
       { prefsOnly: true },
     )
 
-    const marks = JSON.parse(localStorage.getItem('meow.skipmarks') || '{}')
+    const marks = JSON.parse(localStorage.getItem('tv.skipmarks') || '{}')
     expect(marks['A|1']).toEqual({ intro: 100, outro: 200, at: 2000 })
     expect(marks['B|1']).toEqual({ intro: 30, outro: 40, at: 1000 })
 
-    const lines = JSON.parse(localStorage.getItem('meow.linepref') || '{}')
+    const lines = JSON.parse(localStorage.getItem('tv.linepref') || '{}')
     expect(lines['A|1'].name).toBe('线路三')
     expect(lines['B|1'].name).toBe('线路二')
 
-    const fav = JSON.parse(localStorage.getItem('meow.fav.remarks') || '{}')
+    const fav = JSON.parse(localStorage.getItem('tv.fav.remarks') || '{}')
     expect(fav.seen['A|1']).toBe('更新至9集')
     expect(fav.seen['B|1']).toBe('全12集')
 
-    const stats = JSON.parse(localStorage.getItem('meow.watch.stats') || '{}')
+    const stats = JSON.parse(localStorage.getItem('tv.watch.stats') || '{}')
     expect(stats.days).toEqual({ '2026-11-01': 200, '2026-11-02': 50, '2026-11-03': 300 })
     expect(stats.total).toBe(550)
   })
@@ -116,15 +116,15 @@ describe('快照排序', () => {
       status: 207,
       body:
         '<D:multistatus>' +
-        '<D:response><D:href>/meow/backups/</D:href><D:propstat><D:prop>' +
+        '<D:response><D:href>/tv/backups/</D:href><D:propstat><D:prop>' +
         '<D:getlastmodified>Thu, 12 Nov 2026 06:10:00 GMT</D:getlastmodified>' +
         '</D:prop></D:propstat></D:response>' +
         // 文件名更"新"（13:51），但服务器时间是 05:51
-        '<D:response><D:href>/meow/backups/prefs-20261112-135134.json</D:href><D:propstat><D:prop>' +
+        '<D:response><D:href>/tv/backups/prefs-20261112-135134.json</D:href><D:propstat><D:prop>' +
         '<D:getlastmodified>Thu, 12 Nov 2026 05:51:34 GMT</D:getlastmodified>' +
         '</D:prop></D:propstat></D:response>' +
         // 文件名更"旧"（04:45），但服务器时间更新
-        '<D:response><D:href>/meow/backups/prefs-20261112-044540.json</D:href><D:propstat><D:prop>' +
+        '<D:response><D:href>/tv/backups/prefs-20261112-044540.json</D:href><D:propstat><D:prop>' +
         '<D:getlastmodified>Thu, 12 Nov 2026 06:00:00 GMT</D:getlastmodified>' +
         '</D:prop></D:propstat></D:response>' +
         '</D:multistatus>',

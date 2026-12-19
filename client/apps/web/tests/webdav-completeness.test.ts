@@ -55,7 +55,7 @@ describe('WebDAV 完整性', () => {
     expect(view).toContain('async function refreshSnapshots(clearMsg = true)')
     expect(view).toContain('if (clearMsg) {')
     expect(view).toContain('await refreshSnapshots(false)')
-    // withSyncStatus 的 meow:synced 回调也会刷新列表，必须同样保消息
+    // withSyncStatus 的 tv:synced 回调也会刷新列表，必须同样保消息
     const at = view.indexOf('function onSynced()')
     expect(at).toBeGreaterThan(-1)
     expect(view.slice(at, at + 500)).toContain('refreshSnapshots(false)')

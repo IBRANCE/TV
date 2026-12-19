@@ -12,7 +12,7 @@ import { useReleaseInfo } from '../composables/useReleaseInfo'
 const { generatedAt, failed, version: appVersion, ensureLoaded, resolve } = useReleaseInfo()
 
 const deb = computed(() =>
-  resolve(/^(?:TV|meow)[-_].*\.deb$/i, (v) => `TV_${v}_amd64.deb`),
+  resolve(/^(?:TV|tv)[-_].*\.deb$/i, (v) => `TV_${v}_amd64.deb`),
 )
 
 onMounted(ensureLoaded)

@@ -90,7 +90,7 @@ const guideSidebar = [
   {
     text: '开始使用',
     items: [
-      { text: '这是什么', link: '/guide/what-is-meow' },
+      { text: '这是什么', link: '/guide/what-is-tv' },
       { text: '快速开始', link: '/guide/quick-start' },
     ],
   },
@@ -205,7 +205,7 @@ async function fetchStars(): Promise<number | null> {
   }
 }
 
-const meowStars = await fetchStars()
+const tvStars = await fetchStars()
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -263,7 +263,7 @@ export default defineConfig({
 
     nav: [
       // 导航直接落到各栏目第一页，不做中间导览页
-      { text: '指南', link: '/guide/what-is-meow', activeMatch: '^/guide/' },
+      { text: '指南', link: '/guide/what-is-tv', activeMatch: '^/guide/' },
       { text: '插件与源包', link: '/ecosystem/plugins', activeMatch: '^/ecosystem/' },
       { text: '下载与版本', link: '/reference/downloads' },
       { text: '更新日志', link: '/reference/changelog' },
@@ -320,8 +320,8 @@ export default defineConfig({
 
   vite: {
     define: {
-      __MEOW_VERSION__: JSON.stringify(appVersion),
-      __MEOW_STARS__: JSON.stringify(meowStars),
+      __TV_VERSION__: JSON.stringify(appVersion),
+      __TV_STARS__: JSON.stringify(tvStars),
     },
   },
 })

@@ -1,9 +1,9 @@
 {
-  "name": "meow-drpy-runtime",
+  "name": "tv-drpy-runtime",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
-  "description": "drpy (.js) 源的外部运行时；由 meow 后端按 api 后缀路由过来",
+  "description": "drpy (.js) 源的外部运行时；由 tv 后端按 api 后缀路由过来",
   "main": "server.js",
   "dependencies": {
     "cheerio": "^1.0.0",

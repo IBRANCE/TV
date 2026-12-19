@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bootMask } from '../src/utils/bootMask'
 
 function mask(): HTMLElement | null {
-  return document.querySelector('[data-meow-bootmask]')
+  return document.querySelector('[data-tv-bootmask]')
 }
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ describe('brand 品牌层', () => {
   it('超过 150ms 才出现，最短显示 500ms', () => {
     bootMask.showBrand('正在加载…')
     vi.advanceTimersByTime(160)
-    expect(mask()?.getAttribute('data-meow-bootmask')).toBe('brand')
+    expect(mask()?.getAttribute('data-tv-bootmask')).toBe('brand')
     expect(mask()?.textContent).toContain('TV')
 
     // 200ms 时就绪：仍在最短显示期，不能撤
@@ -86,8 +86,8 @@ describe('data 数据遮罩', () => {
     expect(mask()).toBeNull()
 
     vi.advanceTimersByTime(60)
-    expect(mask()?.getAttribute('data-meow-bootmask')).toBe('data')
-    const card = mask()?.querySelector('[data-meow-bootmask-card]') as HTMLElement | null
+    expect(mask()?.getAttribute('data-tv-bootmask')).toBe('data')
+    const card = mask()?.querySelector('[data-tv-bootmask-card]') as HTMLElement | null
     expect(card).toBeTruthy()
 
     vi.advanceTimersByTime(1500)
@@ -108,7 +108,7 @@ describe('data 数据遮罩', () => {
     bootMask.showBrand('正在加载…')
     vi.advanceTimersByTime(160)
     bootMask.showData('正在连接后端…')
-    expect(mask()?.getAttribute('data-meow-bootmask')).toBe('brand')
+    expect(mask()?.getAttribute('data-tv-bootmask')).toBe('brand')
     expect(mask()?.textContent).toContain('正在连接后端…')
     bootMask.hideData()
     expect(mask()).not.toBeNull()

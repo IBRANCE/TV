@@ -19,7 +19,7 @@ const DEVICE: CastDev = {
   location: 'http://192.168.1.20/desc.xml',
   controlUrl: 'http://192.168.1.20/ctrl',
   udn: 'uuid:tv-1',
-  kind: 'meow',
+  kind: 'tv',
 }
 
 describe('CastPanel 投屏面板', () => {
@@ -27,7 +27,7 @@ describe('CastPanel 投屏面板', () => {
     const w = mount(CastPanel, {
       props: {
         searching: false, busy: false,
-        groups: [{ kind: 'meow', title: '本机设备', items: [DEVICE] }],
+        groups: [{ kind: 'tv', title: '本机设备', items: [DEVICE] }],
         msg: '', anchored: false, panelStyle: {}, lastKey: 'uuid:tv-1',
       },
     })

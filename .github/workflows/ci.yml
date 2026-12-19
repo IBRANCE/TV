@@ -52,14 +52,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: 构建
         working-directory: client
-        run: pnpm --filter @meow/web build
+        run: pnpm --filter @tv/web build
       - name: 类型检查
         working-directory: client/apps/web
         run: npx vue-tsc --noEmit
       # ★ 单测原来只在本地手跑（全量 *.test.ts），CI 不跑等于
       #   这道门禁取决于"有没有人记得"。挂载冒烟（tests/views/）也在这一批里：
       #   它对未知后端端点回 404、并按 method 匹配桩，页面「POST 改 GET」会当场红。
-      #   已安装依赖直接复用（vitest 是 @meow/web 的 devDependency），无需额外装包。
+      #   已安装依赖直接复用（vitest 是 @tv/web 的 devDependency），无需额外装包。
       - name: 单元测试（vitest 全量）
         working-directory: client/apps/web
         run: npx vitest run

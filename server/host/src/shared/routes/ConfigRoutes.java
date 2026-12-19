@@ -757,7 +757,7 @@ public final class ConfigRoutes {
                 }
                 platform.Bridge.log("[import] background threw: " + err);
             }
-        }, "meow-import");
+        }, "tv-import");
         worker.setDaemon(true);
         worker.start();
         return new JSONObject().put("ok", true).put("pending", true).toString();
@@ -863,7 +863,7 @@ public final class ConfigRoutes {
         importJobState = "converting";
         importJarPending = true;
         importJobPhase = "转换源 jar（上次未完成）";
-        Thread t = new Thread(ConfigRoutes::runDeferredConversion, "meow-import-resume");
+        Thread t = new Thread(ConfigRoutes::runDeferredConversion, "tv-import-resume");
         t.setDaemon(true);
         t.start();
         System.out.println("[import] resume pending jar conversion");

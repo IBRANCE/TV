@@ -71,7 +71,7 @@ const firstEl = ref<HTMLElement | null>(null)
 /**
  * 把初始焦点交给 tv-nav（TV 壳）或原生 focus（浏览器）。
  *
- * ★ TV 上不能用原生 focus()：tv-nav 的焦点框是加 `.meow-tv-focus` class
+ * ★ TV 上不能用原生 focus()：tv-nav 的焦点框是加 `.tv-focus` class
  *   画出来的，原生 `:focus` 另有一套 `focus:ring-2`。两边同时生效时，
  *   方向键移动的是 tv-nav 的框，原生那圈留在原处 —— 用户看到的是
  *   "第一个选项闪一下、框已经到第二个了"（2026-11-18 用户报）。
@@ -437,7 +437,7 @@ async function openPicker(ev?: Event) {
     pickerRootId.value = roots[0].id
     await lsHttp(roots[0].id, '')
     /*
-     * 第一个根常常是「应用共享目录」（fnOS 的 @appshare/meow/library，装完就是空的），
+     * 第一个根常常是「应用共享目录」（fnOS 的 @appshare/tv/library，装完就是空的），
      * 用户真正想找的影视目录排在后面。默认停在空目录 = 一打开就是"没有子目录"，
      * 用户会以为没识别到 —— 所以自动跳到第一个**有内容**的根。
      */
@@ -685,7 +685,7 @@ onMounted(async () => {
      *
      * 踩过（2026-11-18 投影仪实测）：onMounted 里的 refreshAllFiles() 会改
      * `tvAllFiles`，触发一次 Vue 重渲染；Vue patch `:class` 时重写整个
-     * className，把 tv-nav 刚加到 Webdav 上的 `.meow-tv-focus` 抹掉。
+     * className，把 tv-nav 刚加到 Webdav 上的 `.tv-focus` 抹掉。
      * 表现：打开弹框**没有任何焦点框**；按一下 ↓，tv-nav 先用 lastFocused
      * 把框补回 Webdav、紧接着再移到 SMB —— 用户看到"第一项闪一下就跳到第二项"。
      *

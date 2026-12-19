@@ -13,7 +13,7 @@
  * 不会像 history 那样撑到几十 KB 影响 localStorage 和跨端同步。
  */
 
-const KEY = 'meow.watch.stats'
+const KEY = 'tv.watch.stats'
 /**
  * 保留多少天。
  *
@@ -102,7 +102,7 @@ export function addWatchTime(seconds: number): void {
     /* 配额满等情况：统计丢了不影响播放 */
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:watch-stats'))
+    window.dispatchEvent(new CustomEvent('tv:watch-stats'))
   }
 }
 
@@ -146,7 +146,7 @@ export function clearWatchStats(): void {
     /* 忽略 */
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:watch-stats'))
+    window.dispatchEvent(new CustomEvent('tv:watch-stats'))
   }
 }
 
@@ -286,7 +286,7 @@ export function mergeWatchDays(days: Record<string, number>): number {
     /* 忽略 */
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:watch-stats'))
+    window.dispatchEvent(new CustomEvent('tv:watch-stats'))
   }
   return changed
 }

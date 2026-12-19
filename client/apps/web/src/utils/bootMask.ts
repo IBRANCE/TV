@@ -45,18 +45,18 @@ function ensureStyle(): void {
   if (styleReady || typeof document === 'undefined') return
   styleReady = true
   const style = document.createElement('style')
-  style.setAttribute('data-meow-bootmask-style', '')
+  style.setAttribute('data-tv-bootmask-style', '')
   style.textContent =
-    '@keyframes meow-boot-spin{to{transform:rotate(360deg)}}' +
+    '@keyframes tv-boot-spin{to{transform:rotate(360deg)}}' +
     '@media (prefers-reduced-motion: reduce){' +
-    '[data-meow-bootmask]{transition:none !important}' +
-    '[data-meow-bootmask] *{animation:none !important;transition:none !important}}'
+    '[data-tv-bootmask]{transition:none !important}' +
+    '[data-tv-bootmask] *{animation:none !important;transition:none !important}}'
   document.head.appendChild(style)
 }
 
 function mountBrand(text: string): void {
   host = document.createElement('div')
-  host.setAttribute('data-meow-bootmask', 'brand')
+  host.setAttribute('data-tv-bootmask', 'brand')
   host.style.cssText =
     'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;' +
     'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
@@ -85,7 +85,7 @@ function mountBrand(text: string): void {
 
 function mountData(text: string): void {
   host = document.createElement('div')
-  host.setAttribute('data-meow-bootmask', 'data')
+  host.setAttribute('data-tv-bootmask', 'data')
   // 容器不拦事件：页面保持可看，只有卡片本身在等
   host.style.cssText =
     'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;pointer-events:none'
@@ -110,7 +110,7 @@ function mountData(text: string): void {
   spinner.style.cssText =
     'width:18px;height:18px;flex:none;border-radius:50%;margin-right:10px;' +
     'border:2px solid rgba(255,255,255,.22);border-top-color:#0fa9a0;' +
-    'animation:meow-boot-spin .9s linear infinite'
+    'animation:tv-boot-spin .9s linear infinite'
 
   const label = document.createElement('div')
   label.textContent = text
@@ -119,7 +119,7 @@ function mountData(text: string): void {
 
   // 1.5s 后才升级为居中卡片
   const card = document.createElement('div')
-  card.setAttribute('data-meow-bootmask-card', '')
+  card.setAttribute('data-tv-bootmask-card', '')
   card.style.cssText =
     'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);' +
     'display:flex;align-items:center;padding:16px 22px;border-radius:14px;' +

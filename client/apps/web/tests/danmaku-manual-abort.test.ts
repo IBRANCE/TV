@@ -36,7 +36,7 @@ describe('手选弹幕：请求可取消 + 状态可恢复', () => {
   })
 
   it('手选源按 site+vod+当前集持久化，重进播放页能恢复', () => {
-    expect(view).toContain("const DM_OVERRIDE_PREFIX = 'meow.dm.override:'")
+    expect(view).toContain("const DM_OVERRIDE_PREFIX = 'tv.dm.override:'")
     expect(view).toContain('sessionStorage.setItem(')
     expect(view).toContain('function restoreDmOverride()')
     expect(view).toContain('if (restoreDmOverride())')

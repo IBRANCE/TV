@@ -1,12 +1,12 @@
 /**
  * 斜杠命令：用户主动调用已有工具链的入口。
  *
- * ## 为什么不是把 11 个 `meow_*` 工具名直接搬上来
+ * ## 为什么不是把 11 个 `tv_*` 工具名直接搬上来
  *
  * 工具名是**给模型看的实现语义**：
- *   · `meow_state` 是「建立上下文」，AI 的内部动作，用户手动调没有意义；
- *   · `meow_play` 要 `site + vod_id`，那串 id 用户手里根本没有（来自搜索结果）；
- *   · `meow_cache_start` 的 `_start` 是相对 `meow_cache` 的实现区分，不是用户语言。
+ *   · `tv_state` 是「建立上下文」，AI 的内部动作，用户手动调没有意义；
+ *   · `tv_play` 要 `site + vod_id`，那串 id 用户手里根本没有（来自搜索结果）；
+ *   · `tv_cache_start` 的 `_start` 是相对 `tv_cache` 的实现区分，不是用户语言。
  *
  * 所以这里只映射**用户意图成立**的五个动作，命令名用中文，参数是"片名 / 第N集"
  * 这种人类能打出来的东西。真正的执行仍在 `tools.ts` —— 这里只做数据与解析，
@@ -15,7 +15,7 @@
  * ## 为什么不只是"好看"
  *
  * `AiPanel` 在没有配置模型时走不到编排，除了搜索之外的能力全部不可达
- * （`llmReady()` 为假只调 `meowSearch`）。命令层是唯一能让「没装模型的用户」
+ * （`llmReady()` 为假只调 `tvSearch`）。命令层是唯一能让「没装模型的用户」
  * 用上诊断/日志的路径，而且确定性、零 token、<1s 出结果。
  */
 
@@ -88,28 +88,28 @@ export const COMMANDS: CommandSpec[] = [
  * 工具名 → 中文动作（**唯一一份**人话命名）。
  *
  * 两处共用：
- *   · AI 编排的 `trace`（原来直接拼 `c.tool`，界面上显示 `meow_search → meow_play`）；
+ *   · AI 编排的 `trace`（原来直接拼 `c.tool`，界面上显示 `tv_search → tv_play`）；
  *   · 命令执行回填的 trace。
  *
  * ★ 新增工具时必须同步这里，`ai-commands.test.ts` 有门禁（对比 `TOOL_DEFS`）。
  */
 export const TOOL_LABEL: Record<string, string> = {
-  meow_state: '建立上下文',
-  meow_logs: '日志',
-  meow_transcode: '转码任务',
-  meow_diagnose: '诊断',
-  meow_search: '搜索',
-  meow_play: '取播放地址',
-  meow_sources: '源健康',
-  meow_cache: '缓存',
-  meow_cache_start: '缓存',
-  meow_library: '片库',
-  meow_danmaku: '弹幕',
-  meow_live: '直播',
-  meow_trace: '链路',
-  meow_doctor: '体检',
-  meow_source_probe: '源探测',
-  meow_act: '执行动作',
+  tv_state: '建立上下文',
+  tv_logs: '日志',
+  tv_transcode: '转码任务',
+  tv_diagnose: '诊断',
+  tv_search: '搜索',
+  tv_play: '取播放地址',
+  tv_sources: '源健康',
+  tv_cache: '缓存',
+  tv_cache_start: '缓存',
+  tv_library: '片库',
+  tv_danmaku: '弹幕',
+  tv_live: '直播',
+  tv_trace: '链路',
+  tv_doctor: '体检',
+  tv_source_probe: '源探测',
+  tv_act: '执行动作',
 }
 
 /** 工具名 → 中文；未知名字原样返回（不能显示空白） */
@@ -203,7 +203,7 @@ const LEVEL_ALIAS: Record<string, 'info' | 'warn' | 'error'> = {
 /**
  * `/日志` 的参数解析。
  *
- * 语义刻意做宽：**剩余词一律当关键词**（`meowLogs` 的 keyword 同时匹配正文与标签，
+ * 语义刻意做宽：**剩余词一律当关键词**（`tvLogs` 的 keyword 同时匹配正文与标签，
  * 比精确 tag 宽容得多）。用户不需要先知道模块叫什么 —— 猜 `播放` 能命中标签 `播放`，
  * 写 `req` 也能命中。真要精确匹配才用 `tag:` 前缀。
  *

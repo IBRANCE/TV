@@ -250,7 +250,7 @@ public final class Doh {
         c.setConnectTimeout(6000);
         c.setReadTimeout(6000);
         c.setRequestProperty("Accept", "application/dns-json");
-        c.setRequestProperty("User-Agent", "meow-player/0.1");
+        c.setRequestProperty("User-Agent", "tv-player/0.1");
         if (c.getResponseCode() >= 400) {
             c.disconnect();
             return null;

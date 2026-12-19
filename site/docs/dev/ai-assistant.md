@@ -37,13 +37,13 @@ AI 的行为约束由测试钉住（`tests/ai-orchestrate.test.ts` 断言常量�
 ## 一、意图路由的三层分工
 
 **AI 对话时怎么决定调哪个工具：模型看描述选**（和 AI 客户端的 skill 选择同一机制），
-我们的"技能"就是 `meow_*` 工具。三层分工，判断权各归其位：
+我们的"技能"就是 `tv_*` 工具。三层分工，判断权各归其位：
 
 | 层 | 负责 | 在哪 |
 |---|---|---|
 | ① 工具描述 | 模型决定调哪个工具（**主路径**）。每段 desc 写清「什么时候用」**和「什么时候不要用」** | `orchestrate.ts` 的 `TOOLS[].desc` |
 | ② 规则分类器 | 只做零成本的确定项：动词+集数、纯应答词这类有明确结构的句子 | `intent.ts` 的 `classifyIntent()` |
-| ③ 代码兜底 | 拦住误判后果：`keyword` 无实义时直接拒绝，不让它返回无关片 | `tools.ts` 的 `meowSearch` |
+| ③ 代码兜底 | 拦住误判后果：`keyword` 无实义时直接拒绝，不让它返回无关片 | `tools.ts` 的 `tvSearch` |
 
 `classifyIntent` 返回 11 种意图（`intent.ts` 的 `IntentKind`）：`play / search / confirm /
 followup / diagnose / sources / live / danmaku / cache / library / chat`。
@@ -65,27 +65,27 @@ schema，`bridge.ts` 的 `TOOL_IMPL` 暴露给外部 MCP。**后端不参与工�
 
 | 工具 | 包装端点 | 说明 |
 |---|---|---|
-| `meow_state` | `/api/health` + `/api/health/state` + `/api/runtime/status` + `/api/metrics` + `/api/logs` 概况 | AI 的"眼睛"，任何操作前先调。只给 `logCounts`/`logTags`，正文让模型自己调 `meow_logs` |
-| `meow_logs` | `GET /api/logs`，筛选在前端做 | 级别/模块/关键词/时间窗**全由模型决定**（见 2.3） |
-| `meow_diagnose` | `__playerDebug` + `__meowDiag` + `/api/logs` + 当前路由 | 一次拼出"为什么播不了"的因果链（第三章） |
-| `meow_search` | `POST /api/search` | 最常用入口，返回结构化结果 |
-| `meow_play` | `/api/{site}/detail` → `/api/{site}/play` → 返回地址 | 见 2.5 的现状与差距 |
-| `meow_sources` | `/api/sites` + `/api/health/state` | 源健康清单（可用/降级/停用 + 最近错误） |
-| `meow_cache` | `/api/cache/grouped` | 查缓存。读 grouped（一剧一条）而不是平铺 list——平铺会吐 24 行"第1/2/3集"噪音 |
-| `meow_cache_start` | `/api/{site}/detail` → 逐集 `/api/play` 解析直链 | **只解析、不下载**，返回 `CachePlan` 交 UI 弹确认卡（2.6） |
-| `meow_library` | `/api/library` | 片库浏览（目录 / 影片 / 缓存） |
-| `meow_danmaku` | `/api/proxy/danmaku/search` | 弹幕源诊断 |
-| `meow_live` | `/api/live` | 按 `groups[].channels` 统计（顶层没有 `channels` 字段，读错会永远"0 个频道"且与"上游全挂"无法区分）；`failed == tried` 说明上游当天全挂，不是应用问题 |
-| `meow_transcode` | `/api/transcode?action=list` | 转码任务清单：在跑/就绪/失败、失败码、空闲时长、ffmpeg 是否可用 |
-| `meow_trace` | `GET /api/trace` + 本地 `@/trace` | 一次用户动作的完整树（搜索→源→详情→线路→解析→拉流→起播）。本地与后端合并：本地有意图/设备，后端有代理与源站状态 |
-| `meow_doctor` | 上述端点组合 | 固定 10 项体检（后端可达/请求池/搜索池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路），一次给 pass/fail |
-| `meow_act` | `@/actions/registry` | **唯一写工具**，只执行 danger=none 的可逆动作（换线/重试/切集）；confirm 级返回 needsConfirm 交用户 |
-| `meow_source_probe` | `POST /api/source-probe` + `/api/source-probe/state` + `/api/source-probe/task/{id}` | 源探测：探活 → tab/列表/剧集 → 播放，全过才 ok；`depth=sample` 每站覆盖但随机抽一个 tab/一部剧/一集；默认含隐私源并标 `privacy:true` |
+| `tv_state` | `/api/health` + `/api/health/state` + `/api/runtime/status` + `/api/metrics` + `/api/logs` 概况 | AI 的"眼睛"，任何操作前先调。只给 `logCounts`/`logTags`，正文让模型自己调 `tv_logs` |
+| `tv_logs` | `GET /api/logs`，筛选在前端做 | 级别/模块/关键词/时间窗**全由模型决定**（见 2.3） |
+| `tv_diagnose` | `__playerDebug` + `__tvDiag` + `/api/logs` + 当前路由 | 一次拼出"为什么播不了"的因果链（第三章） |
+| `tv_search` | `POST /api/search` | 最常用入口，返回结构化结果 |
+| `tv_play` | `/api/{site}/detail` → `/api/{site}/play` → 返回地址 | 见 2.5 的现状与差距 |
+| `tv_sources` | `/api/sites` + `/api/health/state` | 源健康清单（可用/降级/停用 + 最近错误） |
+| `tv_cache` | `/api/cache/grouped` | 查缓存。读 grouped（一剧一条）而不是平铺 list——平铺会吐 24 行"第1/2/3集"噪音 |
+| `tv_cache_start` | `/api/{site}/detail` → 逐集 `/api/play` 解析直链 | **只解析、不下载**，返回 `CachePlan` 交 UI 弹确认卡（2.6） |
+| `tv_library` | `/api/library` | 片库浏览（目录 / 影片 / 缓存） |
+| `tv_danmaku` | `/api/proxy/danmaku/search` | 弹幕源诊断 |
+| `tv_live` | `/api/live` | 按 `groups[].channels` 统计（顶层没有 `channels` 字段，读错会永远"0 个频道"且与"上游全挂"无法区分）；`failed == tried` 说明上游当天全挂，不是应用问题 |
+| `tv_transcode` | `/api/transcode?action=list` | 转码任务清单：在跑/就绪/失败、失败码、空闲时长、ffmpeg 是否可用 |
+| `tv_trace` | `GET /api/trace` + 本地 `@/trace` | 一次用户动作的完整树（搜索→源→详情→线路→解析→拉流→起播）。本地与后端合并：本地有意图/设备，后端有代理与源站状态 |
+| `tv_doctor` | 上述端点组合 | 固定 10 项体检（后端可达/请求池/搜索池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路），一次给 pass/fail |
+| `tv_act` | `@/actions/registry` | **唯一写工具**，只执行 danger=none 的可逆动作（换线/重试/切集）；confirm 级返回 needsConfirm 交用户 |
+| `tv_source_probe` | `POST /api/source-probe` + `/api/source-probe/state` + `/api/source-probe/task/{id}` | 源探测：探活 → tab/列表/剧集 → 播放，全过才 ok；`depth=sample` 每站覆盖但随机抽一个 tab/一部剧/一集；默认含隐私源并标 `privacy:true` |
 
 **规模 16 个**（3 必用 + 6 常用 + 3 体验 + 4 观测/动作）。再多会稀释选择——模型在 20 个
 相近工具里挑，准确率明显下降。观测类（trace / doctor / logs）与执行（act）按需加这几个：
-新增诊断能力优先**扩展**既有工具的输出，而不是继续加名字。两次破例：`meow_cache_start` 触发词明确（"帮我缓存/下载下来"）
-且描述与 `meow_cache` 互斥；`meow_logs` 补 `meow_state` 的信息缺口（原来那条"最近
+新增诊断能力优先**扩展**既有工具的输出，而不是继续加名字。两次破例：`tv_cache_start` 触发词明确（"帮我缓存/下载下来"）
+且描述与 `tv_cache` 互斥；`tv_logs` 补 `tv_state` 的信息缺口（原来那条"最近
 日志"全被 `GET /api/...` 噪音占据，真 error 早被挤出窗口）。
 
 **明确不做成工具**：`/api/proxy/stream`（媒体流会灌爆上下文）、
@@ -97,21 +97,21 @@ schema，`bridge.ts` 的 `TOOL_IMPL` 暴露给外部 MCP。**后端不参与工�
 `tools.ts` 的 `TOOL_DEFS`/`TOOL_IMPL`、`orchestrate.ts` 的 `TOOLS`、`bridge.ts` 的
 `TOOL_IMPL`、桌面 `mcp.rs` 的 `tool_defs()`，四处独立成表，
 **漏一处模型或外部客户端就看不见这个工具**——实测漏过 3 个（模型根本看不见
-`meow_danmaku`/`meow_live`/`meow_cache`，用户问"为什么没弹幕"它只能瞎猜）。
-注意 `meow_act` **只进 bridge 不进壳清单**：外部 MCP 保持只读（动作只给应用内 AI）。
+`tv_danmaku`/`tv_live`/`tv_cache`，用户问"为什么没弹幕"它只能瞎猜）。
+注意 `tv_act` **只进 bridge 不进壳清单**：外部 MCP 保持只读（动作只给应用内 AI）。
 现在由测试逐名断言 tools/orchestrate/bridge 一致，漏一个就红。
 
 ### 2.3 schema 直接引用契约，参数越少越好
 
 不为工具另写一套参数说明——入参出参引 [API 契约](./api-contract.md)，
 工具层只做"最少必要参数"收敛，其余由前端 api 层补默认值
-（`meow_search` 必填 `keyword`；`meow_play` 必填 `site`+`vod_id`；
-`meow_logs` 的 `minLevel` 默认 info、`limit` 默认 50 上限 500；其余工具零必填）。
+（`tv_search` 必填 `keyword`；`tv_play` 必填 `site`+`vod_id`；
+`tv_logs` 的 `minLevel` 默认 info、`limit` 默认 50 上限 500；其余工具零必填）。
 模型填 5 个参数的错误率明显高于填 2 个。
 
-**`meow_logs` 的筛选为什么交给模型**：正常时日志全是 info req 噪音，真出事时
+**`tv_logs` 的筛选为什么交给模型**：正常时日志全是 info req 噪音，真出事时
 warn/error 才有信息——两种状态的正确采样完全不同，写死哪条都是猜。所以描述里写
-"拿不准就先不带条件取 50 条看 level 分布，再按需收窄"，`meow_state` 的 `logTags`
+"拿不准就先不带条件取 50 条看 level 分布，再按需收窄"，`tv_state` 的 `logTags`
 就是候选清单。壳侧注册表也有这个工具，`ai-logs-tool.test.ts` 逐个断言。
 
 ### 2.4 请求形态：站点分派只能用 POST
@@ -122,9 +122,9 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
 正常——表现为"AI 坏了但应用没坏"，极难归因。显式路由（`/api/health`、`/api/live`、
 `/api/proxy/danmaku/search`）是 GET + query，不受影响。
 
-### 2.5 `meow_play`：现状与设计差距
+### 2.5 `tv_play`：现状与设计差距
 
-**现状**（`tools.ts` 的 `meowPlay`）：detail → `parseLines` → 顺序试线路（指定线路
+**现状**（`tools.ts` 的 `tvPlay`）：detail → `parseLines` → 顺序试线路（指定线路
 排最前）→ 每条 POST `/play` → 拿到 url 就返回 `{url, line, episode, tried}`，
 全试完返回失败。集数匹配单独处理：**不能用 `includes('4')`**——源站集名
 「第14集」会先命中，用户要第 4 集播的是第 14 集；且模型会把「第一集」原样传进来，
@@ -140,7 +140,7 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
   两者语义不同，目前是两份独立逻辑。若要统一，先想清楚工具层不该有 20s 看门狗
   （起播验证是 UI 的事）
 
-### 2.6 写操作的边界：`meow_cache_start` 只到"提议"
+### 2.6 写操作的边界：`tv_cache_start` 只到"提议"
 
 下载要花流量和磁盘，**不能由模型自主决定**。所以工具只做无副作用的那一半——
 解析出每集的可下载 m3u8 直链（拿不到直链的集跳过），返回 `CachePlan`
@@ -149,21 +149,21 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
 是为了让确认框能显示"共 12 集"这种可判断的信息。
 
 编排层的 schema 描述同样声明了这一点（`ai-orchestrate.test.ts` 有
-"写操作不由模型自主执行"与"meow_cache_start 只解析不下载"两条门禁）。
+"写操作不由模型自主执行"与"tv_cache_start 只解析不下载"两条门禁）。
 
 ### 2.7 对外 MCP：桌面壳（`mcp.rs`）
 
-> 这一节讲的是**业务工具桥**（`meow_*`，应用内 AI 与外部 MCP 共用同一批实现）。
+> 这一节讲的是**业务工具桥**（`tv_*`，应用内 AI 与外部 MCP 共用同一批实现）。
 > 「怎么接进来、端口怎么探、skill 怎么装」属于操作层，
 > 统一看 [脚本与 AI 操作（MCP）](/guide/automation)，不要在两处各写一份。
 
 ```
 外部 AI 客户端 → 桌面 mcp.rs（POST /mcp）→ webkit_bridge（WebKitGTK evaluate_javascript）
-                                         → window.__meowTool(name, args)
+                                         → window.__tvTool(name, args)
                                          → src/ai/tools.ts 真正实现
 ```
 
-壳不重写业务逻辑，只转发到页面里的 `window.__meowTool`（`bridge.ts`），唯一真源留在前端。
+壳不重写业务逻辑，只转发到页面里的 `window.__tvTool`（`bridge.ts`），唯一真源留在前端。
 
 - **端口**：`mcp.rs` 从 9339 起找 8 个空闲端口（9339–9346），只绑 `127.0.0.1`。
   实际端口**不落盘**：客户端在区间里逐个探 `/health`，看 `server == "tv-player"`。
@@ -172,15 +172,15 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
   **不能据此判断"还活着"**。
 - **协议**：MCP Streamable HTTP，单端点 `POST /mcp`，JSON-RPC 2.0；
   `initialize` / `tools/list` / `tools/call`，允许批量请求。
-- **工具清单**：18 个 `pc_*` UI 原语 + **12 个 `meow_*`** 语义工具。
-  `meow_cache_start`（写操作）、`meow_act`、`meow_transcode` 不进壳清单；
-  `meow_cache` 只暴露 `list`。桥里只有只读工具。
+- **工具清单**：18 个 `pc_*` UI 原语 + **12 个 `tv_*`** 语义工具。
+  `tv_cache_start`（写操作）、`tv_act`、`tv_transcode` 不进壳清单；
+  `tv_cache` 只暴露 `list`。桥里只有只读工具。
 - **鉴权**：回环绑定 + Origin 校验——只信任 Tauri 自己的 origin
   （`tauri://localhost` / `http://tauri.localhost`），其余 Origin 直接 403；
   `POST` 必须 `application/json`（`text/plain` 属 CORS 简单请求、不触发预检）。
   空 Origin 放行，给 curl / smoke 脚本用。
 - **调用形态**：`bridge::evaluate`（Linux 走 webkit_bridge）的 `awaitPromise` 只对**顶层是 Promise** 的表达式生效，
-  所以表达式写成 `async IIFE + await window.__meowTool(...)`，不要包成普通函数调用。
+  所以表达式写成 `async IIFE + await window.__tvTool(...)`，不要包成普通函数调用。
 
 ---
 
@@ -191,10 +191,10 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
 ★ **不能让 LLM 做诊断，只能让它做补充解释**——整个方案最重要的决定。
 
 ```
-用户点「诊断」/ AI 调 meow_diagnose / 错误页自动触发
+用户点「诊断」/ AI 调 tv_diagnose / 错误页自动触发
    ↓
 第一段：确定性归因（无 LLM，< 100ms）
-   采集 __playerDebug + __meowDiag + /api/logs + 当前路由
+   采集 __playerDebug + __tvDiag + /api/logs + 当前路由
    规则库匹配 → {cause, evidence[], suggestion}
    ↓
 第二段（可选）：LLM 解释 / 追问
@@ -239,7 +239,7 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
 一次命中多条全部列出，主因判断交给 LLM 或固定优先级。
 
 **证据链的现状**：`collectSources` 读 `window.__playerDebug`（播放器状态与
-`lastError`）与 `window.__meowDiag`（前端请求记录），加 `/api/logs`。早年"致命 hls
+`lastError`）与 `window.__tvDiag`（前端请求记录），加 `/api/logs`。早年"致命 hls
 错误不回写、分片请求冲掉请求缓冲、日志只记 method+path"三个缺口**已修复**
 （致命错误照写、代理路径已进日志过滤、流失败有 warn 记录），诊断规则现在能稳定
 取到"分片 403/404"类证据。诊断用的缓冲与面向人的日志**过滤规则天然冲突**
@@ -294,7 +294,7 @@ warn/error 才有信息——两种状态的正确采样完全不同，写死哪
 | 悬浮按钮 + 面板 | `fixed bottom-6 right-6 z-[60]` | 非播放页的轻量入口 |
 | AI 独立页 `#/ai` | `views/AiView.vue`，复用 AiPanel 的 inline 模式 | 对话区满屏，长对话用这个 |
 
-★ **所有对话入口按模型配置显隐**：顶栏 / 窄屏底栏入口与 `AiPanel` 悬浮球共用 `composables/useAiEntry.ts` 的判据（`llmEnabled && llmApiKey`，与 `llmReady()` 同口径但不 import `ai/llm`，避免 AI 编排进首屏 chunk），`meow:prefs` 变更即时生效。未配模型时浮层整棵不渲染，`Ctrl+K` 与 `__meowAiOpen`（电视菜单键兜底）也早退，不会留下"按了没反应"的死快捷键；**播放错误页的规则诊断、`/ai` 路由、外部 MCP 工具不受影响**。底栏少一项后 flex 等宽自动铺满。
+★ **所有对话入口按模型配置显隐**：顶栏 / 窄屏底栏入口与 `AiPanel` 悬浮球共用 `composables/useAiEntry.ts` 的判据（`llmEnabled && llmApiKey`，与 `llmReady()` 同口径但不 import `ai/llm`，避免 AI 编排进首屏 chunk），`tv:prefs` 变更即时生效。未配模型时浮层整棵不渲染，`Ctrl+K` 与 `__tvAiOpen`（电视菜单键兜底）也早退，不会留下"按了没反应"的死快捷键；**播放错误页的规则诊断、`/ai` 路由、外部 MCP 工具不受影响**。底栏少一项后 flex 等宽自动铺满。
 
 面板在**播放页隐藏**（错误页已覆盖诊断，且选集/线路/弹幕/更多四块浮层在抢位），
 `Ctrl+K` 仅在入口可见时可用（见上）；直播页同为满屏播放器也不显示；全屏时隐藏（`App.vue` 传 `hidden`）。
@@ -312,7 +312,7 @@ z-40 → **AI 面板 z-[60]** → 伪全屏 z-[100] → 居中弹窗 z-[120]。�
 输入 → parseCommand 命中？ → 走斜杠命令（零模型）
      → classifyIntent：play 结构完整 → 规则直通（搜索+play，不耗模型）
      → llmReady() → orchestrate（多轮编排）
-     → 否则 → 仅 meowSearch（没配模型时的保底）
+     → 否则 → 仅 tvSearch（没配模型时的保底）
 ```
 
 面板显示工具调用轨迹（中文动作名）、等待秒数（模型超时 25 秒后"正在分析…"可能
@@ -334,7 +334,7 @@ z-40 → **AI 面板 z-[60]** → 伪全屏 z-[100] → 居中弹窗 z-[120]。�
 否则"明明打了斜杠却没反应"）。设计要点：
 
 - **命令名用中文、参数是人类语言**（"庆余年 第3集"），工具名是给模型看的实现语义
-  （`meow_state` 用户手动调没有意义），所以不是把 15 个工具名搬上来
+  （`tv_state` 用户手动调没有意义），所以不是把 15 个工具名搬上来
 - `llmReady()` 为假时面板走不到编排，命令层是**没装模型的用户**用上诊断/日志的唯一
   路径——确定性、零 token、<1s
 - 执行仍调 `tools.ts`，**不写第二套实现**（否则必然与工具/意图分类漂移）
@@ -367,7 +367,7 @@ search → detail → play 三次网络往返，很容易超时；自动出声�
 用户在本机说话，模型调用和编排就在本机发生；后端保持哑 REST，
 不知道 AI 存在。四条理由：只有一份前端，写一次全有；纯本地场景（只挂 U 盘
 片库）也要能用；key 是用户配置不是服务配置（放后端等于每个用户必须自建后端才能
-用 AI）；证据（`__playerDebug`/`__meowDiag`）在客户端，规则和编排挨着数据放。
+用 AI）；证据（`__playerDebug`/`__tvDiag`）在客户端，规则和编排挨着数据放。
 
 ```
 src/ai/
@@ -378,7 +378,7 @@ src/ai/
 ├── diagnose.ts     诊断规则库 + 输出契约
 ├── intent.ts       意图分类（规则直通层）
 ├── prompt.ts       ORCH / DIAG 系统提示词 + PERSONA
-├── bridge.ts       外部 MCP 工具桥（window.__meowTool）
+├── bridge.ts       外部 MCP 工具桥（window.__tvTool）
 └── commands.ts     斜杠命令（数据与解析，不写第二套实现）
 ```
 
@@ -391,7 +391,7 @@ src/ai/
 | 环境 | 出站路径 |
 |---|---|
 | 桌面（Tauri） | 先试壳的 `llm_chat` 命令；**该命令未实现**，失败即回退 `/api/llm/relay` |
-| 纯浏览器（`pnpm --filter @meow/web dev`） | 直接 `/api/llm/relay`，或本地 Ollama（`OLLAMA_ORIGINS` 放行跨域） |
+| 纯浏览器（`pnpm --filter @tv/web dev`） | 直接 `/api/llm/relay`，或本地 Ollama（`OLLAMA_ORIGINS` 放行跨域） |
 
 `/api/llm/relay` 受 `policy.json` 的 `llmRelay.enabled` 控制（**默认 false**），只转发、
 不存 key、不参与编排。
@@ -404,7 +404,7 @@ relay 只做转发：响应原样回传上游 JSON，前端自己解 `choices[0]
 "模型调用走 relay"——想摆脱这层依赖需要补壳侧命令（`llm_chat`），属未落地项。
 
 **key 的安全水位**：★ 不要说"key 不进浏览器存储"——prefs 本身就是 localStorage
-（`meow.prefs`），WebDAV 密码同样在那里（`meow.webdav`）。LLM key 与现有凭据是
+（`tv.prefs`），WebDAV 密码同样在那里（`tv.webdav`）。LLM key 与现有凭据是
 **同一安全水位**，不是新增风险也没变好；要加固应整体迁移（例如改用 Tauri store），不要只给 LLM key 单独上一套。
 
 ### 5.3 配置：客户端 prefs，单一开关
@@ -453,7 +453,7 @@ play 只回 `{ok, url 是否 http, format, 失败原因}` **不回完整地址**
 
 死循环两个维度（只按一个判会漏）：① 同工具 + **同参数**连续 2 次（机械重复）；
 ② 同工具**连续失败** 2 次（换参数硬试也没用）。实测只按①判时，模型每次重试参数
-略有不同、签名全不同，`meow_play` 连试 4 次一路试到轮数耗尽。
+略有不同、签名全不同，`tv_play` 连试 4 次一路试到轮数耗尽。
 
 | 失败 | 行为 |
 |---|---|
@@ -476,7 +476,7 @@ maxTokens 全烧在思维链上，`finish_reason=length` 且 content 与 tool_ca
 `prompt.ts` 的 `ORCH_SYSTEM_PROMPT`（编排）、`DIAG_SYSTEM_PROMPT`（诊断解释）、
 `llm.ts` 的 `SYSTEM_PROMPT` 各司其职，**三处说法必须一致，改一处同步三处**。
 编排提示词必须包含四块（测试逐个断言）：这是什么应用、术语表（源/线路/jar 站/
-drpy/ext/parse/弹幕源）、工具调用原则（含"什么时候不要调 meow_search"的反向约束）、
+drpy/ext/parse/弹幕源）、工具调用原则（含"什么时候不要调 tv_search"的反向约束）、
 明确禁止（不编造片名、不说"已帮你切换"除非工具成功、不输出完整 URL）。
 
 `PERSONA` 给的是**身份与边界**，不是让模型演角色：不强行自我介绍（挤掉结论句）、
@@ -488,8 +488,8 @@ drpy/ext/parse/弹幕源）、工具调用原则（含"什么时候不要调 meo
 | 纪律 | 具体 |
 |---|---|
 | **状态只信工具返回** | UI 任何变化必须由工具执行结果驱动；模型说"已帮你切换"不算数 |
-| **写操作要人确认** | `meow_cache_start` 只解析、transcode、disable_source 不由模型自主决定 |
-| **无后端要快速降级** | 启动先 `meow_state`；失败则工具集收敛并说明，不让纯本地用户看一串 500 |
+| **写操作要人确认** | `tv_cache_start` 只解析、transcode、disable_source 不由模型自主决定 |
+| **无后端要快速降级** | 启动先 `tv_state`；失败则工具集收敛并说明，不让纯本地用户看一串 500 |
 | **成本可见** | 编排结果带 `usage`（累计 prompt/completion tokens），量级参考：一次解释几百 in + 一两百 out，一次搜索对话几 k in |
 
 第三条与"写操作一律确认"不冲突：**读操作自由，写操作一律确认**，两条不同的线。
@@ -511,7 +511,7 @@ drpy/ext/parse/弹幕源）、工具调用原则（含"什么时候不要调 meo
 - 注册表 `src/actions/registry.ts`：`danger` 三档（none/confirm/admin）+ `verify`。
 - 播放页注册 `play.switch_line / play.retry / play.switch_episode`；全局注册
   `sys.reset_health / sys.clear_search_cache`（confirm）。
-- `meow_act` 只执行 none；confirm 返回 `needsConfirm`，面板渲染确认卡，
+- `tv_act` 只执行 none；confirm 返回 `needsConfirm`，面板渲染确认卡，
   用户点「确认执行」才以 `approved:true` 调 registry。执行结果按 `tag=ai`
   同时写客户端事件与宿主日志（审计可回溯）。
 
@@ -561,14 +561,14 @@ AI 逻辑只在前端；桌面壳只提供两样东西：内置 WebView（跑这
 | 链路 | `src/trace/index.ts` + `core/Trace/TraceStore.java` + `routes/TraceRoutes.java` | 一次用户动作 = 一棵树；失败 100% 保留、成功 10% 采样；内存 200 条 + 每日 NDJSON（5MB 轮转、7 天） |
 | 指标 | `core/MetricStore.java` | 阶段调用/失败率/p50/p95/Top 错误码；高频路径（分片/图片）只计指标不建树 |
 | 前端 | `views/DiagnosticsView.vue`（`#/diagnostics`） | 链路瀑布 / 指标表 / 体检 / 诊断包 |
-| AI | `meow_trace` / `meow_doctor` | 读链路与体检，不靠模型自己串工具 |
+| AI | `tv_trace` / `tv_doctor` | 读链路与体检，不靠模型自己串工具 |
 
 **五条判据**（改之前先看）：
 
 1. **不要把 span 写进 LogBuffer**：行日志有 5 秒 ×N 合并，会把"同一分片失败 7 次"
    压成一行，时序全丢；容量也装不下一棵树。
 2. **分片/图片只计指标、不逐条建 span**：一集几百个请求，逐条建树会瞬间打满。
-3. **traceId 由客户端生成**（`X-Meow-Trace`，8–32 位十六进制），后端只在有该头时
+3. **traceId 由客户端生成**（`X-TV-Trace`，8–32 位十六进制），后端只在有该头时
    建树；没有头的 5xx 例外留一条单 span 的错误链路。
 4. **meta 白名单**：前后端同一份键表（`Trace.META_KEYS` / `META_KEYS`），URL 只留 host，
    片名只留 `hash8`。诊断包与上报都走这一层，不能绕过。
@@ -577,7 +577,7 @@ AI 逻辑只在前端；桌面壳只提供两样东西：内置 WebView（跑这
 6. **逐源 span 跨线程**：`search.site` 由搜索 worker 在完成时调用
    `TraceStore.addSpanTo(traceId,…)`；traceId 在起搜索任务时从请求头捕获，
    指标与链路分开累计（链路不存在也计数）。
-7. **设备标识**：客户端持久化 `meow.device.id`（随机串，不含硬件信息），
+7. **设备标识**：客户端持久化 `tv.device.id`（随机串，不含硬件信息），
    随 trace.device 上报。
 8. **采样**：play/search/detail 成功也 100% 上报（否则后端树只有 http+site，
    缺客户端意图）；其余成功 10%。
@@ -587,7 +587,7 @@ AI 逻辑只在前端；桌面壳只提供两样东西：内置 WebView（跑这
 ## 相关
 
 - 工具包装的端点契约：[API 契约](./api-contract.md)
-- `meow_state` 读到的健康/降级语义：[架构](./architecture.md)
+- `tv_state` 读到的健康/降级语义：[架构](./architecture.md)
 - 诊断数据源：播放器与错误页（[播放](./playback.md)）、日志缓冲与 `scrub`
 - 外部 MCP 的宿主侧实现：桌面端 `mcp.rs`（见仓库 `client/apps/desktop`）；
   操作层见 [脚本与 AI 操作（MCP）](/guide/automation)

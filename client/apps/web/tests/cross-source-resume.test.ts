@@ -79,13 +79,13 @@ describe('集号解析：三个真实源的集名必须解析出同一个号', (
 describe('findHistoryByTitle：只认有进度的同名片，按 ep_at 倒序', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
   })
 
   it('同剧不同源的记录都能找到，最近真播过的排最前', () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([
         {
           site: 'Gz360', siteName: '瓜子', vod_id: '60397', vod_name: '庆余年第二季',
@@ -108,7 +108,7 @@ describe('findHistoryByTitle：只认有进度的同名片，按 ep_at 倒序', 
 
   it('只点过封面没播过的条目（无 pos）不算', () => {
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([
         { site: 'Gz360', siteName: '瓜子', vod_id: '1', vod_name: '庆余年第二季', vod_pic: '', at: 1000 },
       ]),

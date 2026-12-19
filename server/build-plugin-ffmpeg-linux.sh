@@ -18,7 +18,7 @@ case "$ARCH" in
     arm64|aarch64) FF_ASSET=arm64 ;;
     *) echo "ARCH 只支持 x86_64 / arm64" >&2; exit 2 ;;
 esac
-BIN_URL="${FFMPEG_URL:-https://github.com/IBRANCE/meow-sources-hub/releases/download/toolchain-v1/ffmpeg-linux-$FF_ASSET}"
+BIN_URL="${FFMPEG_URL:-https://github.com/IBRANCE/tv-sources-hub/releases/download/toolchain-v1/ffmpeg-linux-$FF_ASSET}"
 
 mkdir -p "$OUT" "$CACHE"
 

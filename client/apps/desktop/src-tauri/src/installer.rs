@@ -11,7 +11,7 @@
 //! ## 目录布局
 //!
 //! ```text
-//! %APPDATA%/com.meow.tv/
+//! %APPDATA%/com.tv.player/
 //! ├── plugins/                    ← 生效目录（PluginManager 读这里）
 //! │   ├── apiserver/
 //! │   └── danmu-api/
@@ -131,7 +131,7 @@ pub struct PackageInfo {
         deserialize_with = "de_u32_or_default"
     )]
     pub plugin_api: u32,
-    /// 兼容标识（如 meow.drpy.v1），只做展示与运行时握手，不参与版本比较。
+    /// 兼容标识（如 tv.drpy.v1），只做展示与运行时握手，不参与版本比较。
     #[serde(default, alias = "compatId", deserialize_with = "de_string_or_default")]
     pub compat_id: String,
     /// 插件的能力位（js / py / park / hgx / backend / danmaku / guard …）。
@@ -2072,7 +2072,7 @@ mod tests {
     /// 纯壳插件升级：旧 dist/ 独有文件要保留；新包已有的优先。
     #[test]
     fn 纯壳插件升级保留旧_dist_文件() {
-        let base = std::env::temp_dir().join(format!("meow-inst-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("tv-inst-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let old = base.join("old");
         let new = base.join("new");
@@ -2114,21 +2114,21 @@ mod tests {
     fn 插件清单接受两种命名与未知字段() {
         let camel: PackageInfo = serde_json::from_str(
             r#"{"version":"0.1.13","size":1,"sha256":"abc","url":"drpy.zip",
-               "pluginApi":1,"compatId":"meow.drpy.v1",
+               "pluginApi":1,"compatId":"tv.drpy.v1",
                "capabilities":["js","park","hgx"],"future_field":{"x":1}}"#,
         )
         .unwrap();
         assert_eq!(camel.plugin_api, 1);
-        assert_eq!(camel.compat_id, "meow.drpy.v1");
+        assert_eq!(camel.compat_id, "tv.drpy.v1");
         assert_eq!(camel.capabilities, vec!["js", "park", "hgx"]);
 
         let snake: PackageInfo = serde_json::from_str(
-            r#"{"version":"0.1.13","plugin_api":1,"compat_id":"meow.drpy.v1",
+            r#"{"version":"0.1.13","plugin_api":1,"compat_id":"tv.drpy.v1",
                "capabilities":null}"#,
         )
         .unwrap();
         assert_eq!(snake.plugin_api, 1);
-        assert_eq!(snake.compat_id, "meow.drpy.v1");
+        assert_eq!(snake.compat_id, "tv.drpy.v1");
         // PowerShell 会把空数组写成 null，和 requires 同一处理
         assert!(snake.capabilities.is_empty());
     }
@@ -2136,10 +2136,10 @@ mod tests {
     #[test]
     fn plugin_api_不兼容时拒绝且错误可读() {
         // 缺省 / 等于 1 都放行
-        assert!(check_plugin_meta("drpy 运行时", 1, "meow.drpy.v1").is_ok());
+        assert!(check_plugin_meta("drpy 运行时", 1, "tv.drpy.v1").is_ok());
         assert!(check_plugin_meta("老插件", 1, "").is_ok());
 
-        let err = check_plugin_meta("drpy 运行时", 2, "meow.drpy.v2").unwrap_err();
+        let err = check_plugin_meta("drpy 运行时", 2, "tv.drpy.v2").unwrap_err();
         assert!(err.contains("插件需要更新的应用/插件 API 不兼容"), "{err}");
         assert!(err.contains("plugin_api=2"), "{err}");
         assert!(err.contains("drpy 运行时"), "{err}");
@@ -2151,7 +2151,7 @@ mod tests {
     #[test]
     fn compat_id_校验字符集与长度() {
         assert!(valid_compat_id(""));
-        assert!(valid_compat_id("meow.drpy.v1"));
+        assert!(valid_compat_id("tv.drpy.v1"));
         assert!(valid_compat_id("danmu-api_v2"));
         assert!(valid_compat_id(&"a".repeat(64)));
 
@@ -2182,13 +2182,13 @@ mod tests {
     #[test]
     fn zip_manifest_元数据解析() {
         let v: serde_json::Value = serde_json::from_str(
-            r#"{"id":"pyrt","pluginApi":1,"compatId":"meow.pyrt.v1",
+            r#"{"id":"pyrt","pluginApi":1,"compatId":"tv.pyrt.v1",
                "capabilities":["py"],"unknown":true}"#,
         )
         .unwrap();
         let (api, compat, caps) = manifest_meta(&v).unwrap();
         assert_eq!(api, 1);
-        assert_eq!(compat, "meow.pyrt.v1");
+        assert_eq!(compat, "tv.pyrt.v1");
         assert_eq!(caps, vec!["py"]);
 
         // 缺字段 = 老插件
@@ -2208,13 +2208,13 @@ mod tests {
     /// 这里没有任何网络/zip 夹具——能返回 Err 就证明没有进入下载分支。
     #[test]
     fn 在线安装对不兼容插件在下载前拒绝() {
-        let base = std::env::temp_dir().join(format!("meow-inst-gate-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("tv-inst-gate-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         let inst = Installer::new(base.join("plugins"), base.clone());
         let pkg: PackageInfo = serde_json::from_str(
             r#"{"version":"0.1.13","size":1,"sha256":"abc","url":"drpy.zip",
-                "plugin_api":2,"compat_id":"meow.drpy.v2"}"#,
+                "plugin_api":2,"compat_id":"tv.drpy.v2"}"#,
         )
         .unwrap();
         let idx = Index {

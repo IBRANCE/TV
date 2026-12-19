@@ -158,13 +158,13 @@ public class ApiServer {
         EXT.put("AppRJ", "http://v.rbotv.cn");
         // ★ 第三方服务令牌不写进源码（公开库要求）。
         //   私有部署要保留这几个 ext，设对应环境变量即可：
-        //     MEOW_EXT_APPQI / MEOW_EXT_APPGET / MEOW_EXT_APPDRAMA2
+        //     TV_EXT_APPQI / TV_EXT_APPGET / TV_EXT_APPDRAMA2
         //   值就是原来冒号后面那整串（含 url|token 的 | 部分）。
-        putEnvExt("AppQi", "MEOW_EXT_APPQI");
-        putEnvExt("AppGet", "MEOW_EXT_APPGET");
+        putEnvExt("AppQi", "TV_EXT_APPQI");
+        putEnvExt("AppGet", "TV_EXT_APPGET");
         EXT.put("Jianpian", "https://api.ztcgi.com");        EXT.put("Czsapp", "https://www.czzy89.com");
         EXT.put("Duopan", "{\"site_urls\":[\"http://shandian.blog/\",\"http://sd.sduc.site/\"]}");
-        putEnvExt("AppDrama2", "MEOW_EXT_APPDRAMA2");
+        putEnvExt("AppDrama2", "TV_EXT_APPDRAMA2");
         // ⚠️ 不要在这里调 loadMultiInstances()。
         // 它要读 DataPaths.file("config.sites.json")，而 DataPaths 的根目录
         // 依赖 main() 里 MainArgs.set(args) 传入的 --data-dir。
@@ -908,7 +908,7 @@ public class ApiServer {
             FANOUT_MAX, FANOUT_MAX, 60L, java.util.concurrent.TimeUnit.SECONDS,
             new java.util.concurrent.LinkedBlockingQueue<>(),
             r -> {
-                Thread t = new Thread(null, r, "meow-fanout", routes.SearchRoutes.STACK_BYTES);
+                Thread t = new Thread(null, r, "tv-fanout", routes.SearchRoutes.STACK_BYTES);
                 t.setDaemon(true);
                 return t;
             });
@@ -935,8 +935,8 @@ public class ApiServer {
     public static final String VERSION = resolveVersion();
 
     private static String resolveVersion() {
-        String v = System.getProperty("meow.version");
-        if (v == null || v.trim().isEmpty()) v = System.getenv("MEOW_VERSION");
+        String v = System.getProperty("tv.version");
+        if (v == null || v.trim().isEmpty()) v = System.getenv("TV_VERSION");
         if (v == null || v.trim().isEmpty()) v = firstVersionFile();
         return (v == null || v.trim().isEmpty()) ? "unknown" : v.trim();
     }
@@ -1008,7 +1008,7 @@ public class ApiServer {
             }
         }
         // 端口也可用环境变量覆盖（PC sidecar 友好）
-        String envPort = System.getenv("MEOW_PORT");
+        String envPort = System.getenv("TV_PORT");
         if (envPort != null && !envPort.trim().isEmpty()) {
             try {
                 port = Integer.parseInt(envPort.trim());
@@ -1019,7 +1019,7 @@ public class ApiServer {
         boot();
         String bind = "0.0.0.0";
         if (argBind != null && !argBind.isEmpty()) bind = argBind;
-        String envBind = System.getenv("MEOW_BIND");
+        String envBind = System.getenv("TV_BIND");
         if (envBind != null && !envBind.trim().isEmpty()) bind = envBind.trim();
         BIND_ADDR = bind;
 
@@ -1160,7 +1160,7 @@ public class ApiServer {
                     // 没人会中断它；真被中断也继续睡
                 }
             }
-        }, "meow-host-keeper");
+        }, "tv-host-keeper");
         keeper.setDaemon(false);
         keeper.start();
 
@@ -1214,7 +1214,7 @@ public class ApiServer {
                     System.out.println("[watchdog] " + t);
                 }
             }
-        }, "meow-host-watchdog");
+        }, "tv-host-watchdog");
         watchdog.setDaemon(true);
         WATCHDOG = watchdog;
         watchdog.start();
@@ -1317,19 +1317,19 @@ public class ApiServer {
      * 猜网段必然漏（用户就是被"Tailscale 的 100.x 不在 RFC1918 里"卡住的）。
      * 网络边界该由**部署者**声明，不该由代码猜。
      *
-     * <p>读取顺序：环境变量 `MEOW_CORS` → policy.json 的 `corsOrigins` → 默认 `*`。
+     * <p>读取顺序：环境变量 `TV_CORS` → policy.json 的 `corsOrigins` → 默认 `*`。
      * <ul>
-     *   <li>`MEOW_CORS=*` 或未设置 → 任何 Origin 都放行（本机自用 / 内网部署）</li>
-     *   <li>`MEOW_CORS=https://a.com,https://b.com` → 只放行这些（公网暴露时用）</li>
-     *   <li>`MEOW_CORS=none` → 只放行本机与各端壳，其余全拦（最严）</li>
+     *   <li>`TV_CORS=*` 或未设置 → 任何 Origin 都放行（本机自用 / 内网部署）</li>
+     *   <li>`TV_CORS=https://a.com,https://b.com` → 只放行这些（公网暴露时用）</li>
+     *   <li>`TV_CORS=none` → 只放行本机与各端壳，其余全拦（最严）</li>
      * </ul>
      *
      * <p>注意：CORS 只防"浏览器里的第三方页面"。任何能直连端口的人本来就能
-     * 用 curl 写，所以真正的访问控制是网络边界 + `MEOW_AUTH_TOKEN`（若需要）。
+     * 用 curl 写，所以真正的访问控制是网络边界 + `TV_AUTH_TOKEN`（若需要）。
      */
     /** 从环境变量/policy 解析出 CORS 策略。返回 null 表示"any"。 */
     private static String[] corsAllowList() {
-        String raw = System.getenv("MEOW_CORS");
+        String raw = System.getenv("TV_CORS");
         if (raw == null || raw.trim().isEmpty()) {
             // 兼容旧配置：policy.json 里显式写了 corsOrigins 才当白名单
             JSONArray p = loadPolicy().optJSONArray("corsOrigins");
@@ -1374,14 +1374,14 @@ public class ApiServer {
         // file:// 页面（TV WebView / 本地 HTML 壳）
         if (o.equals("null")) return origin;
         /*
-         * TV 内置页（WebViewAssetLoader）与 meow.local 永远放行：
+         * TV 内置页（WebViewAssetLoader）与 tv.local 永远放行：
          * 它们的来源既不是 http(s) 也不是任何"部署域名"，写进白名单也没法枚举。
          */
         if (o.startsWith("http://") || o.startsWith("https://")) {
             String host = hostOf(o);
             if (host.equals("localhost") || host.equals("127.0.0.1")
                     || host.equals("[::1]") || host.equals("::1")
-                    || host.equals("meow.local")) {
+                    || host.equals("tv.local")) {
                 return origin;
             }
             if (host.equals("appassets.androidplatform.net")
@@ -1560,14 +1560,14 @@ public class ApiServer {
      *
      * <p>为什么要支持环境变量（2026-10-30）：私有部署的惯例是"配置从
      * 环境注入"，改一个密钥不该要求找到数据目录手写文件再重启服务。
-     * 与本文件里 `MEOW_DANMAKU_API` / `MEOW_JS_RUNTIME` 同一套优先级：
+     * 与本文件里 `TV_DANMAKU_API` / `TV_JS_RUNTIME` 同一套优先级：
      * 环境变量非空则用它，否则回落 policy.json。
      *
      * <p>两处都返回空串 = 鉴权关闭（默认）。这是刻意的默认值：
      * 只监听 127.0.0.1 的单机自用不需要令牌，设了反而给自己添麻烦。
      */
     private static String authTokenExpected() {
-        String env = System.getenv("MEOW_AUTH_TOKEN");
+        String env = System.getenv("TV_AUTH_TOKEN");
         if (env != null && !env.trim().isEmpty()) return env.trim();
         return loadPolicy().optString("authToken", "");
     }
@@ -1629,7 +1629,7 @@ public class ApiServer {
         String origin = ex.getRequestHeaders().getFirst("Origin");
         if (origin == null || origin.trim().isEmpty()) return true;   // 非浏览器
         String o = origin.trim().toLowerCase();
-        // 默认策略是"完全不拦"（MEOW_CORS 未设置或为 *），直接放行。
+        // 默认策略是"完全不拦"（TV_CORS 未设置或为 *），直接放行。
         if (corsAllowList() == null) return true;
         /*
          * 配了白名单时才逐条判。判据与 CORS 下发共用同一个函数 ——
@@ -1637,7 +1637,7 @@ public class ApiServer {
          * 局域网/隧道部署时首页第一个 POST 就 403，整页空白）。
          *
          * 注意 CORS 只防"浏览器里的第三方页面"；能直连端口的人本来就能 curl，
-         * 真正的访问控制是网络边界与本函数之外的 MEOW_AUTH_TOKEN。
+         * 真正的访问控制是网络边界与本函数之外的 TV_AUTH_TOKEN。
          */
         return corsAllowedOrigin(o) != null;
     }
@@ -1645,7 +1645,7 @@ public class ApiServer {
     private static boolean authTokenMatches(HttpExchange ex) throws IOException {
         String expect = authTokenExpected();
         if (expect.isEmpty()) return true;
-        String got = ex.getRequestHeaders().getFirst("X-Meow-Token");
+        String got = ex.getRequestHeaders().getFirst("X-TV-Token");
         if (got == null || got.isEmpty()) {
             Map<String, String> q = query(ex);
             got = q.getOrDefault("token", "");
@@ -1721,8 +1721,8 @@ public class ApiServer {
         String traceGoal = "";
         try {
             traceId = ex.getRequestHeaders().getFirst(core.Trace.HEADER);
-            traceScene = ex.getRequestHeaders().getFirst("X-Meow-Scene");
-            traceGoal = ex.getRequestHeaders().getFirst("X-Meow-Goal");
+            traceScene = ex.getRequestHeaders().getFirst("X-TV-Scene");
+            traceGoal = ex.getRequestHeaders().getFirst("X-TV-Goal");
         } catch (Throwable ignored) {
         }
         core.Trace.begin(traceId, traceScene, traceGoal, tracePath);
@@ -1751,7 +1751,7 @@ public class ApiServer {
         // DELETE 必须在这里列出来：浏览器对 DELETE 一定先发预检，不在列表里
         // 收藏删除会被 CORS 挡在预检阶段（请求根本到不了后端）。
         h.add("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
-        h.add("Access-Control-Allow-Headers", "Content-Type,Range,X-Meow-Token,X-Meow-Trace,X-Meow-Scene,X-Meow-Goal");
+        h.add("Access-Control-Allow-Headers", "Content-Type,Range,X-TV-Token,X-TV-Trace,X-TV-Scene,X-TV-Goal");
         h.add("Access-Control-Expose-Headers",
                 "Content-Length,Content-Range,Accept-Ranges,"
                         + "X-Danmaku-Source,X-Danmaku-Count,X-Danmaku-Total,X-Danmaku-Empty,"
@@ -1816,7 +1816,7 @@ public class ApiServer {
             return;
         }
         if (!core.Trace.currentTraceId().isEmpty()) {
-            h.add("X-Meow-Trace", core.Trace.currentTraceId());
+            h.add("X-TV-Trace", core.Trace.currentTraceId());
         }
         // 访问日志：TV/PC 排查"配了地址但没反应"时，先看这里有没有请求进来。
         // 只打路径不打 query（弹幕/代理的 query 里有长 URL，会淹没日志）。
@@ -1846,10 +1846,10 @@ public class ApiServer {
 
         // 写操作鉴权（docs/25 S2）。默认 authToken 为空 = 关闭，保持既有部署
         // 可用；在 policy.json 里设 authToken 之后，所有写端点都要求
-        // X-Meow-Token（或 ?token=）。GET 一律不拦——进度读取在每次播放都会
+        // X-TV-Token（或 ?token=）。GET 一律不拦——进度读取在每次播放都会
         // 发生，给它加 key 只会让人把 token 写进 URL 日志里。
         if (writeRequiresAuth(method, path) && !authTokenMatches(ex)) {
-            sendJson(ex, 401, "{\"code\":-1,\"msg\":\"unauthorized: X-Meow-Token required\"}");
+            sendJson(ex, 401, "{\"code\":-1,\"msg\":\"unauthorized: X-TV-Token required\"}");
             return;
         }
 
@@ -2809,8 +2809,8 @@ public class ApiServer {
             String tok = authTokenExpected();
             o.put("authRequired", !tok.isEmpty());
             o.put("authSource", tok.isEmpty() ? "none"
-                    : (System.getenv("MEOW_AUTH_TOKEN") != null
-                       && !System.getenv("MEOW_AUTH_TOKEN").trim().isEmpty()) ? "env" : "policy");
+                    : (System.getenv("TV_AUTH_TOKEN") != null
+                       && !System.getenv("TV_AUTH_TOKEN").trim().isEmpty()) ? "env" : "policy");
             JSONArray disabled = new JSONArray();
             for (Map.Entry<String, routes.HealthRoutes.SiteHealth> e : routes.HealthRoutes.all().entrySet()) {
                 // 锁定的隐私源不列名字（数量统计也已经从 siteCount 里排除）。
@@ -3035,7 +3035,7 @@ public class ApiServer {
 
     private static long resolveGcGateBytes() {
         try {
-            String v = System.getProperty("meow.gcgate");
+            String v = System.getProperty("tv.gcgate");
             if (v != null && !v.trim().isEmpty()) {
                 long mb = Long.parseLong(v.trim());
                 return Math.max(0L, mb) * 1024L * 1024L;
@@ -4619,7 +4619,7 @@ public class ApiServer {
             c.setReadTimeout(2500);
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("Accept-Encoding", "identity");
-            c.setRequestProperty("User-Agent", "meow-egress/1");
+            c.setRequestProperty("User-Agent", "tv-egress/1");
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) return null;
             byte[] buf = new byte[4096];
@@ -5296,7 +5296,7 @@ public class ApiServer {
                     return;
                 }
             }
-        }, "meow-source-check");
+        }, "tv-source-check");
         t.setDaemon(true);
         t.start();
     }
@@ -5342,7 +5342,7 @@ public class ApiServer {
             java.util.concurrent.Future<JSONObject> obsFuture = null;
             if (observe) {
                 obsPool = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                    Thread t = new Thread(r, "meow-egress-observe");
+                    Thread t = new Thread(r, "tv-egress-observe");
                     t.setDaemon(true);
                     return t;
                 });
@@ -6367,7 +6367,7 @@ public class ApiServer {
         if (now - last < RT_PROBE_TTL_MS) return rtHealthy;
         if (!rtProbeAt.compareAndSet(last, now)) return rtHealthy;
         String base = loadPolicy().optString("jsRuntime", "");
-        if (base.isEmpty()) base = System.getenv().getOrDefault("MEOW_JS_RUNTIME", "");
+        if (base.isEmpty()) base = System.getenv().getOrDefault("TV_JS_RUNTIME", "");
         /*
          * 两条 `.js` 通道（TV 本机网关）：jsRuntime=QuickJS，drpyRuntimeAddr=Node。
          * "运行时可用"的判据必须是**至少一条通道活着** —— 只看 jsRuntime 时，
@@ -6463,7 +6463,7 @@ public class ApiServer {
             return rtPyCap == null || (Boolean) rtPyCap;
         }
         String base = loadPolicy().optString("jsRuntime", "");
-        if (base.isEmpty()) base = System.getenv().getOrDefault("MEOW_JS_RUNTIME", "");
+        if (base.isEmpty()) base = System.getenv().getOrDefault("TV_JS_RUNTIME", "");
         if (base.isEmpty()) {
             rtPyCap = Boolean.FALSE;
             return false;
@@ -6484,7 +6484,7 @@ public class ApiServer {
                     if (o.has("py")) {
                         py = o.optBoolean("py", true);
                         known = true;
-                    } else if ("meow-drpy".equals(o.optString("service", ""))) {
+                    } else if ("tv-drpy".equals(o.optString("service", ""))) {
                         // 老版 drpy 没写 caps 字段：它是纯 JS 运行时，不能当成支持 .py
                         py = false;
                         known = true;
@@ -6575,7 +6575,7 @@ public class ApiServer {
      */
     private static String runtimeStatusJson() {
         String base = loadPolicy().optString("jsRuntime", "");
-        if (base.isEmpty()) base = System.getenv().getOrDefault("MEOW_JS_RUNTIME", "");
+        if (base.isEmpty()) base = System.getenv().getOrDefault("TV_JS_RUNTIME", "");
         boolean ok = !base.isEmpty() && scriptRuntimeUsable();
         /*
          * 只在探测成功时问 caps：运行时连不上时 runtimeSupportsPy 会保守返回
@@ -6687,7 +6687,7 @@ public class ApiServer {
     private static volatile boolean scriptRuntimeBreakerOpenPreviously = false;
 
     /**
-     * Python 引擎地址（`policy.pyRuntimeAddr`，或环境变量 `MEOW_PY_RUNTIME`）。
+     * Python 引擎地址（`policy.pyRuntimeAddr`，或环境变量 `TV_PY_RUNTIME`）。
      *
      * <p>★ 键名是 <b>pyRuntimeAddr</b>，不是 pyRuntime：iOS 壳已经把
      * `policy.pyRuntime` 用作**启动状态对象**（`{state,error,at}`，见
@@ -6705,7 +6705,7 @@ public class ApiServer {
      *
      * <p>默认不需要配：drpy 已内置 Park 引擎（park-engine.js），`park:` 源
      * 直接走 jsRuntime。这里只是给"想拆独立引擎"的部署一个出口
-     * （policy.json 的 parkRuntimeAddr / 环境变量 MEOW_PARK_RUNTIME）。
+     * （policy.json 的 parkRuntimeAddr / 环境变量 TV_PARK_RUNTIME）。
      */
     private static String parkRuntimeAddr() {
         String a = "";
@@ -6714,7 +6714,7 @@ public class ApiServer {
         } catch (Throwable ignored) {
             /* policy 读失败按"没配"处理 */
         }
-        if (a.isEmpty()) a = System.getenv().getOrDefault("MEOW_PARK_RUNTIME", "").trim();
+        if (a.isEmpty()) a = System.getenv().getOrDefault("TV_PARK_RUNTIME", "").trim();
         return a.replaceAll("/$", "");
     }
 
@@ -6725,7 +6725,7 @@ public class ApiServer {
         } catch (Throwable ignored) {
             /* policy 读失败按"没配"处理，回落 jsRuntime */
         }
-        if (a.isEmpty()) a = System.getenv().getOrDefault("MEOW_PY_RUNTIME", "").trim();
+        if (a.isEmpty()) a = System.getenv().getOrDefault("TV_PY_RUNTIME", "").trim();
         return a.replaceAll("/$", "");
     }
 
@@ -6743,7 +6743,7 @@ public class ApiServer {
         } catch (Throwable ignored) {
             /* policy 读失败按"没配"处理 */
         }
-        if (a.isEmpty()) a = System.getenv().getOrDefault("MEOW_HGX_RUNTIME", "").trim();
+        if (a.isEmpty()) a = System.getenv().getOrDefault("TV_HGX_RUNTIME", "").trim();
         return a.replaceAll("/$", "");
     }
 
@@ -6784,7 +6784,7 @@ public class ApiServer {
             /* 状态文件没写/损坏都按没配处理 */
         }
         if (!policy.isEmpty()) return policy.replaceAll("/$", "");
-        return System.getenv().getOrDefault("MEOW_DRPY_RUNTIME", "").trim().replaceAll("/$", "");
+        return System.getenv().getOrDefault("TV_DRPY_RUNTIME", "").trim().replaceAll("/$", "");
     }
 
     /**
@@ -6865,7 +6865,7 @@ public class ApiServer {
             throws IOException {
         String jsBase = loadPolicy().optString("jsRuntime", "");
         // 不方便改 policy.json 的部署允许用环境变量兜底（指向 drpy 服务）
-        if (jsBase.isEmpty()) jsBase = System.getenv().getOrDefault("MEOW_JS_RUNTIME", "");
+        if (jsBase.isEmpty()) jsBase = System.getenv().getOrDefault("TV_JS_RUNTIME", "");
         /*
          * Park 引擎随 drpy 走：drpy 内置了 Park 引擎（park-engine.js），
          * `park:` 默认就发往 jsRuntime，部署里不用多一个服务。
@@ -7315,7 +7315,7 @@ public class ApiServer {
      * 两者都空就是真的没结果。
      */
     private static String invokeSearch(Object spider, String wd, String pg, String site) {
-        if (System.getenv("MEOW_DEBUG_INIT") != null) {
+        if (System.getenv("TV_DEBUG_INIT") != null) {
             System.out.println("[search] site=" + site + " wdLen=" + wd.length()
                     + " pg=" + pg + " spider=" + spider.getClass().getName()
                     + "@" + Integer.toHexString(System.identityHashCode(spider)));
@@ -8384,12 +8384,12 @@ public class ApiServer {
         if (host == null || host.isEmpty()) host = "127.0.0.1:9979";
         String proto = ex.getRequestHeaders().getFirst("X-Forwarded-Proto");
         if (proto == null || proto.trim().isEmpty()) proto = "http";
-        // 飞牛微应用（fnOS）经网关把 /app/meow/... 转到 unix socket，此时 Host 是
-        // NAS:5666，真正入口却在 /app/meow 下；不补前缀，m3u8 分片会被改写成站点根
+        // 飞牛微应用（fnOS）经网关把 /app/tv/... 转到 unix socket，此时 Host 是
+        // NAS:5666，真正入口却在 /app/tv 下；不补前缀，m3u8 分片会被改写成站点根
         // 地址（不属于本应用），播放必坏。TCP 直连没有该头，行为不变。
         //
         // ★ 同一层网关还常把端口丢掉（nginx `proxy_set_header Host $host` 只给主机名）。
-        // 实测 fnOS 5666：Host=nas.local（无端口）→ 分片被改写成 http://nas.local/app/meow/...
+        // 实测 fnOS 5666：Host=nas.local（无端口）→ 分片被改写成 http://nas.local/app/tv/...
         // → 打到 80 端口变成登录页 302，播放永远起不来。浏览器请求自带的 Origin/Referer
         // 是带端口的，主机名一致时优先用它（只换 authority，路径前缀仍走上面的头）。
         return externalOrigin(ex, host, proto) + forwardedPrefix(ex);
@@ -8778,16 +8778,16 @@ public class ApiServer {
              * 和 companion 用同一个偏好：走纯 Java 分片代理，不碰 Android 的 libwexproxy.so
              * （glibc 上必然 System.load 失败）。见 jvm.GuardShell.companionPrefsEnv 的注释。
              */
-            String mode = System.getenv("MEOW_GUARD_THREAD_PROXY");
+            String mode = System.getenv("TV_GUARD_THREAD_PROXY");
             seed.invoke(null, "pan.thread_proxy_mode",
                     mode == null || mode.trim().isEmpty() ? "java" : mode.trim());
             /*
              * pan.show_transcode：Guard 的网盘 play 是否把转码线路一起返回。
              * 115 原画直链的 moov 在文件尾，CDN 对第二次 Range 回 403，原生/
              * 转码都要读尾；打开这个偏好让源把 115 的转码播放地址也带出来。
-             * 默认 true；MEOW_GUARD_SHOW_TRANSCODE=false 可关。
+             * 默认 true；TV_GUARD_SHOW_TRANSCODE=false 可关。
              */
-            String transcode = System.getenv("MEOW_GUARD_SHOW_TRANSCODE");
+            String transcode = System.getenv("TV_GUARD_SHOW_TRANSCODE");
             seed.invoke(null, "pan.show_transcode",
                     transcode == null || transcode.trim().isEmpty() ? "true" : transcode.trim());
         } catch (Throwable ignored) {
@@ -9560,7 +9560,7 @@ public class ApiServer {
             c = (HttpURLConnection) core.Outbound.open(new URL(target));
             c.setConnectTimeout(cfg.enabled ? cfg.connectTimeoutMs : 8000);
             c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", "meow-proxy-test/1");
+            c.setRequestProperty("User-Agent", "tv-proxy-test/1");
             int code = c.getResponseCode();
             out.put("ok", true);
             out.put("code", code);
@@ -9961,12 +9961,12 @@ public class ApiServer {
              * 不能拼外部绝对基址：基址只能靠 Host/Referer/X-Forwarded-Proto 猜，而飞牛
              * App 走外网访问中继时三者互相矛盾——实测 Host 被改写成内网 IP
              * （192.168.1.20）、X-Forwarded-Proto 写 http，Referer 却还是
-             * https://office.xxx:58223/。猜错的结果是 http://192.168.1.20/app/meow/…
+             * https://office.xxx:58223/。猜错的结果是 http://192.168.1.20/app/tv/…
              * 打到 80 端口（无人监听），症状是 master 200、子清单/分片一条都不发
              * （hls.js levelLoadError），PC 浏览器走局域网 http 却正常。
              *
              * 只取网关注入的 X-Forwarded-Prefix：直连 30010 → /api/proxy/stream?…，
-             * 网关 → /app/meow/api/proxy/stream?…；协议/域名/端口全继承清单 URL，
+             * 网关 → /app/tv/api/proxy/stream?…；协议/域名/端口全继承清单 URL，
              * https 页面也就不会再拿到 http 子地址。
              */
             String selfBase = forwardedPrefix(ex);
@@ -10374,7 +10374,7 @@ public class ApiServer {
         }
         // 与转码同一条 SSRF 防线：公网部署不允许借后端探内网。
         if (!core.UrlSafety.isSafeMediaUrl(url)
-                && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+                && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
             out.put("ok", true).put("state", "unknown").put("reason", "unsafe");
             sendJson(ex, 200, out.toString());
             return;
@@ -10566,7 +10566,7 @@ public class ApiServer {
             return;
         }
         if (!core.UrlSafety.isSafeMediaUrl(src)
-                && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+                && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
             sendJson(ex, 403, "{\"code\":-1,\"msg\":\"url not allowed\"}");
             return;
         }
@@ -10980,7 +10980,7 @@ public class ApiServer {
             java.util.List<java.util.concurrent.Future<?>> fs = new java.util.ArrayList<>();
             for (String t : targets) fs.add(burstRun(gate, () -> tryConnect(t, alive)));
             for (java.util.concurrent.Future<?> f : fs) f.get();
-            // 常规端口零命中：补扫 30011（旧版 MEOW_BIND=0.0.0.0 部署的默认端口）
+            // 常规端口零命中：补扫 30011（旧版 TV_BIND=0.0.0.0 部署的默认端口）
             if (alive.isEmpty() && cap > 0) {
                 String sub = pairs.get(0)[1];
                 for (int ip = 1; ip <= 254; ip++) {
@@ -11344,7 +11344,7 @@ public class ApiServer {
                     java.util.concurrent.TimeUnit.SECONDS,
                     new java.util.concurrent.SynchronousQueue<>(),
                     r -> {
-                        Thread t = new Thread(r, "meow-burst");
+                        Thread t = new Thread(r, "tv-burst");
                         t.setDaemon(true);
                         return t;
                     });

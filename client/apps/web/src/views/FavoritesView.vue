@@ -354,18 +354,18 @@ async function clearAll() {
   saveHits({})
 }
 
-onMounted(() => window.addEventListener('meow:favorites-synced', onRemoteSynced))
+onMounted(() => window.addEventListener('tv:favorites-synced', onRemoteSynced))
 onMounted(() => {
   /*
    * 注册页面级返回钩子（管理模式下吃返回）。App 的 watch(route.path) 早于
    * 本组件 onMounted，必须回头通知它重算接管者（与 SearchView 同一约定）。
    */
     handleTvBackHere
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('meow:favorites-synced', onRemoteSynced)
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.removeEventListener('tv:favorites-synced', onRemoteSynced)
+  window.dispatchEvent(new Event('tv:tv-pageback'))
 })
 </script>
 

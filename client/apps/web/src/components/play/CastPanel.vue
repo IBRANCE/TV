@@ -75,7 +75,7 @@ function deviceKey(d: CastDev): string {
                 上次
               </span>
               <span
-                v-if="d.kind === 'meow'"
+                v-if="d.kind === 'tv'"
                 class="shrink-0 rounded bg-accent/20 px-1 py-0.5 text-[10px] text-accent"
               >
                 TV

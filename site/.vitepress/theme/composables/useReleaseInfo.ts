@@ -53,8 +53,8 @@ async function loadManifest() {
   generatedAt.value = (data.generated_at || '').slice(0, 10)
   if (!version.value) {
     version.value =
-      data.packages?.['meow-pc']?.version ||
-      data.packages?.['meow-tv']?.version ||
+      data.packages?.['tv-pc']?.version ||
+      data.packages?.['tv']?.version ||
       ''
   }
 }

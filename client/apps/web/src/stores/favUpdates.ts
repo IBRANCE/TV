@@ -12,7 +12,7 @@
  * 「打开收藏页/首页时顺手查一次」，用户能感知到的场景也就这些。
  */
 
-const KEY = 'meow.fav.remarks'
+const KEY = 'tv.fav.remarks'
 /** 两次全量检查的最小间隔。太频繁会被源站限流。 */
 const CHECK_INTERVAL_MS = 6 * 3600_000
 
@@ -90,12 +90,12 @@ function save(st: Store): void {
 /**
  * 检查结果变了 → 广播，让顶栏角标刷新。
  *
- * <p>为什么不用事件名 `meow:favorites-changed`：那个是"收藏条目变了"
+ * <p>为什么不用事件名 `tv:favorites-changed`：那个是"收藏条目变了"
  * （会触发同步回推），这里只是"更新状态变了"，不能混用，否则会自激。
  */
 function notifyChanged(): void {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:fav-updates-changed'))
+    window.dispatchEvent(new CustomEvent('tv:fav-updates-changed'))
   }
 }
 

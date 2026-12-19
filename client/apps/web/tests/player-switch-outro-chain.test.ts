@@ -45,11 +45,11 @@ describe('切集不因旧集位置触发片尾连锁跳', () => {
   it('换源后旧集的位置/时长被清零，新集起播不会立刻 ended', async () => {
     // 手动片尾标记：距结尾 176s（对应截图里的 44:09 / 47:05）
     localStorage.setItem(
-      'meow.skipmarks',
+      'tv.skipmarks',
       JSON.stringify({ 'src|100': { intro: 0, outro: 176, at: 1 } }),
     )
     // 用户设置是「立即跳」（0），所以一旦命中片尾区间会当场切集
-    localStorage.setItem('meow.prefs', JSON.stringify({ skipCountdown: 0 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ skipCountdown: 0 }))
     __resetPrefsCache()
 
     const w = mountPlayer({ src: 'https://cdn.example.com/ep8.mp4' })
@@ -88,10 +88,10 @@ describe('切集不因旧集位置触发片尾连锁跳', () => {
 
   it('新集自己播到片尾时仍会正常发 ended（不要修成永不再跳）', async () => {
     localStorage.setItem(
-      'meow.skipmarks',
+      'tv.skipmarks',
       JSON.stringify({ 'src|100': { intro: 0, outro: 176, at: 1 } }),
     )
-    localStorage.setItem('meow.prefs', JSON.stringify({ skipCountdown: 0 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ skipCountdown: 0 }))
     __resetPrefsCache()
 
     const w = mountPlayer({ src: 'https://cdn.example.com/ep8.mp4' })

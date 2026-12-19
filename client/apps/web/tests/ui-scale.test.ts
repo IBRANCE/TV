@@ -37,18 +37,18 @@ describe('界面缩放偏好', () => {
 
   it('prefs.uiScale 只接受白名单档位，野值回落 1', () => {
     // getPrefs() 有模块级缓存：每次改完 localStorage 都要重置，否则读到旧值
-    localStorage.setItem('meow.prefs', JSON.stringify({ uiScale: 1.3 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ uiScale: 1.3 }))
     __resetPrefsCache()
     expect(getPrefs().uiScale).toBe(1)
     // 数字字符串与其它数值型偏好同口径：Number() 后过白名单
-    localStorage.setItem('meow.prefs', JSON.stringify({ uiScale: '1.1' }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ uiScale: '1.1' }))
     __resetPrefsCache()
     expect(getPrefs().uiScale).toBe(1.1)
-    localStorage.setItem('meow.prefs', JSON.stringify({ uiScale: NaN }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ uiScale: NaN }))
     __resetPrefsCache()
     expect(getPrefs().uiScale).toBe(1)
     for (const s of UI_SCALES) {
-      localStorage.setItem('meow.prefs', JSON.stringify({ uiScale: s }))
+      localStorage.setItem('tv.prefs', JSON.stringify({ uiScale: s }))
       __resetPrefsCache()
       expect(getPrefs().uiScale).toBe(s)
     }
@@ -67,7 +67,7 @@ describe('界面缩放偏好', () => {
     expect(root.dataset.uiScale).toBeUndefined()
   })
 
-  it("setPref('uiScale') 后 meow:prefs 广播实时落到 <html>（不是死开关）", () => {
+  it("setPref('uiScale') 后 tv:prefs 广播实时落到 <html>（不是死开关）", () => {
     const root = document.documentElement
     syncUiScaleFromPrefs()
     expect(root.dataset.uiScale).toBeUndefined()
@@ -209,7 +209,7 @@ describe('缩放档位变化自愈', () => {
     const rs = readFileSync(RUST, 'utf8')
     const tsConst = ts.match(/export const SCALE_CHANGED_EVENT = '([^']+)'/)?.[1]
     const rsConst = rs.match(/const SCALE_CHANGED_EVENT: &str = "([^"]+)"/)?.[1]
-    expect(tsConst).toBe('meow-scale-changed')
+    expect(tsConst).toBe('tv-scale-changed')
     expect(rsConst).toBe(tsConst)
     expect(ts).toContain('addEventListener(SCALE_CHANGED_EVENT')
     expect(rs).toMatch(/new CustomEvent\('\{\}'/)
@@ -217,8 +217,8 @@ describe('缩放档位变化自愈', () => {
     // 去注释后，字面量只在常量定义处出现一次
     const tsCode = stripComments(ts).replace(/^\s*\/\/.*$/gm, '')
     const rsCode = rs.replace(/^\s*\/\/.*$/gm, '')
-    expect(countOf(tsCode, "'meow-scale-changed'")).toBe(1)
-    expect(countOf(rsCode, '"meow-scale-changed"')).toBe(1)
+    expect(countOf(tsCode, "'tv-scale-changed'")).toBe(1)
+    expect(countOf(rsCode, '"tv-scale-changed"')).toBe(1)
   })
 
   it('Rust 尾沿去抖：代号作废旧任务，最后一次稳定后才派发', () => {

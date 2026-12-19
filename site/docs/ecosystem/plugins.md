@@ -66,10 +66,10 @@ danmu-api 写 `danmakuApi`，ffmpeg 写 `ffmpegPath`）。
 - 下载缓存在 `plugins.d/download-cache/`：zip 的 sha256 与清单一致就直接复用，
   失败会换线路重下（不做断点续传）
 
-**目录布局**（Linux，`{appData}` = `~/.local/share/com.meow.tv`）
+**目录布局**（Linux，`{appData}` = `~/.local/share/com.tv.player`）
 
 ```
-~/.local/share/com.meow.tv/
+~/.local/share/com.tv.player/
 ├── plugins/                 生效目录
 │   ├── apiserver/
 │   └── node/

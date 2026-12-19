@@ -13,11 +13,11 @@ import { isLightWallpaper } from '@/stores/wallpapers'
  *
  * 用户选的图会：
  *   1. 用 canvas 缩到最长边 1920 并转 WebP（质量 0.82）
- *   2. 存进 localStorage 的 `meow.wallpaper.custom`
+ *   2. 存进 localStorage 的 `tv.wallpaper.custom`
  *   3. prefs 里只记 `wallpaper: 'custom'`
  *
  * 为什么不直接存原图：原图照片常 3-5MB，localStorage 上限一般 5MB，
- * 而且 meow.prefs 会进 WebDAV 备份，塞原图会让备份文件暴涨。
+ * 而且 tv.prefs 会进 WebDAV 备份，塞原图会让备份文件暴涨。
  * 单独一个 key 是为了让「恢复默认设置」不至于连用户上传的图一起清掉。
  */
 const props = defineProps<{

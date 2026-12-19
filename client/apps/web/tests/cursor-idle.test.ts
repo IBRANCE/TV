@@ -106,7 +106,7 @@ describe('三端接线', () => {
     expect(player).toContain('@pointerdown.passive="noteCursorActivity"')
     expect(player).toContain("watch([fullscreen, pseudoFs]")
     expect(player).toContain("'desktop_set_cursor_visible'")
-    expect(tokens).toContain('html.meow-cursor-none')
+    expect(tokens).toContain('html.tv-cursor-none')
   })
 
   it('PC 原生命令存在且注册', () => {

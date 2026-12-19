@@ -22,7 +22,7 @@ const mk = (site: string, id: string, at: number, name = ''): HistoryItem => ({
 
 describe('mergeHistory（历史并集）', () => {
   beforeEach(() => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
   })
 
@@ -52,7 +52,7 @@ describe('mergeHistory（历史并集）', () => {
   })
 
   it('超过上限时按时间截断', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 2 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 2 }))
     __resetPrefsCache()
     const out = mergeHistory([mk('A', '1', 1000), mk('A', '2', 2000)], [mk('A', '3', 3000)])
     expect(out).toHaveLength(2)
@@ -106,7 +106,7 @@ describe('mergeHistory（历史并集）', () => {
 describe('saveProgress / getProgress', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
     pushHistory({ site: 'A', siteName: 'A', vod_id: '1', vod_name: '片名', vod_pic: '' })
   })
@@ -155,7 +155,7 @@ describe('saveProgress / getProgress', () => {
 describe('pushHistory 不丢已有进度', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
     pushHistory({ site: 'A', siteName: 'A', vod_id: '1', vod_name: '片名', vod_pic: '' })
     saveProgress(
@@ -186,7 +186,7 @@ describe('mergeSearchWords', () => {
 describe('applyRemoteHistory（后端状态通道合并）', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
   })
 
@@ -230,14 +230,14 @@ describe('applyRemoteHistory（后端状态通道合并）', () => {
     expect(it.at).toBe(7000)
   })
 
-  it('不派发 meow:history-changed（否则拉取→上传→再拉取会死循环）', () => {
+  it('不派发 tv:history-changed（否则拉取→上传→再拉取会死循环）', () => {
     let fired = 0
     const on = () => fired++
-    window.addEventListener('meow:history-changed', on)
+    window.addEventListener('tv:history-changed', on)
     try {
       applyRemoteHistory([remoteItem()])
     } finally {
-      window.removeEventListener('meow:history-changed', on)
+      window.removeEventListener('tv:history-changed', on)
     }
     expect(fired).toBe(0)
   })
@@ -256,7 +256,7 @@ describe('applyRemoteHistory（后端状态通道合并）', () => {
 describe('换线路后同一集的进度必须还在', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
     pushHistory({ site: 'A', siteName: 'A', vod_id: '1', vod_name: '片名', vod_pic: '' })
   })
@@ -321,7 +321,7 @@ describe('换线路后同一集的进度必须还在', () => {
 describe('历史顺序：读出来必须是"新在前"（2026-11-05 用户要求逆序）', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
   })
 
@@ -330,7 +330,7 @@ describe('历史顺序：读出来必须是"新在前"（2026-11-05 用户要求
     // 那条移到最前 —— 一次进页面就把"最新在前"重排成"最旧在前"
     // （实测 OECT：10月29日 排在 11月2日 前面）。
     localStorage.setItem(
-      'meow.history.list',
+      'tv.history.list',
       JSON.stringify([mk('A', 'old', 1000), mk('A', 'mid', 2000), mk('A', 'new', 3000)]),
     )
     expect(listHistory().map((x) => x.vod_id)).toEqual(['new', 'mid', 'old'])
@@ -345,12 +345,12 @@ describe('历史顺序：读出来必须是"新在前"（2026-11-05 用户要求
     expect(listHistory().map((x) => x.vod_id)).toEqual(['3', '2', '1'])
   })
 
-  it('远端进度晚到时会广播 meow:history-synced（页面据此刷新空列表）', () => {
+  it('远端进度晚到时会广播 tv:history-synced（页面据此刷新空列表）', () => {
     let fired = 0
     const on = () => (fired += 1)
-    window.addEventListener('meow:history-synced', on)
+    window.addEventListener('tv:history-synced', on)
     applyRemoteHistory([{ ...mk('A', '1', 5000), pos: 60, ep_at: 5000 }])
-    window.removeEventListener('meow:history-synced', on)
+    window.removeEventListener('tv:history-synced', on)
     expect(fired).toBe(1)
     expect(listHistory()).toHaveLength(1)
   })

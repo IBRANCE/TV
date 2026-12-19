@@ -56,7 +56,7 @@ function emit(next: SyncStatus) {
   listeners.forEach((fn) => fn(next))
   // 自动同步产生了新快照时，设置页的备份列表需要刷新
   if (next.state === 'ok' && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:synced'))
+    window.dispatchEvent(new CustomEvent('tv:synced'))
   }
 }
 
@@ -195,7 +195,7 @@ export function mergeHistory(a: HistoryItem[], b: HistoryItem[]): HistoryItem[] 
 }
 
 function setLocalHistory(items: HistoryItem[]) {
-  localStorage.setItem('meow.history.list', JSON.stringify(items))
+  localStorage.setItem('tv.history.list', JSON.stringify(items))
 }
 
 /**
@@ -337,7 +337,7 @@ export async function pullSearchHistory(
   const merged = mergeSearchWords(local, remote)
   const before = new Set(local)
   const added = merged.filter((x) => !before.has(x)).length
-  // 静默写：拉取不是"用户搜了新词"，不能广播 meow:search-history 再触发上传
+  // 静默写：拉取不是"用户搜了新词"，不能广播 tv:search-history 再触发上传
   if (added) importSearchHistory(merged, { notify: false })
   return { added, total: merged.length }
 }
@@ -678,13 +678,13 @@ export function getLastPullError(): PullError | null {
 
 function setPullError(e: unknown): void {
   lastPullError = { at: Date.now(), message: e instanceof Error ? e.message : String(e) }
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('meow:sync-pull-error'))
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tv:sync-pull-error'))
 }
 
 function clearPullError(): void {
   if (!lastPullError) return
   lastPullError = null
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('meow:sync-pull-error'))
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tv:sync-pull-error'))
 }
 
 /**

@@ -1,5 +1,5 @@
 ---
-name: meow-release
+name: tv-release
 description: 发布TV Linux 桌面版时使用：确定版本号、写更新说明、本地构建 deb 与插件、上传 GitHub Release、核对 packages.json。用户说“发版/发个版/出新资产/提交推送并 tag”时先读本技能。
 metadata:
   type: skill
@@ -98,4 +98,4 @@ gh release create vx.y.z release/vx.y.z/* \
 - 构建单元唯一真源：`deploy/units.json`
 - 载荷契约：`deploy/payloads/README.md`
 - 客户端更新源与清单读取：`site/docs/dev/build-release.md`
-- 真机验收：`.agents/skills/meow-control/SKILL.md`
+- 真机验收：`.agents/skills/tv-control/SKILL.md`

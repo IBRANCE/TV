@@ -6,14 +6,14 @@
  *   · 日志是"行"，链路是"树"，两种浏览方式（轮询/展开）互斥；
  *   · TV 上多一层页签比多一个页面更难返回，独立路由更容易加返回键兜底。
  *
- * 数据全部只读：/api/trace、/api/metrics、meowDoctor、/api/diagnostics/bundle。
+ * 数据全部只读：/api/trace、/api/metrics、tvDoctor、/api/diagnostics/bundle。
  * 不在这里做任何写操作（重置健康/清缓存仍在设置页，需用户确认）。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiBase } from '@/api'
 import { listTraces, type TraceRecord } from '@/trace'
-import { meowDoctor, type DoctorCheck } from '@/ai/traceTools'
+import { tvDoctor, type DoctorCheck } from '@/ai/traceTools'
 import { readClientLogs, readEvents } from '@/api/logs'
 import {
   fetchSourceProbeState,
@@ -348,7 +348,7 @@ async function loadMetrics(): Promise<void> {
 async function runDoctor(): Promise<void> {
   doctorBusy.value = true
   try {
-    const r = await meowDoctor()
+    const r = await tvDoctor()
     checks.value = (r.data?.checks || []) as DoctorCheck[]
   } finally {
     doctorBusy.value = false
@@ -386,9 +386,9 @@ function clientSnapshot(): Record<string, unknown> {
 /** 诊断包下载：先把客户端现场 POST 给后端，再取 zip（包内含 client.json）。 */
 async function downloadBundle(): Promise<void> {
   try {
-    const token = localStorage.getItem('meow.authToken') || ''
+    const token = localStorage.getItem('tv.authToken') || ''
     const headers: Record<string, string> = {}
-    if (token) headers['X-Meow-Token'] = token
+    if (token) headers['X-TV-Token'] = token
     try {
       await fetch(`${apiBase()}/api/diagnostics/client`, {
         method: 'POST',
@@ -399,14 +399,14 @@ async function downloadBundle(): Promise<void> {
       /* 旧后端没有这个端点：仍然下载服务端部分 */
     }
     const r = await fetch(`${apiBase()}/api/diagnostics/bundle`, {
-      headers: token ? { 'X-Meow-Token': token } : undefined,
+      headers: token ? { 'X-TV-Token': token } : undefined,
     })
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
     const blob = await r.blob()
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'meow-diagnostics.zip'
+    a.download = 'tv-diagnostics.zip'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   } catch (e) {

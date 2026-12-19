@@ -48,8 +48,8 @@ Bridge.installClassLoaderIfAbsent()   ← 装 URLClassLoader（JVM）
 
 ## 三、落盘：数据目录
 
-Linux 桌面的数据目录是 `~/.local/share/com.meow.tv/data`（Tauri `app_data_dir()` +
-`data`；identifier `com.meow.tv`）。
+Linux 桌面的数据目录是 `~/.local/share/com.tv.player/data`（Tauri `app_data_dir()` +
+`data`；identifier `com.tv.player`）。
 
 ```
 data/
@@ -84,7 +84,7 @@ data/
 数据根目录的解析优先级（`server/host/src/shared/core/DataPaths.java`）：
 
 ```
--Dmeow.data  >  MEOW_DATA  >  --data-dir=...  >  ./data
+-Dtv.data  >  TV_DATA  >  --data-dir=...  >  ./data
 ```
 
 插件启动时由 manifest 的 `--data-dir={dataDir}` 传入；裸 `java ApiServer` 不加参数会落到
@@ -192,13 +192,13 @@ ApiServer 的 JVM 里跑**：宿主的线程池会让壳的远程配置请求被
 
 | 事实 | 症状 | 处理 |
 |---|---|---|
-| 网盘凭据读 `SharedPreferences("NewWexFnw_preferences")`（quark→`Wex_quark_cookie`、uc→`Wex_ucpan_cookie`、115→`Wex_pan115_cookie`，另有 baidu/189/139），原版由 App 的配置中心写入 | JVM 端没有那个界面，播放报「还没有配置夸克 Cookie」 | `data/netdisk-cookie.json`（0600）落盘 → `ApiServer` 启动/写入后 seed 到 `android.content.Context` 的静态种子表；companion 是独立 JVM，用 `MEOW_GUARD_PREFS`（`key:<base64url>;...`）带过去 |
+| 网盘凭据读 `SharedPreferences("NewWexFnw_preferences")`（quark→`Wex_quark_cookie`、uc→`Wex_ucpan_cookie`、115→`Wex_pan115_cookie`，另有 baidu/189/139），原版由 App 的配置中心写入 | JVM 端没有那个界面，播放报「还没有配置夸克 Cookie」 | `data/netdisk-cookie.json`（0600）落盘 → `ApiServer` 启动/写入后 seed 到 `android.content.Context` 的静态种子表；companion 是独立 JVM，用 `TV_GUARD_PREFS`（`key:<base64url>;...`）带过去 |
 | 壳的「Go 多线程」代理是 Android NDK 产物（`libwexproxy.so`，bionic 链接） | `System.load` 报 `ELFCLASS32`，播放报「Go 多线程未在启动阶段初始化完成」 | 种子 `pan.thread_proxy_mode=java`，走壳自带的纯 Java 分片代理 |
 
 ABI 细节：`merge.c0.f.g()` 只在「getprop=x86_64 且 `Build.CPU_ABI`=arm64-v8a」时返回 `x86_64`，
 纯 x86_64 设备反而落到 32 位 `x86`。**不要靠改 `Build.CPU_ABI` 绕**——就算 ABI 选对，Android 的
 `.so` 在 glibc 上也加载不了。`pan.thread_proxy_mode` 是壳自己支持的等价路径（同样 `thread`/`chunk`
-并发），默认 `java`；`MEOW_GUARD_THREAD_PROXY=go` 是逃生口（将来真有可加载的 so 时用）。
+并发），默认 `java`；`TV_GUARD_THREAD_PROXY=go` 是逃生口（将来真有可加载的 so 时用）。
 
 桌面端「设置 → 网盘账号」支持夸克 / UC / 115 扫码登录（Tauri 内嵌 WebView 窗，`netdisk_login_*` 命令）。
 登录态判据在 `lib.rs` 的 `netdisk_ready_cookies`：夸克/UC 看 `__puus`，115 看 `UID` + `CID` + `SEID`

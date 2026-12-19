@@ -114,7 +114,7 @@ Releases 页可以展开旧版本。应用内也能看：设置 →「关于」�
 跨大版本升级前建议先备份数据目录：
 
 ```bash
-cp -a ~/.local/share/com.meow.tv/data ~/tv-data-backup
+cp -a ~/.local/share/com.tv.player/data ~/tv-data-backup
 ```
 
 细节见 [备份与恢复](/guide/backup)。

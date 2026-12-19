@@ -16,7 +16,7 @@
  * 只按**频道名**记：同一个台在不同 m3u 里的 URL 每天变，按 URL 记永远对不上；
  * 频道名是用户能看到的稳定标识。
  */
-const KEY = 'meow.live.health.v1'
+const KEY = 'tv.live.health.v1'
 const MAX_ENTRIES = 2000
 const TTL_MS = 24 * 3600 * 1000
 /** 连续失败到这个数才灰显：单次失败可能只是网络抖动 */

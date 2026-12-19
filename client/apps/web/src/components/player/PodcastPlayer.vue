@@ -94,7 +94,7 @@ const sleepLabel = computed(() => {
 })
 
 function toast(text: string) {
-  window.dispatchEvent(new CustomEvent('meow:toast', { detail: text }))
+  window.dispatchEvent(new CustomEvent('tv:toast', { detail: text }))
 }
 
 /** 当前集主键：优先 playback.key；旧数据先按音频地址匹配，取不到才退回 index */
@@ -257,7 +257,7 @@ function persistProgress() {
   )
   // 页面据此刷新「继续收听」；timeupdate 节流期间重复派发无副作用
   window.dispatchEvent(
-    new CustomEvent('meow:podcast-progress', {
+    new CustomEvent('tv:podcast-progress', {
       detail: { feedUrl: p.feedUrl, index: p.index, key, position, duration: dur, played },
     }),
   )
@@ -451,8 +451,8 @@ function onLibraryChanged() {
 }
 
 onMounted(() => {
-  window.addEventListener('meow:podcast-play', onPlaybackChanged)
-  window.addEventListener('meow:podcast-changed', onLibraryChanged)
+  window.addEventListener('tv:podcast-play', onPlaybackChanged)
+  window.addEventListener('tv:podcast-changed', onLibraryChanged)
   window.addEventListener('keydown', onKeydown)
   setupMediaSession()
   playback.value = getPlayback()
@@ -460,8 +460,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('meow:podcast-play', onPlaybackChanged)
-  window.removeEventListener('meow:podcast-changed', onLibraryChanged)
+  window.removeEventListener('tv:podcast-play', onPlaybackChanged)
+  window.removeEventListener('tv:podcast-changed', onLibraryChanged)
   window.removeEventListener('keydown', onKeydown)
   teardownMediaSession()
   clearSleepTimer()

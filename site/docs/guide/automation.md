@@ -43,9 +43,9 @@ TV的 **Linux 桌面客户端**内置了一个 **MCP 服务**（Model Context Pr
 3. 调用工具（推荐用仓库里的统一客户端）：
 
    ```bash
-   python smoke/meow_mcp.py probe                 # 自动发现本机桌面端的 MCP
-   python smoke/meow_mcp.py tools --target pc     # 列出 18 个 pc_* 工具
-   python smoke/meow_mcp.py call pc_eval --target pc \
+   python smoke/tv_mcp.py probe                 # 自动发现本机桌面端的 MCP
+   python smoke/tv_mcp.py tools --target pc     # 列出 18 个 pc_* 工具
+   python smoke/tv_mcp.py call pc_eval --target pc \
      --args '{"expression":"location.hash"}'
    ```
 
@@ -71,16 +71,16 @@ curl -s -X POST http://127.0.0.1:9339/mcp \
 `pc_backend` 看后端地址与 health；`pc_console` 读页面 JS 报错，`pc_network` 读请求记录；
 `pc_danmaku` 读弹幕画布状态（canvas 内容 DOM 读不到）；`pc_perf` 读导航与请求耗时统计（p50/p90/p99、最慢的几条）。
 
-另有 13 个业务工具：`meow_state`、`meow_logs`、`meow_diagnose`、`meow_search`、
-`meow_play`、`meow_sources`、`meow_library`、`meow_live`、`meow_danmaku`、`meow_cache`、`meow_doctor`、`meow_trace`、
-`meow_source_probe`（源探测：探活 → tab/列表/剧集 → 播放；`depth=sample` 每站覆盖、随机抽检一集）。
-建议任何任务先调 `meow_state` 建立上下文。
+另有 13 个业务工具：`tv_state`、`tv_logs`、`tv_diagnose`、`tv_search`、
+`tv_play`、`tv_sources`、`tv_library`、`tv_live`、`tv_danmaku`、`tv_cache`、`tv_doctor`、`tv_trace`、
+`tv_source_probe`（源探测：探活 → tab/列表/剧集 → 播放；`depth=sample` 每站覆盖、随机抽检一集）。
+建议任何任务先调 `tv_state` 建立上下文。
 
 ## 给 AI 安装 Skill
 
-仓库里带了一份现成的控制技能：`.agents/skills/meow-control/SKILL.md`，客户端实现是
-`.agents/skills/meow-control/scripts/meow_mcp.py`（纯标准库、无第三方依赖）；
-`smoke/meow_mcp.py` 是同一实现的兼容入口，老命令不用改。
+仓库里带了一份现成的控制技能：`.agents/skills/tv-control/SKILL.md`，客户端实现是
+`.agents/skills/tv-control/scripts/tv_mcp.py`（纯标准库、无第三方依赖）；
+`smoke/tv_mcp.py` 是同一实现的兼容入口，老命令不用改。
 
 支持 `.agents/skills/` 的宿主会直接发现项目内技能，通常在仓库里打开就能用，不用另装。
 仓库副本是唯一真源：仓库更新后如拷过别处，要重新拷一次；两处不一致时以仓库为准。

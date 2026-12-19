@@ -277,13 +277,13 @@ async function saveWebScan() {
  * 存在本设备 localStorage，**不进备份也不跨端同步**——它是凭据，跟着
  * WebDAV 同步等于把钥匙放进备份文件里。
  */
-const authToken = ref(localStorage.getItem('meow.authToken') || '')
+const authToken = ref(localStorage.getItem('tv.authToken') || '')
 const authSaved = ref(false)
 let authSavedTimer: number | undefined
 function saveAuthToken() {
   const v = authToken.value.trim()
-  if (v) localStorage.setItem('meow.authToken', v)
-  else localStorage.removeItem('meow.authToken')
+  if (v) localStorage.setItem('tv.authToken', v)
+  else localStorage.removeItem('tv.authToken')
   authSaved.value = true
   clearTimeout(authSavedTimer)
   authSavedTimer = window.setTimeout(() => (authSaved.value = false), 2000)

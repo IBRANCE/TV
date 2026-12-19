@@ -28,8 +28,8 @@ const LIST: Site[] = Array.from({ length: 215 }, (_, i) => site(i))
 
 // 排序 / 最近使用会写 localStorage，单测之间隔离；不打别的用例的键
 beforeEach(() => {
-  localStorage.removeItem('meow.sitePicker.sort')
-  localStorage.removeItem('meow.sitePicker.recent')
+  localStorage.removeItem('tv.sitePicker.sort')
+  localStorage.removeItem('tv.sitePicker.recent')
 })
 
 describe('sitePickerPage 纯函数', () => {
@@ -169,7 +169,7 @@ describe('SitePickerDialog 搜索与排序', () => {
     await w.get('[data-sort="name-asc"]').trigger('click')
     await flushPromises()
     expect(w.findAll('[data-site-card]').map((c) => c.attributes('data-site-card'))).toEqual(['a', 'm', 'z'])
-    expect(localStorage.getItem('meow.sitePicker.sort')).toBe('"name-asc"')
+    expect(localStorage.getItem('tv.sitePicker.sort')).toBe('"name-asc"')
     w.unmount()
   })
 })

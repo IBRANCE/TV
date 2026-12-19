@@ -170,7 +170,7 @@ public final class SourceProbeRoutes {
      * 占满就把搜索也堵死。固定 4 线程 + 每站串行四步，慢但可控。
      */
     private static final ExecutorService PROBE_POOL = Executors.newFixedThreadPool(4, r -> {
-        Thread t = new Thread(null, r, "meow-source-probe", 8L * 1024 * 1024);
+        Thread t = new Thread(null, r, "tv-source-probe", 8L * 1024 * 1024);
         t.setDaemon(true);
         return t;
     });
@@ -1248,7 +1248,7 @@ public final class SourceProbeRoutes {
                 out.put("ok", true).put("reason", "非 http 地址，未验证");
                 return out;
             }
-            if (!UrlSafety.isSafeMediaUrl(url) && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+            if (!UrlSafety.isSafeMediaUrl(url) && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
                 out.put("ok", true).put("reason", "私网 URL，未验证");
                 return out;
             }
@@ -1310,7 +1310,7 @@ public final class SourceProbeRoutes {
         JSONObject out = new JSONObject();
         HttpURLConnection c = null;
         try {
-            if (!UrlSafety.isSafeMediaUrl(url) && !Boolean.getBoolean("meow.test.allowLoopbackCache")) {
+            if (!UrlSafety.isSafeMediaUrl(url) && !Boolean.getBoolean("tv.test.allowLoopbackCache")) {
                 out.put("ok", true).put("reason", "私网 URL，未验证");
                 return out;
             }

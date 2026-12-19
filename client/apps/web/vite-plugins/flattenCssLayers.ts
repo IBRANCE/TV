@@ -19,7 +19,7 @@ import type { Plugin } from 'vite'
  */
 export function flattenCssLayers(): Plugin {
   return {
-    name: 'meow-flatten-css-layers',
+    name: 'tv-flatten-css-layers',
     enforce: 'post',
     apply: 'build',
     generateBundle(_options, bundle) {

@@ -17,12 +17,12 @@
 
 import type { PodcastFeed } from '@/api/podcast'
 
-const LIBRARY_KEY = 'meow.podcast.library'
-const PLAY_KEY = 'meow.podcast.play'
-const PROGRESS_KEY = 'meow.podcast.progress'
-const SPEED_KEY = 'meow.podcast.speed'
+const LIBRARY_KEY = 'tv.podcast.library'
+const PLAY_KEY = 'tv.podcast.play'
+const PROGRESS_KEY = 'tv.podcast.progress'
+const SPEED_KEY = 'tv.podcast.speed'
 const PODCAST_KEYS: readonly string[] = [LIBRARY_KEY, PLAY_KEY, PROGRESS_KEY, SPEED_KEY]
-const DB_NAME = 'meow-podcast'
+const DB_NAME = 'tv-podcast'
 const DB_STORE = 'kv'
 const DB_VERSION = 1
 /** IndexedDB 打不开时宁可回落 localStorage，也不能把首屏卡在这里 */
@@ -35,8 +35,8 @@ const DB_OPEN_TIMEOUT = 3000
  */
 const MAX_EPISODE_DESC = 600
 const MAX_SHOW_DESC = 2000
-const CHANGE_EVENT = 'meow:podcast-changed'
-const PLAY_EVENT = 'meow:podcast-play'
+const CHANGE_EVENT = 'tv:podcast-changed'
+const PLAY_EVENT = 'tv:podcast-play'
 
 export interface PodcastLibraryItem {
   feedUrl: string
@@ -300,7 +300,7 @@ function notifyQuotaFailure(): void {
   if (now - lastQuotaToastAt < QUOTA_TOAST_INTERVAL) return
   lastQuotaToastAt = now
   window.dispatchEvent(
-    new CustomEvent('meow:toast', { detail: '本地资料库保存失败，可能是存储空间不足' }),
+    new CustomEvent('tv:toast', { detail: '本地资料库保存失败，可能是存储空间不足' }),
   )
 }
 

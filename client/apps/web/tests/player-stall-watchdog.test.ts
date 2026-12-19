@@ -39,7 +39,7 @@ beforeEach(() => {
   __resetPrefsCache()
   localStorage.clear()
   document.documentElement.removeAttribute('data-tv')
-  ;(window as any).__meowTvKeyOwner = false
+  ;(window as any).__tvKeyOwner = false
 })
 
 describe('假死看门狗：有 metadata 但 12 秒无进展要判死', () => {

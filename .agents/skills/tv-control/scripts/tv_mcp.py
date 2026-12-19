@@ -28,20 +28,20 @@ TV 端相反：它由 `DebugServer` 自己起服务并把端口打进 `/health`�
 ## 用法
 
     # 只探活，看两边都找到没有
-    python smoke/meow_mcp.py probe
+    python smoke/tv_mcp.py probe
 
     # 列工具
-    python smoke/meow_mcp.py tools --target pc
-    python smoke/meow_mcp.py tools --target tv --host 127.0.0.1 --port 19777 --token debug0000000auto
+    python smoke/tv_mcp.py tools --target pc
+    python smoke/tv_mcp.py tools --target tv --host 127.0.0.1 --port 19777 --token debug0000000auto
 
     # 调工具（两端同一条命令，只换 target）
     #   注意 PC 没有 pc_state —— 页面状态用 pc_eval 取（expression 而非 js）
-    python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
-    python smoke/meow_mcp.py call tv_state --target tv --host 127.0.0.1 --port 19777 --token debug0000000auto
+    python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
+    python smoke/tv_mcp.py call tv_state --target tv --host 127.0.0.1 --port 19777 --token debug0000000auto
 
     # TV 走 adb forward 的例子（模拟器/投影仪没有可路由 IP 时）
     adb forward tcp:19777 tcp:9977
-    python smoke/meow_mcp.py call --target tv tv_network --port 19777 --token debug0000000auto
+    python smoke/tv_mcp.py call --target tv tv_network --port 19777 --token debug0000000auto
 
 退出码：0 成功 / 1 失败 / 2 找不到服务
 """
@@ -79,7 +79,7 @@ class Endpoint:
         body = json.dumps(payload).encode('utf-8')
         headers = {'Content-Type': 'application/json'}
         if self.token:
-            headers['X-Meow-Token'] = self.token
+            headers['X-TV-Token'] = self.token
         req = urllib.request.Request(self.url, data=body, headers=headers, method='POST')
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode('utf-8', 'replace'))
@@ -88,7 +88,7 @@ class Endpoint:
         base = self.url[:-4] if self.url.endswith('/mcp') else self.url
         headers = {}
         if self.token:
-            headers['X-Meow-Token'] = self.token
+            headers['X-TV-Token'] = self.token
         req = urllib.request.Request(base + path, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode('utf-8', 'replace'))
@@ -108,7 +108,7 @@ class Endpoint:
         return self.rpc('initialize', {
             'protocolVersion': '2024-11-05',
             'capabilities': {},
-            'clientInfo': {'name': 'meow-mcp-client', 'version': '1.0'},
+            'clientInfo': {'name': 'tv-mcp-client', 'version': '1.0'},
         })
 
     def tools(self):
@@ -308,13 +308,13 @@ def main():
     # 一旦写在选项后面就解析不了，而人自然是先打工具名）。
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument('--target', choices=['pc', 'tv'], default='pc')
-    common.add_argument('--host', default=os.environ.get('MEOW_TV_HOST', ''),
-                        help='TV 地址（也可用环境变量 MEOW_TV_HOST）')
+    common.add_argument('--host', default=os.environ.get('TV_HOST', ''),
+                        help='TV 地址（也可用环境变量 TV_HOST）')
     common.add_argument('--port', type=int,
-                        default=int(os.environ.get('MEOW_TV_PORT', '9977')),
+                        default=int(os.environ.get('TV_PORT', '9977')),
                         help='TV 调试端口，默认 9977')
-    common.add_argument('--token', default=os.environ.get('MEOW_TV_TOKEN', ''),
-                        help='TV 令牌（也可用 MEOW_TV_TOKEN）')
+    common.add_argument('--token', default=os.environ.get('TV_TOKEN', ''),
+                        help='TV 令牌（也可用 TV_TOKEN）')
 
     sub = ap.add_subparsers(dest='command', required=True)
     sub.add_parser('probe', parents=[common], help='探活：自动找 PC，按参数连 TV')

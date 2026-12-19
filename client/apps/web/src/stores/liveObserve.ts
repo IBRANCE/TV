@@ -19,7 +19,7 @@
 import { normChannelName } from '@/api/liveMerge'
 import { postLiveObserve, type LiveObserveRecord } from '@/api/index'
 
-const KEY = 'meow.live.observe.v1'
+const KEY = 'tv.live.observe.v1'
 /** 条数上限：localStorage 5MB 配额是直播页一堆 key 共享的，打爆会连累别人 */
 const MAX_ENTRIES = 2000
 /** 30 天前的观测没有消费价值（探活免测窗口才 7 天） */

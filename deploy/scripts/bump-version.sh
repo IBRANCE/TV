@@ -52,7 +52,7 @@ done
 
 # ---------------------------------------------------------------- 清单定义
 # 7 处版本号。Cargo.lock 用 awk 单独处理：第三方包（如 dbus）也可能恰好同版本，
-# 只能动 tv-player 那条。crate 名历史上是 meow-player，两个都认，避免改名后再漂。
+# 只能动 tv-player 那条。crate 名历史上是 tv-player，两个都认，避免改名后再漂。
 ENTRIES=(
     'client/package.json'
     'client/apps/web/package.json'
@@ -102,7 +102,7 @@ generate() {
                 END {
                     for (i = 1; i <= NR; i++) {
                         l = line[i]; sub(/\r$/, "", l)
-                        if (i < NR && l ~ /^name = "(tv|meow)-player"[[:space:]]*$/) {
+                        if (i < NR && l ~ /^name = "(tv|tv)-player"[[:space:]]*$/) {
                             n = line[i + 1]; sub(/\r$/, "", n)
                             if (n == "version = \"" old "\"") {
                                 print line[i]

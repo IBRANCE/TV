@@ -239,7 +239,7 @@ export interface MediaProbeResult {
 }
 
 const probeCache = new Map<string, MediaProbeResult>()
-const PROBE_LS_KEY = 'meow.probe'
+const PROBE_LS_KEY = 'tv.probe'
 
 /*
  * 探测结果同时落 localStorage（2026-11-23）：10-bit 的"起播前拦截"要靠它。
@@ -1290,7 +1290,7 @@ export function posterUrl(src: string, size: 'l' | 'm' | 's' = 'l'): string {
  * 把已生成的代理地址抬成大图（卡片存的是 m_，详情头图要 l_）。
  *
  * 入参形如 `…/api/proxy/image?url=<encoded>&referer=…`；不是代理地址
- * （例如 TV 原生镜像的 `http://meow.local/...`）原样返回。
+ * （例如 TV 原生镜像的 `http://tv.local/...`）原样返回。
  */
 export function posterBig(url: string): string {
   if (!url) return ''
@@ -1516,7 +1516,7 @@ export async function removeCache(id: string): Promise<boolean> {
  * 导出为单个文件的下载地址（Web 端直接交给浏览器下载）。
  *
  * 后端按 ffmpeg 可用性决定格式：有则 mp4（-c copy remux），无则拼成单个 .ts。
- * 响应头 `X-Meow-Export-Format` 说明实际格式，但浏览器下载拿不到响应头——
+ * 响应头 `X-TV-Export-Format` 说明实际格式，但浏览器下载拿不到响应头——
  * 所以 Web 端只用它下载，格式提示交给 PC/TV 那条能读到 header 的路径。
  */
 export function cacheExportUrl(id: string): string {
@@ -1774,11 +1774,11 @@ export interface CastDevice {
   /** 设备稳定标识，跨重启不变。 */
   udn?: string
   type?: string
-  /** dlna=标准渲染器；meow=装了我们的设备（走会话 API）。 */
-  kind?: 'dlna' | 'meow'
-  /** meow 设备基地址（http://ip:port）。 */
+  /** dlna=标准渲染器；tv=装了我们的设备（走会话 API）。 */
+  kind?: 'dlna' | 'tv'
+  /** tv 设备基地址（http://ip:port）。 */
   base?: string
-  /** meow 设备一次性令牌。 */
+  /** tv 设备一次性令牌。 */
   token?: string
 }
 
@@ -1888,7 +1888,7 @@ export interface CastMedia {
   originUrl?: string
 }
 
-function meowUrl(dev: CastDevice, path: string, extra = ''): string {
+function tvUrl(dev: CastDevice, path: string, extra = ''): string {
   const base = (dev.base || '').replace(/\/$/, '')
   const ct = dev.token ? `ct=${encodeURIComponent(dev.token)}` : ''
   const q = [ct, extra].filter(Boolean).join('&')
@@ -1909,12 +1909,12 @@ export interface CastSender {
  * 判断当前投屏来源是 PC / TV / Web，并给出可读名称。
  *
  * Build.MANUFACTURER + MODEL）；PC 是 Tauri 壳；其余一律按 Web 处理。
- * 名称可以被 `localStorage['meow.cast.senderName']` 覆盖（多设备同名时用）。
+ * 名称可以被 `localStorage['tv.cast.senderName']` 覆盖（多设备同名时用）。
  */
 export function castSenderIdentity(): CastSender {
   let custom = ''
   try {
-    custom = (localStorage.getItem('meow.cast.senderName') || '').trim()
+    custom = (localStorage.getItem('tv.cast.senderName') || '').trim()
   } catch {
     /* 隐私模式可能禁用 localStorage */
   }
@@ -1929,7 +1929,7 @@ export async function castSessionPlay(
   sender?: CastSender,
 ): Promise<{ ok: boolean; sessionId?: string; state?: string; msg?: string }> {
   try {
-    const r = await fetch(meowUrl(device, '/api/cast/session'), {
+    const r = await fetch(tvUrl(device, '/api/cast/session'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ media, sender: sender || castSenderIdentity() }),
@@ -1947,7 +1947,7 @@ export async function castSessionStatus(
   sessionId: string,
 ): Promise<CastStatus> {
   try {
-    const r = await fetch(meowUrl(device, '/api/cast/session', `id=${encodeURIComponent(sessionId)}`))
+    const r = await fetch(tvUrl(device, '/api/cast/session', `id=${encodeURIComponent(sessionId)}`))
     if (!r.ok) return { ok: false, msg: `HTTP ${r.status}` }
     const j = (await r.json()) as CastStatus & { position?: number; duration?: number }
     return j
@@ -1964,7 +1964,7 @@ export async function castSessionCommand(
   value?: number,
 ): Promise<{ ok: boolean; msg?: string }> {
   try {
-    const r = await fetch(meowUrl(device, '/api/cast/command'), {
+    const r = await fetch(tvUrl(device, '/api/cast/command'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sessionId, action, value }),

@@ -1,6 +1,6 @@
 # pyrt · Python 源侧车
 
-给 meow 后端当 `jsRuntime` 用的 Python 运行时。**一个地址同时服务两种源**：
+给 tv 后端当 `jsRuntime` 用的 Python 运行时。**一个地址同时服务两种源**：
 
 | 源类型 | 处理 |
 |---|---|

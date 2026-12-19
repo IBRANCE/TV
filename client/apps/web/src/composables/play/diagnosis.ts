@@ -8,7 +8,7 @@ import { ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { Router } from 'vue-router'
 import { explainDiagnosis } from '@/ai/llm'
-import { meowDiagnose } from '@/ai/tools'
+import { tvDiagnose } from '@/ai/tools'
 import type { Diagnosis } from '@/ai/diagnose'
 import type { PlayErrorKind } from '@/utils/playError'
 import type { PlayResult } from '@/api/types'
@@ -50,7 +50,7 @@ async function runDiagnosis() {
   explainText.value = ''
   await new Promise((r) => setTimeout(r, 260))
   try {
-    const r = await meowDiagnose({
+    const r = await tvDiagnose({
       line: flag.value,
       lines: lines.value.map((l) => l.name),
       watchdogFired:

@@ -67,7 +67,7 @@ describe('parseCommand：必须拒绝的', () => {
 
   it('不认识的命令名（不能猜）', () => {
     expect(parseCommand('/state')).toBeNull()
-    expect(parseCommand('/meow_search 庆余年')).toBeNull()
+    expect(parseCommand('/tv_search 庆余年')).toBeNull()
     expect(parseCommand('/xyz')).toBeNull()
   })
 
@@ -146,9 +146,9 @@ describe('parseLogsArg：级别 / 关键词 / tag: 前缀', () => {
 })
 
 /**
- * ★ 防漂移门禁：新增 `meow_*` 工具时必须补中文标签。
+ * ★ 防漂移门禁：新增 `tv_*` 工具时必须补中文标签。
  *
- * 没有这道门禁，`trace` 会在界面上冒出 `meow_xxx` —— 用户看到的是内部名字，
+ * 没有这道门禁，`trace` 会在界面上冒出 `tv_xxx` —— 用户看到的是内部名字，
  * 和命令列表里的「搜索/诊断」两套叫法并存。
  */
 describe('TOOL_LABEL 与 TOOL_DEFS 同步', () => {
@@ -157,14 +157,14 @@ describe('TOOL_LABEL 与 TOOL_DEFS 同步', () => {
     expect(missing, `缺中文标签：${missing.join('、')}`).toEqual([])
   })
 
-  it('标签里不留 meow_ 前缀（那是给模型看的实现名）', () => {
+  it('标签里不留 tv_ 前缀（那是给模型看的实现名）', () => {
     for (const [name, label] of Object.entries(TOOL_LABEL)) {
-      expect(label, `${name} 的标签还是内部名`).not.toMatch(/^meow_/)
+      expect(label, `${name} 的标签还是内部名`).not.toMatch(/^tv_/)
     }
   })
 
   it('未知名字原样返回，不能显示空白', () => {
-    expect(toolLabel('meow_unknown')).toBe('meow_unknown')
-    expect(toolLabel('meow_search')).toBe('搜索')
+    expect(toolLabel('tv_unknown')).toBe('tv_unknown')
+    expect(toolLabel('tv_search')).toBe('搜索')
   })
 })

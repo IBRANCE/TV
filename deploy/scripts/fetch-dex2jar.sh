@@ -28,7 +28,7 @@ DEST="${1:-$ROOT/server/tools/dex2jar}"
 VERSION="${DEX2JAR_VERSION:-2.4}"
 # 收编到自有 Release（toolchain-v1，SHA256 与上游一致），上游断供/被墙不影响构建；
 # 想直连上游时 DEX2JAR_URL=https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip
-URL="${DEX2JAR_URL:-https://github.com/IBRANCE/meow-sources-hub/releases/download/toolchain-v1/dex-tools-v${VERSION}.zip}"
+URL="${DEX2JAR_URL:-https://github.com/IBRANCE/tv-sources-hub/releases/download/toolchain-v1/dex-tools-v${VERSION}.zip}"
 SHA="ee7c45eb3c1d2474a6145d8d447e651a736a22d9664b6d3d3be5a5a817dda23a"
 
 # 白名单：dex→jar 转换必需 + 3 个保险。改这里必须同步

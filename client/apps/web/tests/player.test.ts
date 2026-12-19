@@ -550,15 +550,15 @@ describe('点击与键盘不误伤', () => {
  * 但是还没来得及选到位置呢。」
  *
  * 根因不是定时器写错，而是**焦点移动根本不经过播放器**：
- * 控制栏显示时存在 `.meow-tv-focus`，tv-nav 的 dispatchKey 看到焦点框
+ * 控制栏显示时存在 `.tv-focus`，tv-nav 的 dispatchKey 看到焦点框
  * 就直接把方向键消费去 move()，播放器的 keydown 永远收不到那一按。
  * 于是 wake() 没被调用，5 秒定时器照原计划走完。
  *
- * 修法两道：tv-nav 移焦点后广播 `meow:tv-focus`（页面订阅续期）+
+ * 修法两道：tv-nav 移焦点后广播 `tv:tv-focus`（页面订阅续期）+
  * 定时器到期时再检查一次"焦点框还在控制栏里且刚操作过"。
  */
 describe('TV 控制栏：焦点移动必须重置隐藏计时', () => {
-  // isTvEnv() 判 documentElement.dataset.tv === '1' 或 UA 含 MeowTV。
+  // isTvEnv() 判 documentElement.dataset.tv === '1' 或 UA 含 TV。
   // 不标这一下，clearTvFocus / 续期分支整个不会执行，测试会假通过。
   beforeEach(() => {
     document.documentElement.dataset.tv = '1'
@@ -572,13 +572,13 @@ describe('TV 控制栏：焦点移动必须重置隐藏计时', () => {
     const scope = document.createElement('div')
     scope.setAttribute('data-tv-scope', 'ctrl')
     const btn = document.createElement('button')
-    btn.className = 'meow-tv-focus'
+    btn.className = 'tv-focus'
     scope.appendChild(btn)
     host.appendChild(scope)
     return scope
   }
 
-  it('广播 meow:tv-focus 后，控制栏在静默期结束时不会消失', async () => {
+  it('广播 tv:tv-focus 后，控制栏在静默期结束时不会消失', async () => {
     vi.useFakeTimers()
     const w = mountPlayer()
     const v = fakeMedia(w)
@@ -592,7 +592,7 @@ describe('TV 控制栏：焦点移动必须重置隐藏计时', () => {
 
     // 4.5 秒时来一次"焦点移动"，应当续期
     vi.advanceTimersByTime(4500)
-    window.dispatchEvent(new CustomEvent('meow:tv-focus'))
+    window.dispatchEvent(new CustomEvent('tv:tv-focus'))
     await w.vm.$nextTick()
 
     // 再过 4 秒（距第一次唤出已 8.5s，但距最后一次操作只有 4s）
@@ -600,7 +600,7 @@ describe('TV 控制栏：焦点移动必须重置隐藏计时', () => {
     await w.vm.$nextTick()
 
     // 控制栏仍在（有焦点框 + 刚操作过）
-    expect(document.querySelector('[data-tv-scope="ctrl"] .meow-tv-focus')).toBeTruthy()
+    expect(document.querySelector('[data-tv-scope="ctrl"] .tv-focus')).toBeTruthy()
 
     w.unmount()
     vi.useRealTimers()

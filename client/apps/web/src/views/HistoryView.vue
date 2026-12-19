@@ -254,7 +254,7 @@ if (typeof window !== 'undefined') {
   //  1) 播放页累加时长时发的自定义事件（同一标签页内实时更新）
   //  2) 组件重新挂载（从播放页返回历史页——这时组件可能被缓存复用，
   //     不刷新就会显示上次的数字）
-  window.addEventListener('meow:watch-stats', refreshStats)
+  window.addEventListener('tv:watch-stats', refreshStats)
 }
 
 // 隐私源解锁 / 锁定后，历史里对应条目要跟着出现 / 消失
@@ -423,7 +423,7 @@ async function clearAll() {
  * `listHistory()`。不监听的话，页面会停在「还没有观看记录」——
  * 而 localStorage 里其实已经有数据（实测 OECT：10 条记录、页面空白）。
  *
- * <p>用独立事件名，不走 `meow:history-changed`（那个会把这次合并再推回后端）。
+ * <p>用独立事件名，不走 `tv:history-changed`（那个会把这次合并再推回后端）。
  */
 function onRemoteSynced() {
   items.value = listVisibleHistory(appStore.privacy)
@@ -434,11 +434,11 @@ onMounted(() => {
   // Escape 关统计面板：App.vue 的返回键就是靠派发 Escape 让组件自己关
   document.addEventListener('keydown', onStatsKey)
   // 远端进度晚到 → 刷新列表（见 onRemoteSynced 的注释）
-  window.addEventListener('meow:history-synced', onRemoteSynced)
+  window.addEventListener('tv:history-synced', onRemoteSynced)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onStatsKey)
-  window.removeEventListener('meow:history-synced', onRemoteSynced)
+  window.removeEventListener('tv:history-synced', onRemoteSynced)
 })
 </script>
 

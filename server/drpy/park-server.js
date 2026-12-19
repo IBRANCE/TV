@@ -43,7 +43,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1')
 
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/')) {
-    return sendJson(res, 200, { ok: true, service: 'meow-park', version: '0.1.0' })
+    return sendJson(res, 200, { ok: true, service: 'tv-park', version: '0.1.0' })
   }
 
   // 直播 m3u（与 drpy 的 /live.m3u 同语义，供窄屏直连或经宿主代理）

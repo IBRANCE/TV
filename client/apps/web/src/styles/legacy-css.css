@@ -77,14 +77,14 @@ html[data-legacy-css='1'] .max-w-\[1500px\] { max-width: 1500px; }
 html[data-legacy-css='1'] .max-w-md { max-width: 28rem; }
 html[data-legacy-css='1'] .max-w-full { max-width: 100%; }
 
-/* ── 6. 电视焦点环：只认 tv-nav 的 .meow-tv-focus ──────────────
+/* ── 6. 电视焦点环：只认 tv-nav 的 .tv-focus ──────────────
  *
  * 原来这里是 `*:focus { outline: 2px solid accent }`，本意是"遥控器操作
  * 必须有可见焦点框"（老内核没有 :focus-visible，那条规则会整条失效）。
  *
  * ★ 踩过（2026-11-06 投影仪实测，用户报「圆环和四角聚焦框同时出现、
  *   像是残留的聚焦」）：
- *   tv-nav 只搬 `.meow-tv-focus` **类**、不搬 DOM 焦点（只有输入框才 focus()）。
+ *   tv-nav 只搬 `.tv-focus` **类**、不搬 DOM 焦点（只有输入框才 focus()）。
  *   而页面里有好几处主动 `focus()`：播放页面板聚焦当前集、返回页恢复焦点、
  *   搜索页自动聚焦输入框…… 这些元素于是**长期带着 DOM 焦点**，
  *   在 Chrome 66 上就一直画着上面那圈 outline。
@@ -92,7 +92,7 @@ html[data-legacy-css='1'] .max-w-full { max-width: 100%; }
  *   画出来是个直角方框 —— 用户看到的就是"正常的圆环 + 残留的四角方框"。
  *
  * 现在：表单控件保留默认轮廓（打字要有反馈），其余一律交给
- * `.meow-tv-focus`（box-shadow，天然跟随圆角，且由 tv-nav 精确控制）。
+ * `.tv-focus`（box-shadow，天然跟随圆角，且由 tv-nav 精确控制）。
  */
 
 /* ── 7. backdrop-filter 失效时的观感兜底 ───────────────────────

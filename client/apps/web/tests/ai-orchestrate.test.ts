@@ -36,7 +36,7 @@ describe('编排约束的取值', () => {
   })
 
   it('工具超时必须够搜索跑完（跨 28 源实测最慢 20s）', () => {
-    // 实测踩过：工具与模型共用 8s，导致 meow_search 永远被打断，
+    // 实测踩过：工具与模型共用 8s，导致 tv_search 永远被打断，
     // 模型重试后撞死循环熔断，报"AI 反复尝试同一步"——真因只是搜索没跑完。
     expect(TOOL_TIMEOUT_MS).toBeGreaterThan(20_000)
     expect(TOOL_TIMEOUT_MS).toBeLessThan(TOTAL_TIMEOUT_MS)
@@ -58,23 +58,23 @@ describe('工具 schema', () => {
 
   it('写操作不由模型自主执行（下载/转码/停用源都只到"提议"为止）', () => {
     const names = schemas.map((s) => s.function.name)
-    expect(names).toContain('meow_search')
-    expect(names).toContain('meow_play')
-    expect(names).toContain('meow_diagnose')
+    expect(names).toContain('tv_search')
+    expect(names).toContain('tv_play')
+    expect(names).toContain('tv_diagnose')
     // 转码、停用源是纯写操作，模型连提议都不该直接做
     expect(names).not.toContain('transcode')
     expect(names).not.toContain('disable_source')
     /*
-     * meow_cache_start 可以进编排，但**只解析、不下载**：
+     * tv_cache_start 可以进编排，但**只解析、不下载**：
      * 它返回一份 CachePlan 交给界面，用户在确认框里点过才真正入队。
-     * 下游断言锁住这一点，见下面「meow_cache_start 只解析」。
+     * 下游断言锁住这一点，见下面「tv_cache_start 只解析」。
      */
-    expect(names).toContain('meow_cache_start')
+    expect(names).toContain('tv_cache_start')
   })
 
-  it('meow_cache_start 只解析不下载（不能替用户决定花流量）', () => {
+  it('tv_cache_start 只解析不下载（不能替用户决定花流量）', () => {
     const SRC = readFileSync(join(__dirname, '..', 'src', 'ai', 'tools.ts'), 'utf8')
-    const i = SRC.indexOf('export async function meowCacheStart')
+    const i = SRC.indexOf('export async function tvCacheStart')
     expect(i).toBeGreaterThan(-1)
     const body = SRC.slice(i, SRC.indexOf('/** 待确认的缓存计划', i))
     // 工具内部不许直接提交下载任务
@@ -94,9 +94,9 @@ describe('工具 schema', () => {
   })
 
   it('必填参数被正确标记', () => {
-    const search = schemas.find((s) => s.function.name === 'meow_search')!
+    const search = schemas.find((s) => s.function.name === 'tv_search')!
     expect(search.function.parameters.required).toContain('keyword')
-    const state = schemas.find((s) => s.function.name === 'meow_state')!
+    const state = schemas.find((s) => s.function.name === 'tv_state')!
     expect(state.function.parameters.required).toEqual([])
   })
 })
@@ -155,7 +155,7 @@ describe('工具结果摘要化（§4.6 那张表）', () => {
   })
 
   it('工具失败时直接给错误文案（让模型知道失败并能换参数）', () => {
-    const out = summarizeForModel('meow_search', { ok: false, error: '后端 500' })
+    const out = summarizeForModel('tv_search', { ok: false, error: '后端 500' })
     expect(out).toContain('后端 500')
   })
 
@@ -169,7 +169,7 @@ describe('系统提示词（§4.8 四块）', () => {
     expect(ORCH_SYSTEM_PROMPT).toContain('影视聚合客户端')
     expect(ORCH_SYSTEM_PROMPT).toContain('线路')
     expect(ORCH_SYSTEM_PROMPT).toContain('parse')
-    expect(ORCH_SYSTEM_PROMPT).toContain('什么时候可以调用 meow_search')
+    expect(ORCH_SYSTEM_PROMPT).toContain('什么时候可以调用 tv_search')
     expect(ORCH_SYSTEM_PROMPT).toContain('禁止')
     expect(ORCH_SYSTEM_PROMPT).toContain('不要输出完整 URL')
   })
@@ -182,7 +182,7 @@ describe('系统提示词（§4.8 四块）', () => {
     expect(DIAG_SYSTEM_PROMPT).not.toBe(ORCH_SYSTEM_PROMPT)
     expect(DIAG_SYSTEM_PROMPT).toContain('看片助理')
     // 诊断不该出现工具使用原则
-    expect(DIAG_SYSTEM_PROMPT).not.toContain('什么时候可以调用 meow_search')
+    expect(DIAG_SYSTEM_PROMPT).not.toContain('什么时候可以调用 tv_search')
   })
 
   it('提示词控制在合理长度（占固定 token 预算，别写成长文）', () => {
@@ -229,7 +229,7 @@ describe('面板渲染（2026-10-27 改成消息列表）', () => {
   it('每条消息内各元素独立 v-if，不挤成 v-else-if 链', () => {
     // 历史踩过：trace 后面紧跟 v-else-if="step"、v-else-if="answer"，
     // 于是 trace 非空时整条链后面全被跳过 —— 模型给了回答，面板却只显示
-    // "已查：meow_state"。
+    // "已查：tv_state"。
     // 改成消息列表后同样的原则：trace / 正文 / error / 卡片各自判定。
     const noComments = PANEL.replace(/<!--[\s\S]*?-->/g, '')
     expect(noComments, 'trace 独立判定').toMatch(/v-if="m\.trace\?\.length"/)
@@ -248,7 +248,7 @@ describe('面板渲染（2026-10-27 改成消息列表）', () => {
   })
 })
 
-describe('meow_play 的请求形态（实测踩过，2026-10-27）', () => {
+describe('tv_play 的请求形态（实测踩过，2026-10-27）', () => {
   const TOOLS_SRC = readFileSync(
     join(__dirname, '..', 'src', 'ai', 'tools.ts'),
     'utf8',
@@ -257,7 +257,7 @@ describe('meow_play 的请求形态（实测踩过，2026-10-27）', () => {
   it('detail / play 必须用 POST，不能用 GET + query', () => {
     // 踩过：/api/{site}/{action} 的分派只读 body（ApiServer 里是
     // `read(ex.getRequestBody())` 后直接 call），写成 ?ids=xxx 会拿到空 body。
-    // 表现是 meow_play 四条线路全报"详情为空（源可能已失效）"，
+    // 表现是 tv_play 四条线路全报"详情为空（源可能已失效）"，
     // AI 反复重试直到轮数耗尽 —— 但手动点播放完全正常，所以极难归因。
     expect(TOOLS_SRC, 'detail 必须 postJson').toMatch(
       /postJson<any>\(`\/api\/\$\{encodeURIComponent\(site\)\}\/detail`/,
@@ -284,7 +284,7 @@ describe('同工具连续失败的熔断（实测踩过，2026-10-27）', () => 
   it('除了"同参数"还要判"同工具连续失败"', () => {
     // 踩过：只按参数签名判循环时，模型每次重试的参数略有不同
     // （有时带 line 有时不带），签名全部不同 → 熔断失效，
-    // 实测连续 4 次 meow_play 失败一路试到 max_rounds。
+    // 实测连续 4 次 tv_play 失败一路试到 max_rounds。
     expect(ORCH).toMatch(/failTool/)
     expect(ORCH).toMatch(/failCount/)
     expect(ORCH, '连续失败 2 次就停').toMatch(/failCount\s*>=\s*2/)
@@ -353,7 +353,7 @@ describe('搜索触发条件（实测踩过，2026-10-27）', () => {
   const TOOLS_SRC = readFileSync(join(__dirname, '..', 'src', 'ai', 'tools.ts'), 'utf8')
 
   it('卡片回填必须用模型真正搜到的那批结果，不能用用户原话重搜', () => {
-    // 踩过：meowSearch(text) 拿"那就放它吧"去搜，搜出
+    // 踩过：tvSearch(text) 拿"那就放它吧"去搜，搜出
     // 「扶你青云反成仇，那就放你尘埃」这种无关片并当结果展示。
     // 现在直接用工具返回的 data —— 它本来就是模型用 args.keyword 搜到的那批，
     // 既不可能是用户原话，也不用重搜一遍（跨 28 源 4–25 秒）。
@@ -363,8 +363,8 @@ describe('搜索触发条件（实测踩过，2026-10-27）', () => {
     // 所以只断言：走模型编排后回填卡片那段没有再用原文。
     const afterOrch = code.slice(code.indexOf('orchestrate(text'))
     const cardFill = afterOrch.slice(0, afterOrch.indexOf('patchMsg(aiId'))
-    expect(cardFill, '编排后不能用原文回填卡片').not.toMatch(/meowSearch\(text/)
-    expect(cardFill, '编排后不该再搜一遍').not.toMatch(/await meowSearch\(/)
+    expect(cardFill, '编排后不能用原文回填卡片').not.toMatch(/tvSearch\(text/)
+    expect(cardFill, '编排后不该再搜一遍').not.toMatch(/await tvSearch\(/)
   })
 
   it('纯应答词走 confirm 直通，不进搜索', () => {
@@ -381,7 +381,7 @@ describe('搜索触发条件（实测踩过，2026-10-27）', () => {
       'utf8',
     )
     expect(ORCH_SRC).toMatch(/以下情况\*\*不要\*\*调用/)
-    expect(ORCH_SRC, 'meow_play 要说明复用上一轮 id').toMatch(/不要为了拿 id 重新搜索/)
+    expect(ORCH_SRC, 'tv_play 要说明复用上一轮 id').toMatch(/不要为了拿 id 重新搜索/)
   })
 
   it('工具层对无实义关键词要直接拒绝', () => {
@@ -402,9 +402,9 @@ describe('工具清单完整性（2026-10-27 实测漏了 3 个）', () => {
 
   it('tools.ts 的 TOOL_DEFS 里每个工具，orchestrate 都必须注册给模型', () => {
     // 踩过：TOOL_DEFS 有 9 个，orchestrate 的 TOOLS 只注册了 6 个，
-    // meow_danmaku / meow_live / meow_cache 模型根本看不见 ——
+    // tv_danmaku / tv_live / tv_cache 模型根本看不见 ——
     // 用户问"这部为什么没弹幕"时它只能瞎猜。
-    const declared = [...TOOLS_SRC.matchAll(/name: '(meow_[a-z]+)'/g)].map((m) => m[1])
+    const declared = [...TOOLS_SRC.matchAll(/name: '(tv_[a-z]+)'/g)].map((m) => m[1])
     expect(declared.length).toBeGreaterThanOrEqual(9)
     for (const name of new Set(declared)) {
       expect(ORCH_SRC, `${name} 必须注册进编排表`).toMatch(
@@ -414,7 +414,7 @@ describe('工具清单完整性（2026-10-27 实测漏了 3 个）', () => {
   })
 
   it('每个注册的工具都要有非空 desc（模型唯一的判断依据）', () => {
-    const blocks = [...ORCH_SRC.matchAll(/\n  (meow_[a-z]+): \{[\s\S]*?\n  \},/g)]
+    const blocks = [...ORCH_SRC.matchAll(/\n  (tv_[a-z]+): \{[\s\S]*?\n  \},/g)]
     expect(blocks.length).toBeGreaterThanOrEqual(9)
     for (const b of blocks) {
       const name = b[1]
@@ -434,24 +434,24 @@ describe('外部 MCP 工具桥（docs/47 §1.8 方案 A）', () => {
   })
 
   it('三个入口缺一不可：直调 / 投任务 / 取结果', () => {
-    // PC 用 __meowTool（CDP 支持 awaitPromise）；
+    // PC 用 __tvTool（CDP 支持 awaitPromise）；
     // TV 的 evaluateJavascript 是同步回调，只能走 Start + Poll。
-    expect(BRIDGE).toMatch(/__meowTool\b/)
-    expect(BRIDGE).toMatch(/__meowToolStart/)
-    expect(BRIDGE).toMatch(/__meowToolPoll/)
+    expect(BRIDGE).toMatch(/__tvTool\b/)
+    expect(BRIDGE).toMatch(/__tvToolStart/)
+    expect(BRIDGE).toMatch(/__tvToolPoll/)
   })
 
   it('桥的工具集必须与 orchestrate 的 9 个一致', () => {
     // 两边漂移会让外部 AI 调不到应用内能用的工具
-    const inBridge = [...BRIDGE.matchAll(/^\s{2}(meow_[a-z]+):/gm)].map((m) => m[1])
+    const inBridge = [...BRIDGE.matchAll(/^\s{2}(tv_[a-z]+):/gm)].map((m) => m[1])
     const ORCH_SRC = readFileSync(join(__dirname, '..', 'src', 'ai', 'orchestrate.ts'), 'utf8')
-    const inOrch = [...ORCH_SRC.matchAll(/\n  (meow_[a-z]+): \{/g)].map((m) => m[1])
+    const inOrch = [...ORCH_SRC.matchAll(/\n  (tv_[a-z]+): \{/g)].map((m) => m[1])
     expect(new Set(inBridge)).toEqual(new Set(inOrch))
   })
 
   it('写操作不能进桥（外部 AI 不该能触发下载/转码）', () => {
     // 缓存只暴露 list
-    expect(BRIDGE).toMatch(/meow_cache: \(\) => tools\.meowCache\('list'\)/)
+    expect(BRIDGE).toMatch(/tv_cache: \(\) => tools\.tvCache\('list'\)/)
   })
 
   it('投任务通道要能回收过期任务（否则内存只增不减）', () => {

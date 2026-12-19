@@ -35,7 +35,7 @@ const route = useRoute()
  * 跟随全局偏好变更。
  *
  * 首次关闭弹层会写 `closeToTray`（隐藏/退出两种选择），此时设置页通常
- * 藏在托盘后面。不监听 `meow:prefs` 的话，重新显示后开关还停在旧值，
+ * 藏在托盘后面。不监听 `tv:prefs` 的话，重新显示后开关还停在旧值，
  * 看起来像"弹层的选择没生效"。
  */
 function onPrefsChanged(e: Event) {
@@ -665,7 +665,7 @@ onMounted(() => {
   const c = contentRef.value
   if (c) c.addEventListener('scroll', onScrollSpy, { passive: true })
   window.addEventListener('scroll', onScrollSpy, { passive: true })
-  window.addEventListener('meow:prefs', onPrefsChanged)
+  window.addEventListener('tv:prefs', onPrefsChanged)
   document.addEventListener('keydown', onSitesKey)
   nextTick(() => onScrollSpy())
 })
@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
   // （站点明细 / 隐私源 / 源配置历史）。源探测任务本身**不**清：initSourceState()
   // 在重新挂载时把它接回来继续轮询并落库（见 sourceState.ts 的 resumeSourceProbePoll）。
   resetSourceUiState()
-  window.removeEventListener('meow:prefs', onPrefsChanged)
+  window.removeEventListener('tv:prefs', onPrefsChanged)
   document.removeEventListener('keydown', onSitesKey)
   if (pluginTimer) window.clearInterval(pluginTimer)
   // 用 clearFlash 而不是只清定时器：离开页面时若正停在 ON 帧，

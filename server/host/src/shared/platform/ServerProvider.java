@@ -46,9 +46,9 @@ public final class ServerProvider {
      */
     public static String autoDetect() {
         if (installByName("jvm.JvmHttpServer", "create")) return "jvm";
-        if (installByName("com.meow.tv.SocketHttpServer", "create")) return "android";
+        if (installByName("com.tv.player.SocketHttpServer", "create")) return "android";
         throw new IllegalStateException(
-                "找不到 HTTP 传输实现：既没有 jvm.JvmHttpServer，也没有 com.meow.tv.SocketHttpServer");
+                "找不到 HTTP 传输实现：既没有 jvm.JvmHttpServer，也没有 com.tv.player.SocketHttpServer");
     }
 
     private static boolean installByName(String cls, String method) {

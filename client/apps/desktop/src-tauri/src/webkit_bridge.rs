@@ -1,5 +1,5 @@
 //! Linux 自动化调试桥：用 WebKitGTK 的 evaluate_javascript / snapshot 顶替 Windows 的
-//! WebView2/CDP 两个原语，让 MCP 的 pc_* / meow_* 工具在 Linux 真机上可用。
+//! WebView2/CDP 两个原语，让 MCP 的 pc_* / tv_* 工具在 Linux 真机上可用。
 //!
 //! 为什么只需两个原语：MCP 工具除健康探测外，都是「拼 JS → evaluate / 截图」（见 mcp.rs
 //! 的 bridge 门面）。工具层一行不改，只把这两步在 WebKit 上实现。

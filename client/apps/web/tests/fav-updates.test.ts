@@ -31,7 +31,7 @@ import {
  *  · 点进详情页要把"最新 remarks"记为已读（用旧的记 = 角标永远清不掉）；
  *  · 检查结果要落盘（只落"检查时间"的话，离开页面 6 小时内再回来角标全消失）。
  */
-const KEY = 'meow.fav.remarks'
+const KEY = 'tv.fav.remarks'
 
 beforeEach(() => {
   localStorage.clear()
@@ -213,12 +213,12 @@ describe('顶栏角标（性能判据）', () => {
   it('角标只读模块级缓存，不解析 localStorage、不发请求', () => {
     expect(header).toContain('pendingUpdateCount')
     // 不能在顶栏里直接 localStorage.getItem（那是每次导航都做一遍的活）
-    expect(header).not.toMatch(/localStorage\.getItem\('meow\.fav/)
+    expect(header).not.toMatch(/localStorage\.getItem\('tv\.fav/)
     expect(header).not.toContain('fetchDetail')
   })
 
   it('检查结果变化时通过事件刷新（不轮询）', () => {
-    expect(header).toContain('meow:fav-updates-changed')
+    expect(header).toContain('tv:fav-updates-changed')
     expect(header).toContain('onFavUpdatesChanged')
   })
 

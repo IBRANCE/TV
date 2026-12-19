@@ -9,7 +9,7 @@
 # 用法：
 #   sh client/apps/desktop/build-linux.sh
 #   SKIP_PLUGINS=1 sh ...        # 只出壳（调试用）
-#   MEOW_SKIP_WEB_BUILD=1 sh ... # 复用已有 web/dist（CI 复用 web job artifact）
+#   TV_SKIP_WEB_BUILD=1 sh ... # 复用已有 web/dist（CI 复用 web job artifact）
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -26,11 +26,11 @@ while [ $# -gt 0 ]; do
 done
 
 echo "[1/4] web 产物"
-if [ "${MEOW_SKIP_WEB_BUILD:-0}" = "1" ]; then
-    echo "  跳过（MEOW_SKIP_WEB_BUILD=1，复用已有 dist）"
+if [ "${TV_SKIP_WEB_BUILD:-0}" = "1" ]; then
+    echo "  跳过（TV_SKIP_WEB_BUILD=1，复用已有 dist）"
     [ -s "$REPO/client/apps/web/dist/index.html" ] || { echo "缺少 web/dist，不能跳过" >&2; exit 1; }
 else
-    (cd "$REPO/client" && pnpm --filter @meow/web build)
+    (cd "$REPO/client" && pnpm --filter @tv/web build)
 fi
 
 echo "[2/4] 后端插件"

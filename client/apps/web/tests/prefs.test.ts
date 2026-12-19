@@ -32,38 +32,38 @@ describe('autoNextMode 三态', () => {
   })
 
   it('老数据 autoNext=true 迁移成倒计时（保持"会自动播"的行为）', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNext: true }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNext: true }))
     __resetPrefsCache()
     expect(getPrefs().autoNextMode).toBe('countdown')
   })
 
   it('老数据 autoNext=false 迁移成不自动', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNext: false }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNext: false }))
     __resetPrefsCache()
     expect(getPrefs().autoNextMode).toBe('off')
   })
 
   it('迁移后不残留 autoNext 字段', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNext: true }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNext: true }))
     __resetPrefsCache()
     getPrefs()
-    const raw = JSON.parse(localStorage.getItem('meow.prefs') || '{}')
+    const raw = JSON.parse(localStorage.getItem('tv.prefs') || '{}')
     expect(raw.autoNext).toBeUndefined()
     expect(raw.autoNextMode).toBe('countdown')
   })
 
   it('非法枚举值回落到倒计时', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNextMode: 'wtf' }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNextMode: 'wtf' }))
     __resetPrefsCache()
     expect(getPrefs().autoNextMode).toBe('countdown')
   })
 
   it('倒计时秒数夹在 3–30 之间', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNextDelay: 999 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNextDelay: 999 }))
     __resetPrefsCache()
     expect(getPrefs().autoNextDelay).toBe(30)
 
-    localStorage.setItem('meow.prefs', JSON.stringify({ autoNextDelay: 0 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ autoNextDelay: 0 }))
     __resetPrefsCache()
     expect(getPrefs().autoNextDelay).toBe(3)
   })
@@ -131,7 +131,7 @@ describe('danmakuDensity 档位', () => {
 
   it('老设备停在旧默认（标准 12/0.7/0.9）时一次性迁到稀疏/65%', () => {
     localStorage.setItem(
-      'meow.prefs',
+      'tv.prefs',
       JSON.stringify({
         danmakuDensity: 'standard',
         danmakuDuration: 12,
@@ -152,7 +152,7 @@ describe('danmakuDensity 档位', () => {
 
   it('用户改过任意一项（如透明度 0.8）就不迁移，保留原设置', () => {
     localStorage.setItem(
-      'meow.prefs',
+      'tv.prefs',
       JSON.stringify({
         danmakuDensity: 'standard',
         danmakuDuration: 12,
@@ -228,7 +228,7 @@ describe('danmakuDensity 档位', () => {
   it('老数据没有 danmakuDensity 时从现存参数反推', () => {
     // 模拟一个老版本存下来的 prefs：有 duration/area 但没有 density
     localStorage.setItem(
-      'meow.prefs',
+      'tv.prefs',
       JSON.stringify({ danmakuDuration: 9, danmakuArea: 0.85 }),
     )
     __resetPrefsCache()
@@ -240,7 +240,7 @@ describe('danmakuDensity 档位', () => {
 
   it('老数据参数对不上任何档位时标为 custom，不覆盖用户的值', () => {
     localStorage.setItem(
-      'meow.prefs',
+      'tv.prefs',
       JSON.stringify({ danmakuDuration: 17, danmakuArea: 0.62 }),
     )
     __resetPrefsCache()
@@ -275,21 +275,21 @@ describe('主题风格迁移（2026-11-09 移除 miuix）', () => {
     __resetPrefsCache()
   })
 
-  it('老数据 miuix 迁到 claude，而不是回落 meow', () => {
-    // 直接回 meow 会让用户以为主题被重置；claude 是同一"暖橙强调"槽位。
-    localStorage.setItem('meow.prefs', JSON.stringify({ themeStyle: 'miuix' }))
+  it('老数据 miuix 迁到 claude，而不是回落 tv', () => {
+    // 直接回 tv 会让用户以为主题被重置；claude 是同一"暖橙强调"槽位。
+    localStorage.setItem('tv.prefs', JSON.stringify({ themeStyle: 'miuix' }))
     __resetPrefsCache()
     expect(getPrefs().themeStyle).toBe('claude')
   })
 
-  it('未知风格仍回落 meow', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ themeStyle: 'not-a-theme' }))
+  it('未知风格仍回落 tv', () => {
+    localStorage.setItem('tv.prefs', JSON.stringify({ themeStyle: 'not-a-theme' }))
     __resetPrefsCache()
-    expect(getPrefs().themeStyle).toBe('meow')
+    expect(getPrefs().themeStyle).toBe('tv')
   })
 
   it('新风格原样保留', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ themeStyle: 'nord' }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ themeStyle: 'nord' }))
     __resetPrefsCache()
     expect(getPrefs().themeStyle).toBe('nord')
   })

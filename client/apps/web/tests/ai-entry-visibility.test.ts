@@ -36,11 +36,11 @@ describe('AI 入口：按模型配置显隐（含悬浮球）', () => {
     expect(panel).toContain('aiEntryVisible.value && !props.hidden')
     // Ctrl+K 不能变成按了没反应的死快捷键
     expect(panel).toContain('if (!aiEntryVisible.value) return')
-    // 菜单键的 __meowAiOpen 仍走 visible，自动继承同一判据
+    // 菜单键的 __tvAiOpen 仍走 visible，自动继承同一判据
     expect(panel).toContain('if (!visible.value) return false')
   })
 
-  it('悬浮球随 meow:prefs 实时显隐（真挂载）', async () => {
+  it('悬浮球随 tv:prefs 实时显隐（真挂载）', async () => {
     const [{ default: AiPanel }, { mount }, vue, vueRouter, pinia, prefs] = await Promise.all([
       import('../src/components/ai/AiPanel.vue'),
       import('@vue/test-utils'),

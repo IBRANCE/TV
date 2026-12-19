@@ -259,7 +259,7 @@ public final class ImageRoutes {
                     cReal == null ? "image/jpeg" : ("image/" + cReal));
             // 本地文件是稳定副本，可以给长缓存
             ex.getResponseHeaders().set("Cache-Control", "public, max-age=604800");
-            ex.getResponseHeaders().set("X-Meow-Poster", "disk");
+            ex.getResponseHeaders().set("X-TV-Poster", "disk");
             applyCors(ex);
             ex.sendResponseHeaders(200, cachedBytes.length);
             ex.getResponseBody().write(cachedBytes);

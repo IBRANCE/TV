@@ -34,7 +34,7 @@
 
 ### 0.2 三条工程约束
 
-1. **不擅自打包桌面安装包**。日常验证一律走 Web（`pnpm --filter @meow/web dev`）。
+1. **不擅自打包桌面安装包**。日常验证一律走 Web（`pnpm --filter @tv/web dev`）。
    打 deb 走 `client/apps/desktop/build-linux.sh`，等维护者开口。
 2. **不常驻 9979**。需要后端时临时启动，验完即停。
 3. **不臆造后端能力**。后端 `/api/health` 的 `capabilities` 上报
@@ -82,7 +82,7 @@ src/
 | `components/player/danmaku.ts` | 1,527 | 弹幕解析与 Canvas 渲染 |
 | `stores/prefs.ts` | 954 | 近 50 个设置字段 |
 
-`stores` 一览：`app`（站点与当前源）、`prefs`（**单一 `meow.prefs` JSON**，不是按语义分键）、
+`stores` 一览：`app`（站点与当前源）、`prefs`（**单一 `tv.prefs` JSON**，不是按语义分键）、
 `history`、`favorites`、`favUpdates`、`sync`、`autoCache`、`theme`、`wallpapers`、
 `watchStats`、`searchHistory`、`searchAffinity`、`skipMarks`、`linePref`、`lineHealth`、
 `liveHealth`、`liveObserve`、`dmOffset`、`aiChat`、`githubToken`。
@@ -118,19 +118,19 @@ src/
 
 `api/index.ts` 的 `resolveBase()` 是唯一入口，优先级：
 
-1. **桌面壳**：设置页保存的 `meow.api`（必须同时有 `meow.api.scope = 'desktop'`）→
+1. **桌面壳**：设置页保存的 `tv.api`（必须同时有 `tv.api.scope = 'desktop'`）→
    Tauri `boot_info` 返回的插件端口（`desktopBase`）。
-2. **浏览器**：带 scope 的 `meow.api` → `VITE_API_BASE` → 同源（取当前文档目录前缀，
+2. **浏览器**：带 scope 的 `tv.api` → `VITE_API_BASE` → 同源（取当前文档目录前缀，
    兼容子路径部署）。
 
 两条桌面端细节不能丢：
 
 - **回环地址以插件协商为准**：手填 `127.0.0.1:9979` 而后端因端口占用顺延到 9980 时，
   继续优先手填值会把"已启动"误判成"未连接"（`resolveBase()` 的 `isLoopbackUrl` 分支）。
-- **裸 `meow.api` 不可信**：开发期在浏览器写过的地址会被桌面 WebView 复用，
-  必须靠 `meow.api.scope` 区分来源（`setRuntimeBase()` 同时写值与会话标记）。
+- **裸 `tv.api` 不可信**：开发期在浏览器写过的地址会被桌面 WebView 复用，
+  必须靠 `tv.api.scope` 区分来源（`setRuntimeBase()` 同时写值与会话标记）。
 
-开发态：`pnpm --filter @meow/web dev` 起 5173，`/api` 代理到 `http://127.0.0.1:9979`，
+开发态：`pnpm --filter @tv/web dev` 起 5173，`/api` 代理到 `http://127.0.0.1:9979`，
 可用 `VITE_API_TARGET` 覆盖（`vite.config.ts`）。**旧后端仍在跑时，代理会静默连错版本**——
 靠 `/api/health` 的 `version` 比对才能发现。
 
@@ -319,9 +319,9 @@ Esc 返回上一页（输入框 / 弹框 / 播放或直播页 / 首页不处理�
 1. `probeBackend()` 走 `GET /api/_hb` 且**校验响应体 === `ok`**；不能只看 `res.ok`
    （SPA 兜底返回 200 HTML、反向代理登录页都会假阳性）。
 2. 周期重试用 `boot({ silent: true })`：**不清 `error/phase`**，否则离线卡每 5 秒闪一次。
-3. 恢复成功后派发 `meow:backend-online`，HomeView 自己重拉 `/home`（不能只 watch
+3. 恢复成功后派发 `tv:backend-online`，HomeView 自己重拉 `/home`（不能只 watch
    `store.current`，掉线期间它没变）。
-4. **在线也低频探活**：默认 30 秒；收到 `meow:net-unhealthy` 立刻探一次。
+4. **在线也低频探活**：默认 30 秒；收到 `tv:net-unhealthy` 立刻探一次。
    否则后端运行中悄悄死掉时页面会一直显示旧内容。
 
 离线时首页只渲染 `BackendOfflineCard`：横幅与之互斥；HomeView 不再渲染自己的
@@ -464,7 +464,7 @@ cd client/apps/web && npx vitest run
 
 ```bash
 # 1. 前端（浏览器开发态）
-pnpm --filter @meow/web dev
+pnpm --filter @tv/web dev
 
 # 2. 需要后端时起一次性实例（不要常驻 9979）
 #    构建与启动方式见 testing.md；验完即停

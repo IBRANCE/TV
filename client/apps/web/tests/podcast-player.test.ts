@@ -219,7 +219,7 @@ describe('播客播放状态', () => {
       refreshedAt: 0,
       feed: { ...FEED, feedUrl: `https://example.com/feed-${i}.xml`, episodes: [] },
     }))
-    localStorage.setItem('meow.podcast.library', JSON.stringify(items))
+    localStorage.setItem('tv.podcast.library', JSON.stringify(items))
 
     const playingUrl = items[99].feedUrl
     playEpisode({
@@ -253,7 +253,7 @@ describe('播客播放状态', () => {
   it('localStorage 写失败时只派发一次存储空间不足提示', () => {
     const toasts: string[] = []
     const onToast = (e: Event) => toasts.push(String((e as CustomEvent).detail))
-    window.addEventListener('meow:toast', onToast)
+    window.addEventListener('tv:toast', onToast)
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('quota', 'QuotaExceededError')
     })
@@ -263,7 +263,7 @@ describe('播客播放状态', () => {
       subscribePodcast({ ...FEED, feedUrl: 'https://example.com/other.xml' })
     } finally {
       setItem.mockRestore()
-      window.removeEventListener('meow:toast', onToast)
+      window.removeEventListener('tv:toast', onToast)
     }
 
     expect(toasts).toEqual(['本地资料库保存失败，可能是存储空间不足'])
@@ -271,7 +271,7 @@ describe('播客播放状态', () => {
 
   it('listPodcasts 过滤损坏条目并归一字段', () => {
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         null,
         'oops',
@@ -566,7 +566,7 @@ describe('播客播放器组件', () => {
     speedBtn.click()
     await wrapper.vm.$nextTick()
 
-    expect(localStorage.getItem('meow.podcast.speed')).toBe('1.25')
+    expect(localStorage.getItem('tv.podcast.speed')).toBe('1.25')
     expect(document.querySelector<HTMLButtonElement>('[aria-label="播放倍速"]')!.textContent).toContain(
       '1.25×',
     )
@@ -598,7 +598,7 @@ describe('播客播放器组件', () => {
     wrapper.unmount()
   })
 
-  it('进度落盘派发 meow:podcast-progress', async () => {
+  it('进度落盘派发 tv:podcast-progress', async () => {
     subscribePodcast(FEED)
     playEpisode(EP1)
     const wrapper = mount(PodcastPlayer, { attachTo: document.body })
@@ -606,7 +606,7 @@ describe('播客播放器组件', () => {
 
     const events: Array<Record<string, unknown>> = []
     const onProgress = (e: Event) => events.push((e as CustomEvent).detail)
-    window.addEventListener('meow:podcast-progress', onProgress)
+    window.addEventListener('tv:podcast-progress', onProgress)
 
     const audio = document.querySelector('audio')!
     Object.defineProperty(audio, 'duration', { value: 300, configurable: true })
@@ -623,7 +623,7 @@ describe('播客播放器组件', () => {
       duration: 300,
       played: false,
     })
-    window.removeEventListener('meow:podcast-progress', onProgress)
+    window.removeEventListener('tv:podcast-progress', onProgress)
     wrapper.unmount()
   })
 
@@ -682,7 +682,7 @@ describe('播客播放器组件', () => {
       },
     })
 
-    window.dispatchEvent(new CustomEvent('meow:podcast-play', { detail: { ...EP1 } }))
+    window.dispatchEvent(new CustomEvent('tv:podcast-play', { detail: { ...EP1 } }))
     await wrapper.vm.$nextTick()
 
     expect(srcWrites).toBe(0)
@@ -730,13 +730,13 @@ describe('播客播放器组件', () => {
       await wrapper.vm.$nextTick()
 
       vi.advanceTimersByTime(5 * 60 * 1000 + 1000)
-      window.addEventListener('meow:toast', onToast)
+      window.addEventListener('tv:toast', onToast)
       document.querySelector('audio')!.dispatchEvent(new Event('ended'))
       await wrapper.vm.$nextTick()
 
       expect(getPlayback()?.audio).toBe(EP1.audio)
       expect(toasts).not.toContain('自动播放下一集')
-      window.removeEventListener('meow:toast', onToast)
+      window.removeEventListener('tv:toast', onToast)
       wrapper.unmount()
     } finally {
       vi.useRealTimers()

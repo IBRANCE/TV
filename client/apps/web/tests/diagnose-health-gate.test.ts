@@ -100,10 +100,10 @@ describe('诊断：后端不可达的证据校验', () => {
   })
 })
 
-describe('meowDiagnose：诊断前先探后端', () => {
+describe('tvDiagnose：诊断前先探后端', () => {
   const TOOLS = readFileSync(join(__dirname, '..', 'src', 'ai', 'tools.ts'), 'utf8')
 
-  it('meow_diagnose 会现探 /api/health 并写进证据（不是只看历史失败）', () => {
+  it('tv_diagnose 会现探 /api/health 并写进证据（不是只看历史失败）', () => {
     expect(TOOLS).toContain('async function probeBackendHealth()')
     expect(TOOLS).toContain('src.backendHealthy = (await healthP).ok')
     // 探针必须自带超时：后端卡住时诊断不能一起挂住

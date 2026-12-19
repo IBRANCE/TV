@@ -240,7 +240,7 @@ Chromium 系内核 **解得出但渲染器稳定丢 28% 帧**（25fps 只出 17f
    `Range: bytes=0-1` + 2 秒超时。2xx/3xx → ok；4xx/5xx/连接失败 → dead，
    前端立刻换下一条，不再进播放器看门狗。`parse>0` 的线路不预检
    （解析器给的地址不是最终流）；`unknown`（超时/老后端/私网）继续正常播放。
-2. **健康记忆**（`stores/lineHealth.ts`，`meow.line.health.v1`，按站 × 线路名）：
+2. **健康记忆**（`stores/lineHealth.ts`，`tv.line.health.v1`，按站 × 线路名）：
    progress 真的推进 >3s 记成功；起播失败/预检 dead/取地址失败记失败。
    成功一次把失败折半；30 天 TTL。
 3. **排序 + 分档**：`sortLinesByHealth()` 把稳定成功的排前、全失败的排后

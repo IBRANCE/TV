@@ -16,7 +16,7 @@
 ;(function (root, factory) {
   var api = factory()
   if (typeof module === 'object' && module && module.exports) module.exports = api
-  if (root) root.__meowCompat = api
+  if (root) root.__tvCompat = api
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict'
 
@@ -82,7 +82,7 @@
     out.localProxy = function (params) {
       return call('proxy', [params])
     }
-    out.__meowDialect = 'vbox'
+    out.__tvDialect = 'vbox'
     return out
   }
 
@@ -249,10 +249,10 @@
     g.pd = typeof h.pd === 'function' ? h.pd : g.pdfh
 
     // ★ 必须保留 install / wrapReq 自身：TV 的 QuickJsSpider 是
-    //   `install(...)` 之后紧跟 `req = __meowCompat.wrapReq(req)`，
+    //   `install(...)` 之后紧跟 `req = __tvCompat.wrapReq(req)`，
     //   install 里若把它换成精简对象，第二步就 TypeError: not a function，
     //   于是 req 没被包装（实测 .77）。
-    g.__meowCompat = {
+    g.__tvCompat = {
       version: VERSION,
       install: install,
       wrapReq: wrapReq,
@@ -269,18 +269,18 @@
    * 既能 `req(u).match(...)`（Fongmi/TVBox 老写法），也能 `r.content`（CatVod）。
    *
    * Node 的 req 本来就这么返回；TV 的 Java bind 返回纯对象，所以需要这层。
-   * 宿主返回 `{__meowBuffer: <base64>}` 时（TV 取二进制），解成 Uint8Array。
+   * 宿主返回 `{__tvBuffer: <base64>}` 时（TV 取二进制），解成 Uint8Array。
    */
   function wrapReq(rawReq) {
     return function (url, options) {
       var o = rawReq(url, options)
       var opts = options && typeof options === 'object' ? options : {}
       if (!o || typeof o !== 'object') return o
-      if (o.__meowBuffer !== undefined) {
+      if (o.__tvBuffer !== undefined) {
         // Fongmi NetOptions：buffer=1 → Uint8Array，buffer=3 → ArrayBuffer
-        var bytes = base64ToBytes(o.__meowBuffer)
+        var bytes = base64ToBytes(o.__tvBuffer)
         var u8 = typeof Uint8Array === 'function' ? new Uint8Array(bytes) : bytes
-        return Number(o.__meowBufferType) === 3 ? u8.buffer : u8
+        return Number(o.__tvBufferType) === 3 ? u8.buffer : u8
       }
       if (opts.returnObj || opts.return_obj) return o
       var s = new String(o.content == null ? '' : o.content)

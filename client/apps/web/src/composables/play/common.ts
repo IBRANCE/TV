@@ -21,7 +21,7 @@ export function safeDecode(s: string): string {
  * 存在 sessionStorage 是刻意的：App.vue 用 fullPath 做 key，换线路会重建
  * 整个页面；跨集不清，所以换集/手动换线必须显式清（见 switchEpisode/switchLine）。
  */
-export const FAILED_LINES_KEY = 'meow.play.failedLines'
+export const FAILED_LINES_KEY = 'tv.play.failedLines'
 
 /** 秒 → m:ss / h:mm:ss（投屏遥控条用；错误页与播放器各自另有格式） */
 export function fmtSec(sec: number): string {
@@ -33,13 +33,13 @@ export function fmtSec(sec: number): string {
 }
 
 /**
- * TEMP 诊断（localStorage meow.debug=1 打开）：记录分配层关键决策。
+ * TEMP 诊断（localStorage tv.debug=1 打开）：记录分配层关键决策。
  *
  * 播放页与各子域共用一份实现（原来只在主文件里），避免两处口径漂移。
  */
 export function dbg(...a: unknown[]): void {
   try {
-    if (localStorage.getItem('meow.debug') !== '1') return
+    if (localStorage.getItem('tv.debug') !== '1') return
     const w = window as unknown as { __dbg?: string[] }
     if (!w.__dbg) w.__dbg = []
     w.__dbg.push(a.map(String).join(' '))

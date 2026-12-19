@@ -168,21 +168,21 @@ bash client/apps/desktop/build-linux.sh
 ### 内置 MCP（推荐）
 
 ```bash
-python smoke/meow_mcp.py probe
-python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
+python smoke/tv_mcp.py probe
+python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
 ```
 
 端口在 9339–9346 探测 `/health`，看 `server == "tv-player"`；工具清单见
-[`../.agents/skills/meow-control/SKILL.md`](../.agents/skills/meow-control/SKILL.md)。
+[`../.agents/skills/tv-control/SKILL.md`](../.agents/skills/tv-control/SKILL.md)。
 
 ### 前端自省钩子
 
-- 弹幕状态：`window.__meowDm`
+- 弹幕状态：`window.__tvDm`
 - 播放诊断：`window.__playerDebug`（播放页按 `D`）
 
 ### 冒烟脚本
 
-`smoke/meow_mcp.py`（桌面 MCP）、`smoke/pc_smoke.py`（桌面端冒烟）、
+`smoke/tv_mcp.py`（桌面 MCP）、`smoke/pc_smoke.py`（桌面端冒烟）、
 `smoke/cast_smoke.py`（投屏链路）。
 
 ---

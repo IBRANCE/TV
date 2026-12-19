@@ -6,7 +6,7 @@
   "fatal": false,
   "version": "0.1.13",
   "pluginApi": 1,
-  "compatId": "meow.drpy.v1",
+  "compatId": "tv.drpy.v1",
   "capabilities": ["js", "park", "hgx"],
   "exec": "node",
   "execFallback": ["../node/node.exe", "../node/node", "node.exe"],

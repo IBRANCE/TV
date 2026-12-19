@@ -79,7 +79,7 @@ function emit(name: string) {
 export const useAppStore = defineStore('app', {
   state: (): State => ({
     sites: [],
-    current: localStorage.getItem('meow.site') || '',
+    current: localStorage.getItem('tv.site') || '',
     online: false,
     loading: false,
     error: '',
@@ -209,7 +209,7 @@ export const useAppStore = defineStore('app', {
         this.phase = 'online'
         this.error = ''
         this.detail = ''
-        if (!wasOnline) emit('meow:backend-online')
+        if (!wasOnline) emit('tv:backend-online')
       } catch (e: any) {
         const detail = String(e?.message || e || '')
         this.detail = detail
@@ -221,7 +221,7 @@ export const useAppStore = defineStore('app', {
           this.online = true
           this.phase = 'degraded'
           this.error = '已连接后端，但站点表读取失败。点刷新重试。'
-          if (!wasOnline) emit('meow:backend-online')
+          if (!wasOnline) emit('tv:backend-online')
         } else {
           this.online = false
           this.applyOfflinePhase()
@@ -229,7 +229,7 @@ export const useAppStore = defineStore('app', {
       } finally {
         this.loading = false
         if (!silent) bootMask.hideData()
-        if (!this.online && wasOnline) emit('meow:backend-offline')
+        if (!this.online && wasOnline) emit('tv:backend-offline')
       }
     },
 
@@ -257,7 +257,7 @@ export const useAppStore = defineStore('app', {
 
     setCurrent(key: string) {
       this.current = key
-      localStorage.setItem('meow.site', key)
+      localStorage.setItem('tv.site', key)
     },
   },
 })

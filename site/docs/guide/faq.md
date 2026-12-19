@@ -71,14 +71,14 @@ java -version     # 要 21 或更高
 
 - 应用升级以 Releases 的 `deb` 覆盖安装为准，装完重启；版本号在 设置 →「关于」里看。
 - 应用版本与插件版本是两条线：`影视后端` 跟应用版本一致，drpy / pyrt / 弹幕 / ffmpeg 各有自己的版本号，对不上不代表装坏了。
-- 远端版本更高时插件行会显示「可升级 vX.Y.Z」；「开关」只决定是否随应用启动，存在 `~/.local/share/com.meow.tv/enabled.json`（只有 id 与开关，不含路径）。
+- 远端版本更高时插件行会显示「可升级 vX.Y.Z」；「开关」只决定是否随应用启动，存在 `~/.local/share/com.tv.player/enabled.json`（只有 id 与开关，不含路径）。
 
 ### 导入本地插件包失败
 
 本地导入和在线下载用的是同一种 zip，解压失败先看这三类原因：
 
 1. zip 不完整（下载中断、传了一半）；
-2. 数据目录不可写：`~/.local/share/com.meow.tv/plugins.d` 要有写权限；
+2. 数据目录不可写：`~/.local/share/com.tv.player/plugins.d` 要有写权限；
 3. 磁盘空间不够——后端插件带依赖，解压后几十 MB。
 
 插件版本与状态在「本机插件」里能看到；半截目录会在失败后自动清掉，重试不会越积越多。
@@ -228,7 +228,7 @@ java -version     # 要 21 或更高
 
 ### 数据存在哪怎么迁移
 
-数据目录 `~/.local/share/com.meow.tv`：`data/` 里是源配置、`policy.json`、收藏 / 进度 /
+数据目录 `~/.local/share/com.tv.player`：`data/` 里是源配置、`policy.json`、收藏 / 进度 /
 历史、缓存与日志，`plugins/` 是已装的插件，`desktop-prefs.json` 是桌面偏好。
 卸载不会删这个目录。
 

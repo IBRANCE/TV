@@ -9,6 +9,6 @@ public final class PreferenceManager {
     }
 
     public static SharedPreferences getDefaultSharedPreferences(Context context) {
-        return context.getSharedPreferences("meow_guard_prefs", 0);
+        return context.getSharedPreferences("tv_guard_prefs", 0);
     }
 }

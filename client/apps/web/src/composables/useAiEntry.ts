@@ -6,7 +6,7 @@
  * ★ **不要 import `ai/llm`**：入口组件在首屏，AI 编排代码必须保持 lazy
  *   （未配模型的用户不该为 AI 下载 JS）。这里只读 `stores/prefs`，
  *   不把 AI 模块拉进首屏 chunk。
- * ★ 跟随 `meow:prefs`：设置页保存模型配置后入口要立刻出现/消失，
+ * ★ 跟随 `tv:prefs`：设置页保存模型配置后入口要立刻出现/消失，
  *   不能等刷新页面。
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
@@ -25,8 +25,8 @@ export function useAiEntry() {
     visible.value = aiEntryEnabled(detail && typeof detail === 'object' ? detail : getPrefs())
   }
 
-  onMounted(() => window.addEventListener('meow:prefs', onPrefsChanged))
-  onBeforeUnmount(() => window.removeEventListener('meow:prefs', onPrefsChanged))
+  onMounted(() => window.addEventListener('tv:prefs', onPrefsChanged))
+  onBeforeUnmount(() => window.removeEventListener('tv:prefs', onPrefsChanged))
 
   return visible
 }

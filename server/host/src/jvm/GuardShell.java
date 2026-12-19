@@ -66,7 +66,7 @@ public final class GuardShell {
      * 把主进程落盘的网盘 Cookie + 宿主强制的偏好转成 companion 环境变量。
      *
      * <p>格式 {@code key:<base64url>;key:<base64url>}；{@code android.content.Context}
-     * 的静态块读 {@code MEOW_GUARD_PREFS} 自动填种子表（companion 是独立 JVM，
+     * 的静态块读 {@code TV_GUARD_PREFS} 自动填种子表（companion 是独立 JVM，
      * 主进程的内存它看不到）。
      *
      * <p>★ {@code pan.thread_proxy_mode=java}：Guard 的「Go 多线程」代理是 Android
@@ -90,12 +90,12 @@ public final class GuardShell {
             }
         } catch (Throwable ignored) {
         }
-        // 留一个逃生口：MEOW_GUARD_THREAD_PROXY=go 可强制走原生代理（将来真有
+        // 留一个逃生口：TV_GUARD_THREAD_PROXY=go 可强制走原生代理（将来真有
         // 可加载的 so 时用得上），默认 java。
-        String mode = System.getenv("MEOW_GUARD_THREAD_PROXY");
+        String mode = System.getenv("TV_GUARD_THREAD_PROXY");
         prefs.put("pan.thread_proxy_mode", mode == null || mode.trim().isEmpty() ? "java" : mode.trim());
         // 网盘源是否同时返回转码线路（115 原画 CDN 对第二次 Range 403，靠它拿可播地址）。
-        String transcode = System.getenv("MEOW_GUARD_SHOW_TRANSCODE");
+        String transcode = System.getenv("TV_GUARD_SHOW_TRANSCODE");
         prefs.put("pan.show_transcode",
                 transcode == null || transcode.trim().isEmpty() ? "true" : transcode.trim());
         StringBuilder sb = new StringBuilder();
@@ -469,7 +469,7 @@ public final class GuardShell {
                 StringBuilder cp = new StringBuilder(selfClasspath());
                 appendCompanionClasspath(cp, payload);
                 cp.append(File.pathSeparator).append(helper.getAbsolutePath());
-                int proxyPort = Integer.getInteger("meow.guard.proxyPort", core.Jars.proxyPort());
+                int proxyPort = Integer.getInteger("tv.guard.proxyPort", core.Jars.proxyPort());
                 ProcessBuilder pb = new ProcessBuilder(java, "-Dfile.encoding=UTF-8",
                         // ★ companion 里装的是 dex2jar 产物，stackmap 不完整。不关校验的话
                         // AiNew 系类一实例化就 VerifyError（被外层包成 InvocationTargetException）；
@@ -483,7 +483,7 @@ public final class GuardShell {
                 // companion 是独立 JVM，必须用环境变量带过去
                 String prefsEnv = companionPrefsEnv();
                 if (!prefsEnv.isEmpty()) {
-                    pb.environment().put("MEOW_GUARD_PREFS", prefsEnv);
+                    pb.environment().put("TV_GUARD_PREFS", prefsEnv);
                 }
                 // Windows 没有 chmod：壳里个别的 native 释放逻辑会 ProcessBuilder("chmod", ...)，
                 // 缺命令会抛 IOException 并让调用类初始化失败。放一个 no-op shim 到 PATH 最前面。
@@ -583,7 +583,7 @@ public final class GuardShell {
     }
 
     private static File guardLibs() {
-        String p = System.getProperty("meow.guard.libs");
+        String p = System.getProperty("tv.guard.libs");
         if (p != null && !p.trim().isEmpty()) return new File(p.trim());
         File base = baseDir();
         for (File c : new File[]{

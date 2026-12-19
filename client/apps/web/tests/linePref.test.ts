@@ -51,7 +51,7 @@ describe('线路偏好', () => {
   })
 
   it('存储被写坏时降级成"没有偏好"，不抛异常', () => {
-    localStorage.setItem('meow.linepref', '{这不是合法 JSON')
+    localStorage.setItem('tv.linepref', '{这不是合法 JSON')
     expect(() => getLinePref('A', '100')).not.toThrow()
     expect(getLinePref('A', '100')).toBe('')
     // 坏数据不该阻止后续写入
@@ -64,7 +64,7 @@ describe('线路偏好', () => {
     // 最老的几条被清掉，最新的一定还在
     expect(getLinePref('A', 'v0')).toBe('')
     expect(getLinePref('A', 'v204')).toBe('线路一')
-    const raw = JSON.parse(localStorage.getItem('meow.linepref') || '{}')
+    const raw = JSON.parse(localStorage.getItem('tv.linepref') || '{}')
     expect(Object.keys(raw).length).toBe(200)
   })
 })

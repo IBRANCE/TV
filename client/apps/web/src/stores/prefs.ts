@@ -24,7 +24,7 @@ export interface Prefs {
    * 私有仓访问令牌（公开源留空）。随 Prefs 推送，否则插件源/插件包都下不动。
    *
    * ★ 放在 Prefs 而不是散在 localStorage：窄屏扫码推送只搬 Prefs
-   *   （见 main.ts 的 __meowPrefsApply），裸 localStorage 键推不过去。
+   *   （见 main.ts 的 __tvPrefsApply），裸 localStorage 键推不过去。
    */
   githubToken: string
   /**
@@ -267,11 +267,11 @@ export interface Prefs {
  * ThemeStyle 在别处（theme.ts / 设置页选项）能被类型检查约束。
  *
  * `miuix` 已移除（和 Claude 同为暖橙强调、且按钮对比度不达标）。
- * 老数据里还留着这个值时由 getPrefs() 迁到 claude，不能直接回落 meow ——
+ * 老数据里还留着这个值时由 getPrefs() 迁到 claude，不能直接回落 tv ——
  * 用户会以为自己的主题被改了。
  */
 export type ThemeStyle =
-  | 'meow'
+  | 'tv'
   | 'claude'
   | 'material'
   | 'nord'
@@ -298,14 +298,14 @@ export const UI_SCALES = [0.9, 1, 1.1, 1.25] as const
  * （OECT 1.5.2 实测）。四项**全都**等于旧默认才迁移；只要用户改过任意一项，
  * 值就不一样，自然不碰。
  *
- * <p>为什么还需要 `meow.dmUserSetV2`：用户可能升级后主动选回「标准 + 90%」，
+ * <p>为什么还需要 `tv.dmUserSetV2`：用户可能升级后主动选回「标准 + 90%」，
  * 那与旧默认完全同形。savePrefs 见到用户改动弹幕参数就打这个标记，
  * 之后的加载/远端覆盖都不再迁移 —— 否则他的选择每次启动都会被翻掉。
  *
  * <p>远端下发的 prefs 走同一函数（main.ts 的 state 通道），因为后端存的
  * 也可能还是旧默认；只迁本地不迁远端的话，下次启动又被覆盖回去。
  */
-const DM_USER_KEY = 'meow.dmUserSetV2'
+const DM_USER_KEY = 'tv.dmUserSetV2'
 const DM_DEFAULT_KEYS = ['danmakuDensity', 'danmakuDuration', 'danmakuArea', 'danmakuOpacity'] as const
 
 export function migrateDanmakuDefaults(p: Partial<Prefs>): boolean {
@@ -378,7 +378,7 @@ export const DEFAULTS: Prefs = {
   liveMuted: false,
   rate: 1,
   liveMerge: true,
-  themeStyle: 'meow',
+  themeStyle: 'tv',
   themeMode: 'dark',
   // 默认无背景：背景图是可选装饰，首屏应该是干净的深色。
   // 想开的话在「设置 → 外观」里选，模糊/可见度会跟着生效。
@@ -409,7 +409,7 @@ export const DEFAULTS: Prefs = {
   llmHistoryRounds: 5,
 }
 
-const KEY = 'meow.prefs'
+const KEY = 'tv.prefs'
 
 /**
  * 弹幕密度档位 → 具体参数。
@@ -445,10 +445,10 @@ export function paramsToDensity(duration: number, area: number): Prefs['danmakuD
 
 /** 兼容旧版本的散装键，迁移后写入新结构 */
 const LEGACY: Record<string, keyof Prefs> = {
-  'meow.homeCols': 'homeCols',
-  'meow.danmaku': 'danmaku',
-  'meow.cacheDays': 'cacheDays',
-  'meow.history': 'historyLimit',
+  'tv.homeCols': 'homeCols',
+  'tv.danmaku': 'danmaku',
+  'tv.cacheDays': 'cacheDays',
+  'tv.history': 'historyLimit',
 }
 
 function readRaw(): Record<string, unknown> {
@@ -535,7 +535,7 @@ export function getPrefs(): Prefs {
   //
   // ★ miuix → claude 是一次显式迁移（2026-11-09 移除该风格）：
   //   它和 Claude 同为暖橙强调，且深色按钮白字只有 2.60:1。
-  //   直接让白名单把它打成 meow 会让用户以为主题被重置。
+  //   直接让白名单把它打成 tv 会让用户以为主题被重置。
   //   cast 是必须的：ThemeStyle 已经没有 miuix，但老数据里可能还有。
   //
   // ★ 加新风格要**同时**改 THEME_STYLES（theme.ts）和下面这个数组。
@@ -544,7 +544,7 @@ export function getPrefs(): Prefs {
   if ((out.themeStyle as string) === 'miuix') out.themeStyle = 'claude'
   if (
     ![
-      'meow',
+      'tv',
       'claude',
       'material',
       'nord',
@@ -555,7 +555,7 @@ export function getPrefs(): Prefs {
       'graphite',
     ].includes(out.themeStyle)
   ) {
-    out.themeStyle = 'meow'
+    out.themeStyle = 'tv'
   }
   if (!['light', 'dark', 'system'].includes(out.themeMode)) out.themeMode = 'system'
   // 界面缩放：只接受白名单档位，手改 JSON / 老数据里的野值回落 1（无缩放）
@@ -595,7 +595,7 @@ export function getPrefs(): Prefs {
     const d = Number(raw.wallpaperDim)
     if (Number.isFinite(d)) out.wallpaperOpacity = Math.min(1, Math.max(0, 1 - d))
   }
-  // 迁移完顺手把旧键从存储里抹掉，否则它会一直跟着 meow.prefs
+  // 迁移完顺手把旧键从存储里抹掉，否则它会一直跟着 tv.prefs
   // 进 WebDAV 备份、并在每台设备上重复出现。
   //
   // ★ 判断要查 raw（存储里的原始对象），不能查 out ——
@@ -627,7 +627,7 @@ export function getPrefs(): Prefs {
  * 合并写入。
  *
  * `silent` 用于音量/倍速这类"每拖一下都变"的高频项：只落 localStorage，
- * 不广播 `meow:prefs`。否则入口处的自动同步会被拖音量条刷屏。
+ * 不广播 `tv:prefs`。否则入口处的自动同步会被拖音量条刷屏。
  */
 export function savePrefs(
   patch: Partial<Prefs>,
@@ -645,7 +645,7 @@ export function savePrefs(
   }
   if (opts.silent) return next
   // 通知各页面刷新（列数、弹幕样式等）
-  window.dispatchEvent(new CustomEvent('meow:prefs', { detail: next }))
+  window.dispatchEvent(new CustomEvent('tv:prefs', { detail: next }))
   return next
 }
 
@@ -701,7 +701,7 @@ export interface WebdavConfig {
   url: string
   user: string
   pass: string
-  /** 存放子目录，默认 meow */
+  /** 存放子目录，默认 tv */
   dir: string
   /** 是否同步观看历史 */
   syncHistory: boolean
@@ -724,14 +724,14 @@ export const DEFAULT_WEBDAV: WebdavConfig = {
   url: '',
   user: '',
   pass: '',
-  dir: 'meow',
+  dir: 'tv',
   syncHistory: true,
   syncPrefs: true,
   syncSearchHistory: true,
   syncLibrary: false,
 }
 
-const WEBDAV_KEY = 'meow.webdav'
+const WEBDAV_KEY = 'tv.webdav'
 
 export function getWebdav(): WebdavConfig {
   try {
@@ -747,7 +747,7 @@ export function saveWebdav(cfg: Partial<WebdavConfig>): WebdavConfig {
   const next = { ...getWebdav(), ...cfg }
   localStorage.setItem(WEBDAV_KEY, JSON.stringify(next))
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('meow:webdav', { detail: next }))
+    window.dispatchEvent(new CustomEvent('tv:webdav', { detail: next }))
   }
   return next
 }
@@ -826,7 +826,7 @@ export function makeBackup(
     history,
     searchHistory,
     favorites,
-    site: localStorage.getItem('meow.site') || undefined,
+    site: localStorage.getItem('tv.site') || undefined,
     aux: {
       skipMarks: listSkipMarks(),
       linePrefs: exportLinePrefs(),
@@ -843,7 +843,7 @@ export function makeBackup(
  *
  * <p><b>为什么要这个开关</b>（2026-10-30 审计）：设置页「还原到某个时间点」
  * 的确认框写的是「会把这个时间点的设置覆盖到本地（**历史不受影响**）」，
- * 但 applyBackup 实际会 `setItem('meow.history.list', b.history)` ——
+ * 但 applyBackup 实际会 `setItem('tv.history.list', b.history)` ——
  * 换机时挑一份旧快照还原，刚拉下来的历史直接被冲掉。文案与行为相反，
  * 而且丢失的是用户数据。
  *
@@ -882,12 +882,12 @@ export function applyBackup(
   }
   if (opts.prefsOnly) return true
   if (Array.isArray(b.history)) {
-    localStorage.setItem('meow.history.list', JSON.stringify(b.history))
+    localStorage.setItem('tv.history.list', JSON.stringify(b.history))
   }
   if (Array.isArray(b.searchHistory)) {
-    localStorage.setItem('meow.search.history', JSON.stringify(b.searchHistory))
+    localStorage.setItem('tv.search.history', JSON.stringify(b.searchHistory))
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('meow:search-history'))
+      window.dispatchEvent(new CustomEvent('tv:search-history'))
     }
   }
   // 只有备份里**确实带了** favorites 才覆盖。老备份没有这个字段，
@@ -895,7 +895,7 @@ export function applyBackup(
   if (Array.isArray(b.favorites)) {
     replaceFavorites(b.favorites as never[])
   }
-  if (typeof b.site === 'string' && b.site) localStorage.setItem('meow.site', b.site)
+  if (typeof b.site === 'string' && b.site) localStorage.setItem('tv.site', b.site)
   return true
 }
 

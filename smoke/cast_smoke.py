@@ -107,9 +107,9 @@ def main() -> int:
         me = [
             x
             for x in d.get("devices", [])
-            if x.get("kind") == "meow" and x.get("udn") == my_udn
+            if x.get("kind") == "tv" and x.get("udn") == my_udn
         ]
-        assert me, f"没发现本机 meow 设备（udn={my_udn}）: {d}"
+        assert me, f"没发现本机 tv 设备（udn={my_udn}）: {d}"
         dev = me[0]
         assert dev.get("base", "").startswith("http://"), dev
         assert dev.get("token"), dev

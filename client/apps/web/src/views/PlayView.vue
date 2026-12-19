@@ -135,7 +135,7 @@ const site = route.params.site as string
  */
 const libraryDirect = computed(() => (route.query.direct as string) || '')
 const isLibraryPlay = computed(() => !!libraryDirect.value)
-/** TEMP 诊断（localStorage meow.debug=1 打开）：记录分配层关键决策。定案后删。 */
+/** TEMP 诊断（localStorage tv.debug=1 打开）：记录分配层关键决策。定案后删。 */
 // 实现与各子域共用一份（composables/play/common.ts）。
 /**
  * 片库播放的原始坐标（lib id + 相对路径）。
@@ -1645,7 +1645,7 @@ function posterPic(): string {
   // 详情已补 → 用它（最可靠）；否则读历史里已有的那条
   if (metaPic.value) return metaPic.value
   try {
-    const raw = localStorage.getItem('meow.history.list')
+    const raw = localStorage.getItem('tv.history.list')
     const arr = raw ? JSON.parse(raw) : []
     const hit = Array.isArray(arr)
       ? arr.find((x: any) => x?.site === site && x?.vod_id === vodId)
@@ -1745,7 +1745,7 @@ const { maybePrefetchNextPlay, resetPrefetchGuard } = usePlayPrefetch({
 })
 
 function maybePrefetchNextDanmaku(pos: number, dur: number) {
-  // 诊断通道（同 __meowDm 口径）：MCP/面板可读，判断"为什么没预取"
+  // 诊断通道（同 __tvDm 口径）：MCP/面板可读，判断"为什么没预取"
   /*
    * ★ 总时长要用"真实时长"：转码中的 HLS 清单只到已转出的边缘，
    *   video.duration 是边缘值（例如 106 秒），拿它算触发点会永远不到，
@@ -1753,7 +1753,7 @@ function maybePrefetchNextDanmaku(pos: number, dur: number) {
    *   libraryTotalDuration 由转码结果/真实 duration 提供。
    */
   const total = libraryTotalDuration.value > 0 ? libraryTotalDuration.value : dur
-  ;(window as unknown as { __meowPrefetch?: unknown }).__meowPrefetch = {
+  ;(window as unknown as { __tvPrefetch?: unknown }).__tvPrefetch = {
     on: prefetchOn.value,
     lead: prefetchLead.value,
     idx: currentIndex.value,
@@ -2131,7 +2131,7 @@ document.addEventListener('keydown', onDocEscape)
  * TV 壳关闭页面/退后台时的撤销入口。Java 侧在 onDestroy/onStop 里
  * evaluateJavascript 调它 —— WebView 销毁前 pagehide 不保证触发（#15）。
  */
-;(window as any).__meowCancelTranscode = cancelTranscodeFromShell
+;(window as any).__tvCancelTranscode = cancelTranscodeFromShell
 onBeforeUnmount(() => {
   clearSilentHint()
   // 离开播放页：还在等的转码没人要了，停掉后端 ffmpeg（别让它空转到看门狗）
@@ -2510,7 +2510,7 @@ onBeforeUnmount(() => {
     <div
       v-if="resumeTip"
       data-resume-bar
-      class="absolute bottom-[19rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/85 px-4 py-2 text-xs text-ink meow-on-dark shadow-2xl backdrop-blur"
+      class="absolute bottom-[19rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/85 px-4 py-2 text-xs text-ink tv-on-dark shadow-2xl backdrop-blur"
     >
       <span>已{{ resumeTip.label === '开始播放' ? '跳到' : '从' }} {{ Math.floor(resumeTip.at / 60) }}:{{
         String(Math.floor(resumeTip.at % 60)).padStart(2, '0')

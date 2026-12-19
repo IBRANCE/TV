@@ -44,7 +44,7 @@ export interface CastDeps {
   onEnded: () => void
 }
 
-/** 投屏设备：DLNA 标准渲染器，或装了我们的设备（kind=meow）。 */
+/** 投屏设备：DLNA 标准渲染器，或装了我们的设备（kind=tv）。 */
 export type CastDev = {
   name: string
   host: string
@@ -53,7 +53,7 @@ export type CastDev = {
   connControlUrl?: string
   udn?: string
   type?: string
-  kind?: 'dlna' | 'meow'
+  kind?: 'dlna' | 'tv'
   base?: string
   token?: string
 }
@@ -91,7 +91,7 @@ const canCastCurrent = computed(() => {
 
 const castDevices = ref<CastDev[]>([])
 const castLastDevice = ref<CastDev | null>(null)
-const LAST_DEVICE_KEY = 'meow.cast.last-device'
+const LAST_DEVICE_KEY = 'tv.cast.last-device'
 const castBusy = ref(false)
 const castSearching = ref(false)
 const castMsg = ref('')
@@ -148,8 +148,8 @@ const castReason = computed(() => {
 /** 设备分组：猫窝（带弹幕/跳片头）优先，其它 DLNA 电视在后 */
 const castGroups = computed(() =>
   [
-    { kind: 'meow', title: 'TV 设备', items: castDevices.value.filter((d) => d.kind === 'meow') },
-    { kind: 'dlna', title: 'DLNA 电视', items: castDevices.value.filter((d) => d.kind !== 'meow') },
+    { kind: 'tv', title: 'TV 设备', items: castDevices.value.filter((d) => d.kind === 'tv') },
+    { kind: 'dlna', title: 'DLNA 电视', items: castDevices.value.filter((d) => d.kind !== 'tv') },
   ].filter((g) => g.items.length > 0),
 )
 
@@ -193,7 +193,7 @@ let castLastFlush = 0
 let castEndedHandled = false
 let castStallCount = 0
 
-const CAST_STORE_KEY = 'meow.cast.session'
+const CAST_STORE_KEY = 'tv.cast.session'
 
 /** UPnPError → 人话。不同 code 处置完全不同。 */
 const CAST_HINT: Record<string, string> = {
@@ -247,7 +247,7 @@ async function pollCast() {
   const s = castSession.value
   if (!s) return
   const { castStatus, castSessionStatus } = await import('@/api/library')
-  const st = s.device.kind === 'meow'
+  const st = s.device.kind === 'tv'
     ? await castSessionStatus(s.device, s.sessionId || '')
     : await castStatus(s.device)
   if (!st.ok) {
@@ -275,7 +275,7 @@ async function pollCast() {
    * 别让用户以为在缓冲。B 类不参与（页面起播前几秒 duration=0 是正常的）。
    */
   if (
-    s.device.kind !== 'meow' &&
+    s.device.kind !== 'tv' &&
     castState.value === 'playing' &&
     castDuration.value === 0 &&
     castPosition.value === 0
@@ -416,7 +416,7 @@ async function pushCast(mediaUrl: string, position: number, titleText?: string):
   const { castControl, castProtocols, castSessionCommand, castSessionPlay } =
     await import('@/api/library')
 
-  if (s.device.kind === 'meow') {
+  if (s.device.kind === 'tv') {
     // B 类：推会话（带弹幕地址），接收端自己播放并汇报状态
     const danmakuUrl = proxyDanmaku(title, epName.value || '1', {
       base: cb.base,
@@ -516,7 +516,7 @@ async function castToggle() {
   const { castControl, castSessionCommand } = await import('@/api/library')
   const pause = castState.value === 'playing'
   const action = pause ? 'pause' : 'play'
-  const r = s.device.kind === 'meow'
+  const r = s.device.kind === 'tv'
     ? await castSessionCommand(s.device, s.sessionId || '', action)
     : await castControl(action, s.device)
   if (r.ok) castState.value = pause ? 'paused' : 'playing'
@@ -530,7 +530,7 @@ async function onCastSeek(value: number) {
   const s = castSession.value
   if (!s) return
   const { castControl, castSessionCommand } = await import('@/api/library')
-  if (s.device.kind === 'meow') {
+  if (s.device.kind === 'tv') {
     await castSessionCommand(s.device, s.sessionId || '', 'seek', Math.round(v))
   } else {
     await castControl('seek', s.device, { seconds: Math.round(v) })
@@ -544,7 +544,7 @@ async function stopCast(resume = true) {
   const { castControl, castSessionCommand } = await import('@/api/library')
   const pos = castPosition.value
   const dur = castDuration.value
-  if (s.device.kind === 'meow') {
+  if (s.device.kind === 'tv') {
     await castSessionCommand(s.device, s.sessionId || '', 'stop')
   } else {
     await castControl('stop', s.device)
@@ -588,7 +588,7 @@ async function openCast(anchor?: { left?: number }) {
   // 打开投屏面板 = 接受被投：同时把本机接收端开起来（只监听，不弹窗）
   try {
     const { setReceiver } = await import('@/api/library')
-    localStorage.setItem('meow.cast.receiver', '1')
+    localStorage.setItem('tv.cast.receiver', '1')
     void setReceiver(true)
   } catch {
     /* 忽略：接收端起不来不影响当发送端 */
@@ -608,7 +608,7 @@ async function openCast(anchor?: { left?: number }) {
       // 没重新发现到的旧设备不补死入口：端口/令牌已失效，点了只会失败。
     }
     castDevices.value = list.sort(
-      (a, b) => (a.kind === 'meow' ? 0 : 1) - (b.kind === 'meow' ? 0 : 1),
+      (a, b) => (a.kind === 'tv' ? 0 : 1) - (b.kind === 'tv' ? 0 : 1),
     )
     if (!castDevices.value.length) {
       castMsg.value = '没找到可投屏的设备。确认电视和这台设备在同一个局域网，且电视开了投屏/DLNA。'

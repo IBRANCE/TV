@@ -42,7 +42,7 @@ function exportBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `meow-backup-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = `tv-backup-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   URL.revokeObjectURL(a.href)
   backupMsg.value = `已导出（含 ${data.history.length} 条历史、${data.favorites?.length ?? 0} 条收藏）`

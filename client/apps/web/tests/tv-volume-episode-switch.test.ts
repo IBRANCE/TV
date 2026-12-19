@@ -36,9 +36,9 @@ beforeEach(() => {
   __resetPrefsCache()
   localStorage.clear()
   document.documentElement.removeAttribute('data-tv')
-  ;(window as any).__meowTvKeyOwner = false
+  ;(window as any).__tvKeyOwner = false
   sysVol = 40
-  ;(window as unknown as { meowTv?: unknown }).meowTv = {
+  ;(window as unknown as { tv?: unknown }).tv = {
     getVolume: () => sysVol,
     setVolume: (v: number) => {
       sysVol = v
@@ -48,8 +48,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  delete (window as unknown as { meowTv?: unknown }).meowTv
-  delete (window as unknown as { __meowVolumeChanged?: unknown }).__meowVolumeChanged
+  delete (window as unknown as { tv?: unknown }).tv
+  delete (window as unknown as { __tvVolumeChanged?: unknown }).__tvVolumeChanged
 })
 
 describe('TV 切集音量不塌陷', () => {
@@ -85,7 +85,7 @@ describe('TV 切集音量不塌陷', () => {
 
 
   it('没有系统音量桥（PC/Web）时仍按偏好写元素音量', async () => {
-    delete (window as unknown as { meowTv?: unknown }).meowTv
+    delete (window as unknown as { tv?: unknown }).tv
     savePrefs({ volume: 0.3, muted: false })
     const w = mountPlayer({ src: 'http://example.test/ep1.m3u8' })
     const v = fakeMedia(w)

@@ -57,8 +57,8 @@ const gridEl = ref<HTMLElement | null>(null)
 const searchEl = ref<HTMLInputElement | null>(null)
 
 /** 搜索词与排序都只影响弹层内的展示，不写回站点表。排序 / 最近使用跨打开保留。 */
-const SORT_KEY = 'meow.sitePicker.sort'
-const RECENT_KEY = 'meow.sitePicker.recent'
+const SORT_KEY = 'tv.sitePicker.sort'
+const RECENT_KEY = 'tv.sitePicker.recent'
 const RECENT_MAX = 12
 
 function readLocal(key: string, fallback: unknown): unknown {

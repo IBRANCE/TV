@@ -31,7 +31,7 @@ import java.util.UUID;
  * TV 侧桥到 WebView 播放页（保留弹幕/跳片头），PC 侧由网页轮询 {@code pending}
  * 会话后播放。本类不依赖 Android，所以能在 JVM 上编译与单测。
  *
- * <p><b>SSDP 回应</b>：只回 {@code urn:meow:device:Cast:1} 的 M-SEARCH（以及
+ * <p><b>SSDP 回应</b>：只回 {@code urn:tv:device:Cast:1} 的 M-SEARCH（以及
  * {@code ssdp:all}）。LOCATION 指向 {@code /api/cast/desc}（JSON，不是 XML）。
  */
 public final class CastReceiver {
@@ -264,7 +264,7 @@ public final class CastReceiver {
     private JSONObject desc() {
         JSONObject o = new JSONObject();
         try {
-            o.put("kind", "meow");
+            o.put("kind", "tv");
             o.put("name", deviceName());
             o.put("udn", udn());
             o.put("token", CastLan.token());
@@ -291,7 +291,7 @@ public final class CastReceiver {
     private void handle(HttpExchange ex) {
         try {
             String method = ex.getRequestMethod();
-            // WebView 页面在 http://meow.local，接收端在 127.0.0.1:port —— 跨源
+            // WebView 页面在 http://tv.local，接收端在 127.0.0.1:port —— 跨源
             if ("OPTIONS".equalsIgnoreCase(method)) {
                 cors(ex);
                 ex.sendResponseHeaders(204, -1);
@@ -622,7 +622,7 @@ public final class CastReceiver {
                         String msg = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
                         if (!msg.startsWith("M-SEARCH")) continue;
                         String st = header(msg, "st");
-                        if (!"ssdp:all".equals(st) && !st.contains("urn:meow:device:Cast:1")) continue;
+                        if (!"ssdp:all".equals(st) && !st.contains("urn:tv:device:Cast:1")) continue;
                         String ip = CastLan.pickIp(p.getAddress().getHostAddress());
                         if (ip.isEmpty()) continue;
                         String loc = "http://" + ip + ":" + port + "/api/cast/desc";
@@ -630,9 +630,9 @@ public final class CastReceiver {
                                 + "CACHE-CONTROL: max-age=1800\r\n"
                                 + "EXT:\r\n"
                                 + "LOCATION: " + loc + "\r\n"
-                                + "SERVER: Linux UPnP/1.0 Meow/1.0\r\n"
-                                + "ST: urn:meow:device:Cast:1\r\n"
-                                + "USN: uuid:" + udn() + "::urn:meow:device:Cast:1\r\n"
+                                + "SERVER: Linux UPnP/1.0 TV/1.0\r\n"
+                                + "ST: urn:tv:device:Cast:1\r\n"
+                                + "USN: uuid:" + udn() + "::urn:tv:device:Cast:1\r\n"
                                 + "\r\n";
                         byte[] out = resp.getBytes(StandardCharsets.UTF_8);
                         sock.send(new DatagramPacket(out, out.length, p.getAddress(), p.getPort()));

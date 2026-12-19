@@ -81,7 +81,7 @@ watch(
  */
 function refreshHome() {
   showMore.value = false
-  window.dispatchEvent(new Event('meow:refresh-home'))
+  window.dispatchEvent(new Event('tv:refresh-home'))
 }
 
 /**
@@ -240,19 +240,19 @@ function onDocScroll() {
 }
 onMounted(() => {
   offSync = onSyncStatus((s) => (syncStatus.value = s))
-  window.addEventListener('meow:webdav', onWebdavChange)
-  window.addEventListener('meow:fav-updates-changed', onFavUpdatesChanged)
+  window.addEventListener('tv:webdav', onWebdavChange)
+  window.addEventListener('tv:fav-updates-changed', onFavUpdatesChanged)
   // 页面错误态里的「换个站点」：下拉状态在顶栏，页面只能发事件
-  window.addEventListener('meow:open-sites', onOpenSites)
+  window.addEventListener('tv:open-sites', onOpenSites)
   document.addEventListener('keydown', onDocKey)
   document.addEventListener('click', onDocClick)
   document.addEventListener('scroll', onDocScroll, { capture: true, passive: true })
 })
 onBeforeUnmount(() => {
   offSync?.()
-  window.removeEventListener('meow:webdav', onWebdavChange)
-  window.removeEventListener('meow:fav-updates-changed', onFavUpdatesChanged)
-  window.removeEventListener('meow:open-sites', onOpenSites)
+  window.removeEventListener('tv:webdav', onWebdavChange)
+  window.removeEventListener('tv:fav-updates-changed', onFavUpdatesChanged)
+  window.removeEventListener('tv:open-sites', onOpenSites)
   document.removeEventListener('keydown', onDocKey)
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('scroll', onDocScroll, { capture: true } as EventListenerOptions)

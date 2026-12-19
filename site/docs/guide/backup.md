@@ -5,7 +5,7 @@
 
 ## 数据在哪
 
-`~/.local/share/com.meow.tv`（Tauri 的 appData，identifier 是 `com.meow.tv`；
+`~/.local/share/com.tv.player`（Tauri 的 appData，identifier 是 `com.tv.player`；
 改过 `$XDG_DATA_HOME` 时跟随该变量）。
 
 | 路径 | 内容 | 丢了会怎样 |
@@ -36,18 +36,18 @@
    ```bash
    cd ~/.local/share
    tar -czf ~/tv-backup-$(date +%Y%m%d).tar.gz \
-     --exclude='com.meow.tv/data/cache' \
-     --exclude='com.meow.tv/data/logs' \
-     --exclude='com.meow.tv/data/jars' \
-     com.meow.tv
+     --exclude='com.tv.player/data/cache' \
+     --exclude='com.tv.player/data/logs' \
+     --exclude='com.tv.player/data/jars' \
+     com.tv.player
    ```
 
-   不想备份插件就再加 `--exclude='com.meow.tv/plugins'`，恢复后重新下载即可。
+   不想备份插件就再加 `--exclude='com.tv.player/plugins'`，恢复后重新下载即可。
 
 3. **只要站点与策略**（体积最小）：退出应用后
 
    ```bash
-   cp -a ~/.local/share/com.meow.tv/data ~/tv-data-backup
+   cp -a ~/.local/share/com.tv.player/data ~/tv-data-backup
    ```
 
    这种备份不含 WebView 本地存储，收藏与进度仍有丢失风险，别把它当唯一备份。
@@ -56,7 +56,7 @@
 
 1. 装**同版本或更高版本**的应用。
 2. 完全退出应用。
-3. 把备份解压回 `~/.local/share/`（只备份了 `data/` 就覆盖回 `~/.local/share/com.meow.tv/data`）。
+3. 把备份解压回 `~/.local/share/`（只备份了 `data/` 就覆盖回 `~/.local/share/com.tv.player/data`）。
 4. 打开应用，核对站点数、收藏与进度。
 
 ::: danger 不要跨大版本直接覆盖
@@ -94,7 +94,7 @@
 | 升级应用前 | 跨版本字段可能变化，回退需要旧数据 |
 | 换源包前 | 旧配置会被覆盖（替换导入可撤回一次，但只保一次） |
 | 换机器 / 重装系统 | 没有云端账号，数据只在本机 |
-| 清理 `~/.local/share/com.meow.tv` 前 | 删了就没了 |
+| 清理 `~/.local/share/com.tv.player` 前 | 删了就没了 |
 
 ## 相关
 

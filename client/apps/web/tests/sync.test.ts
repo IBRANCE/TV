@@ -14,7 +14,7 @@ const mk = (site: string, id: string, at: number, name = ''): HistoryItem => ({
 
 describe('mergeHistory（历史并集）', () => {
   beforeEach(() => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 30 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 30 }))
     __resetPrefsCache()
   })
 
@@ -44,7 +44,7 @@ describe('mergeHistory（历史并集）', () => {
   })
 
   it('超过上限时按时间截断', () => {
-    localStorage.setItem('meow.prefs', JSON.stringify({ historyLimit: 2 }))
+    localStorage.setItem('tv.prefs', JSON.stringify({ historyLimit: 2 }))
     __resetPrefsCache()
     const out = mergeHistory([mk('A', '1', 1000), mk('A', '2', 2000)], [mk('A', '3', 3000)])
     expect(out).toHaveLength(2)

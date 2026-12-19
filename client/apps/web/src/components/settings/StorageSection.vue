@@ -21,7 +21,7 @@ const localCacheMsg = ref('')
  * 清掉**可再生的**那部分：Cache Storage（海报、脚本等 HTTP 缓存）
  * 与 sessionStorage（本标签页的临时状态）。
  *
- * ★ 绝不能碰 `meow.history.list` —— 那是观看历史，不是缓存。
+ * ★ 绝不能碰 `tv.history.list` —— 那是观看历史，不是缓存。
  *   早先这行就在里面，于是「清空本地缓存」会静默删掉全部观看进度，
  *   而旁边「恢复默认设置」却写着"观看历史不会删除"，两个按钮的语义正好相反。
  *   （用户报「这些功能都有用吗」时查出来的。）
@@ -34,7 +34,7 @@ function clearLocalCache() {
   }
   /*
    * ★ CacheStorage 只在安全上下文（https / localhost）存在。
-   *   TV 壳里页面是 http://meow.local，`caches` 是 undefined ——
+   *   TV 壳里页面是 http://tv.local，`caches` 是 undefined ——
    *   原来写 `caches?.keys?.then(...)`，可选链让整行变成 undefined，
    *   但**提示照样说"已清空"**，用户以为清了其实什么都没动
    *   （点过的人会觉得这个按钮是假的）。
@@ -158,7 +158,7 @@ async function saveDanmakuQuota() {
  * 保存缓存目录。
  *
  * 相对路径按**数据目录**解析（不是进程 cwd），所以填 `mnt/cache` 是可移植的写法；
- * 绝对路径（`D:\\meow-cache`）也能用，PC 端 C 盘小的时候是唯一出路。
+ * 绝对路径（`D:\\tv-cache`）也能用，PC 端 C 盘小的时候是唯一出路。
  * 后端只在启动时解析一次根目录，保存后必须重启才生效——所以保存成功要
  * 明确告诉用户，并在 reloadRequired 为真时持续显示提示。
  */
@@ -316,14 +316,14 @@ void loadCache()
           <!--
             这里刻意**不**套磁贴：磁贴是"标签 + 值"的双栏结构，
             留给路径的宽度不够（实测同类磁贴值区约 45% 宽），
-            而路径通常 20+ 字符，塞进去只能看到 `D:\meow-ca…`。
+            而路径通常 20+ 字符，塞进去只能看到 `D:\tv-ca…`。
             统一的是配色与圆角，不是结构。
           -->
           <input
             v-model="cacheDirPolicy"
             placeholder="留空 = 数据目录下 cache/video"
             class="min-w-[16rem] max-sm:min-w-[10rem] flex-1 rounded-md border border-line bg-card-sunken px-2.5 py-1.5 font-mono text-xs text-ink outline-none transition placeholder:text-ink-3 focus:border-accent"
-            title="相对路径按后端数据目录解析（如 mnt/cache）；也可以填绝对路径（如 D:\meow-cache）"
+            title="相对路径按后端数据目录解析（如 mnt/cache）；也可以填绝对路径（如 D:\tv-cache）"
             @keyup.enter="saveCacheDir"
           />
           <button

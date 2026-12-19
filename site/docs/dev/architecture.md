@@ -146,14 +146,14 @@ server/host/src/
 | 组件 | 位置 | 规模（实测） |
 |---|---|---|
 | **Web 前端** | `client/apps/web/` | 197 个 `.vue`/`.ts`（69 vue + 128 ts，2026-12-18 复核，复核用 `find` 按扩展名统计），16 条页面路由（含 `/ext-play` 投屏接收、`/diagnostics` 诊断中心）。拆分子目录：`views/` 16 个页面、`components/settings/` 15 个分区组件 + 8 个共享状态模块、`components/play/` 8 个播放页界面块、`composables/play/` 13 个播放域策略/副作用模块 |
-| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.meow.tv`，`src-tauri/src/` 11 个 Rust 模块；只出 `deb` |
+| **桌面壳** | `client/apps/desktop/` | Tauri 2，`identifier` `com.tv.player`，`src-tauri/src/` 11 个 Rust 模块；只出 `deb` |
 | **本地插件** | `server/plugin-manifests/` | 4 份 manifest：apiserver / drpy / pyrt / danmu-api（node / ffmpeg 由构建脚本生成） |
 
 ### 1.3 启动序列
 
 ```
-1. main()：解析 --port / --bind / --data-dir，MEOW_PORT / MEOW_BIND 覆盖
-2. DataPaths：-Dmeow.data > MEOW_DATA > --data-dir=... > ./data
+1. main()：解析 --port / --bind / --data-dir，TV_PORT / TV_BIND 覆盖
+2. DataPaths：-Dtv.data > TV_DATA > --data-dir=... > ./data
 3. boot()
    sun.net.http.allowRestrictedHeaders=true   ← 必须早于任何 HttpURLConnection
    initAfterArgs()
@@ -166,7 +166,7 @@ server/host/src/
      HealthRoutes.bind(...)    ← 先注入站点源，再读回落盘健康表
 4. listen(bind, port, 48)
    platform.ServerProvider.autoDetect() → jvm.JvmHttpServer
-   默认 9979、48 个连接线程；桌面插件额外注入 MEOW_BIND=127.0.0.1
+   默认 9979、48 个连接线程；桌面插件额外注入 TV_BIND=127.0.0.1
    startHostKeeper()（守夜 + 自探活）/ resumePendingJarConversion()
 ```
 
@@ -183,7 +183,7 @@ server/host/src/
    `ok` 必须为真，否则前端会把整个后端判成离线。
 5. **写配置一律走 `DataPaths`**，不要写相对路径。
 
-**数据目录**：`{appData}/data`（Linux 上是 `~/.local/share/com.meow.tv/data`）。
+**数据目录**：`{appData}/data`（Linux 上是 `~/.local/share/com.tv.player/data`）。
 关键内容：`config.sites.json`（站点真源）、`policy.json`（策略与插件接线）、
 `state-*.json`（进度/收藏/设置）、`site-health.json`、`jars/`（jar 与转换产物）、
 `cache/`（离线缓存与转码）、`logs/`。插件的 `--data-dir` 由 manifest 传入；
@@ -453,9 +453,9 @@ owner 就是真实类；只改 `NEW` 的类型，保留原 `Object.<init>` super
 
 | 源类型 | 目标 | 缺省行为 |
 |---|---|---|
-| `.js` / `.mjs` / `js:` / `node:` | `policy.jsRuntime`（或 `MEOW_JS_RUNTIME`）→ drpy 插件 | 无回落；没配就是这类源不参与 |
+| `.js` / `.mjs` / `js:` / `node:` | `policy.jsRuntime`（或 `TV_JS_RUNTIME`）→ drpy 插件 | 无回落；没配就是这类源不参与 |
 | `park:<key>` / `hgx:<id>` | 默认同 `jsRuntime`（drpy 进程内引擎）；可选 `policy.parkRuntimeAddr` / `hgxRuntimeAddr` | 未配回落 `jsRuntime` |
-| `.py` / `py:` | `policy.pyRuntimeAddr`（或 `MEOW_PY_RUNTIME`）→ pyrt 插件 | 未配回落到 `jsRuntime` |
+| `.py` / `py:` | `policy.pyRuntimeAddr`（或 `TV_PY_RUNTIME`）→ pyrt 插件 | 未配回落到 `jsRuntime` |
 
 **键名是 `pyRuntimeAddr` 不是 `pyRuntime`**：地址与状态分键，不要合并。
 
@@ -598,7 +598,7 @@ type 4 的解析器不进候选池。服务端把 type 4 的「并行跑、先�
 ```
 deb 安装（/usr/bin 启动器 + WebKitGTK）
   ↓ Tauri 2 启动
-resolve_app_data() → ~/.local/share/com.meow.tv
+resolve_app_data() → ~/.local/share/com.tv.player
   ↓
 PluginManager::new(root={appData}/plugins)   ← 先清孤儿，再起插件
   ↓ 按 enabled.json / manifest.autostart 启动 sidecar
@@ -613,7 +613,7 @@ Vue Web 开始请求 /api/*
 
 | 插件 | 进程 | 端口（备用） | 作用 |
 |---|---|---|---|
-| apiserver | 系统 `java` | 9979（9980–9985） | JVM 宿主，`MEOW_BIND=127.0.0.1` |
+| apiserver | 系统 `java` | 9979（9980–9985） | JVM 宿主，`TV_BIND=127.0.0.1` |
 | drpy | `node` | 9330（9331–9334） | `.js` / Park / HGhubX 源 |
 | pyrt | Python | 19331（19332–19335） | `.py` 源；`.js` 转给 drpy |
 | danmu-api | `node` | 9321（9322–9325） | 弹幕聚合，默认不自动启动 |
@@ -628,7 +628,7 @@ Vue Web 开始请求 /api/*
 
 `client/apps/web/src/api/index.ts` 的 `resolveBase()`：
 
-1. 桌面端：`localStorage['meow.api']`（必须带 `scope === 'desktop'`）；
+1. 桌面端：`localStorage['tv.api']`（必须带 `scope === 'desktop'`）；
    **手填的是回环地址且插件已协商出端口时，插件地址更权威**——9979 被占顺延到 9980，
    旧的手填值会把「后端已启动」误判成「未连接」。要连别的本机服务，先把插件关掉。
 2. Tauri `boot_info` 的 `backend_base`（插件实际监听端口）。
@@ -649,7 +649,7 @@ Vue Web 开始请求 /api/*
   看谁自报 `server: "tv-player"`。
 - `~/.zcode/tv-mcp.json` 只写 pid / version / app / 端口区间，**不含实际 MCP 端口**；pid 是上次运行的，不能据此判活。
 - 只在应用运行时存在，没有独立进程可重启。
-- 能力与用法见 [测试](./testing.md) 与 `smoke/meow_mcp.py`。
+- 能力与用法见 [测试](./testing.md) 与 `smoke/tv_mcp.py`。
 
 ### 5.4 更新
 
@@ -665,16 +665,16 @@ Vue Web 开始请求 /api/*
 
 ### 6.1 安全清单（以代码为准）
 
-**前提：后端只在本机回环。** 桌面插件由 manifest 注入 `MEOW_BIND=127.0.0.1`；
+**前提：后端只在本机回环。** 桌面插件由 manifest 注入 `TV_BIND=127.0.0.1`；
 裸 `java ApiServer` 默认绑 `0.0.0.0`，要暴露到局域网必须自己收紧。
 官方**不提供公网部署方案**，S2–S4 都是「本机可信」前提下的纵深防御。
 
 | # | 项 | 现状 |
 |---|---|---|
 | S1 | **SSRF 防护** | 两档校验，见 §6.2 |
-| S2 | **写操作鉴权** | **可选** token：`MEOW_AUTH_TOKEN` 优先，其次 `policy.authToken`；未配 = 关闭。GET/HEAD 永不拦 |
-| S3 | **CORS** | **默认 `*`，不拦截**。`MEOW_CORS` 设为逗号分隔白名单才收紧；`none` 只放行本机 |
-| S4 | **CSRF / 跨源写** | 非 GET/HEAD/OPTIONS 校验 Origin；**但默认 `MEOW_CORS=*` 时 `originAllowed()` 直接放行**，即默认不生效，收紧 CORS 后才起作用 |
+| S2 | **写操作鉴权** | **可选** token：`TV_AUTH_TOKEN` 优先，其次 `policy.authToken`；未配 = 关闭。GET/HEAD 永不拦 |
+| S3 | **CORS** | **默认 `*`，不拦截**。`TV_CORS` 设为逗号分隔白名单才收紧；`none` 只放行本机 |
+| S4 | **CSRF / 跨源写** | 非 GET/HEAD/OPTIONS 校验 Origin；**但默认 `TV_CORS=*` 时 `originAllowed()` 直接放行**，即默认不生效，收紧 CORS 后才起作用 |
 | S5 | **路径遍历** | 片库只访问配置声明的根，路径由服务端拼接、只接受相对路径；`normalize + toRealPath` 白名单 |
 | S6 | **限流** | 固定窗口。`/api/parse` 默认 30 次/窗口，`/api/proxy/*` 默认 240 次，窗口默认 10s；`policy.rateLimit` 可调/可关 |
 | S7 | **DNS rebinding** | 部分：连接前校验，校验与 connect 之间仍有窗口（刻意取舍，见下） |

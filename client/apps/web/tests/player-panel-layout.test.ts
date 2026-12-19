@@ -150,9 +150,9 @@ describe('焦点遗漏审计（2026-11-06 全页扫描后补的）', () => {
     // 去掉 overflow-hidden（三条：两个分段控件 + 预览卡片，都不能裁环）
     expect(settings).not.toMatch(/seg-group[^"]*overflow-hidden/)
     // 不再有 TV 内嵌特例（否则和确认导入的环不一致）。
-    // 触屏那条 `html[data-input='touch'] .seg-group .meow-tv-focus` 要留着：
+    // 触屏那条 `html[data-input='touch'] .seg-group .tv-focus` 要留着：
     // 它负责在触屏上把环整个关掉。
-    expect(tokens).not.toContain("html[data-tv='1'] .seg-group .meow-tv-focus")
+    expect(tokens).not.toContain("html[data-tv='1'] .seg-group .tv-focus")
     // 首尾圆角在，掉 overflow-hidden 后子元素方角才不会顶出容器
     expect(tokens).toContain('.seg-group > button:first-child')
     expect(tokens).toContain('.seg-group > button:last-child')

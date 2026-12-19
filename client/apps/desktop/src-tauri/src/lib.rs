@@ -21,8 +21,8 @@ use tauri::Manager;
 ///
 /// **插件全部外置下载**（v0.7.0 起），安装包里不带 plugins/。
 /// 只有两个可能的位置：
-/// 1. `MEOW_PLUGINS` 环境变量 —— 开发调试，显式指定
-/// 2. `{appData}/plugins`（Linux `~/.local/share/com.meow.tv/plugins`）—— 下载安装的唯一主位置
+/// 1. `TV_PLUGINS` 环境变量 —— 开发调试，显式指定
+/// 2. `{appData}/plugins`（Linux `~/.local/share/com.tv.player/plugins`）—— 下载安装的唯一主位置
 ///
 /// 为什么去掉了 `resource_dir()/plugins` 兼容分支：
 /// dev 模式下 resource_dir 就是 `target/.../debug/`，而旧版 tauri.conf
@@ -33,7 +33,7 @@ use tauri::Manager;
 /// 为什么主位置必须是 %APPDATA% 而不是安装目录：
 /// 实测 `C:\Program Files` 不可写，装进安装目录的话下载完没法解压。
 fn resolve_plugins_root(app_data: &PathBuf) -> PathBuf {
-    if let Ok(p) = std::env::var("MEOW_PLUGINS") {
+    if let Ok(p) = std::env::var("TV_PLUGINS") {
         let pb = PathBuf::from(p);
         if pb.exists() {
             return pb;
@@ -44,9 +44,9 @@ fn resolve_plugins_root(app_data: &PathBuf) -> PathBuf {
 
 /// 数据目录：由 Tauri 的 app_data_dir 决定（Linux 为 ~/.local/share/<identifier>）。
 ///
-/// 2026-12-14 产品改名 TV，identifier 从 `com.meow.player` 改为 `com.meow.tv`。
-/// 新目录为空且旧目录存在时，把旧目录整体复制过来（插件、data、桌面偏好都在里面），
-/// 避免老用户升级后变成空壳。只复制一次；新目录已有内容就不动。
+/// 2026-12-14 产品改名 TV，identifier 定为 `com.tv.player`。
+/// 新目录为空且存在换品牌前的旧目录时，把旧目录整体复制过来（插件、data、
+/// 桌面偏好都在里面），避免老用户升级后变成空壳。只复制一次；新目录已有内容就不动。
 fn resolve_app_data(app: &tauri::AppHandle) -> PathBuf {
     use tauri::Manager;
     if let Ok(d) = app.path().app_data_dir() {
@@ -57,10 +57,13 @@ fn resolve_app_data(app: &tauri::AppHandle) -> PathBuf {
 }
 
 /// 旧 identifier 的数据目录 → 新目录。失败只告警，不阻塞启动。
+///
+/// 旧目录名不硬编码：品牌换过多次，硬编码会把旧品牌名重新带进源码。
+/// 改为在同级目录里找 `com.*.tv` / `com.*.player`，排除当前目录；只认带
+/// `data/` 或 `plugins/` 的目录，避免误迁移同名前缀的其它应用。
 fn migrate_legacy_app_data(new: &Path) {
     let Some(parent) = new.parent() else { return };
-    let old = parent.join("com.meow.player");
-    if !old.is_dir() { return; }
+    let Some(old) = find_legacy_app_data(parent, new) else { return };
     let new_empty = std::fs::read_dir(new)
         .map(|mut it| it.next().is_none())
         .unwrap_or(true);
@@ -70,6 +73,35 @@ fn migrate_legacy_app_data(new: &Path) {
     } else {
         println!("[migrate] 旧数据已迁移：{} → {}", old.display(), new.display());
     }
+}
+
+fn find_legacy_app_data(parent: &Path, new: &Path) -> Option<PathBuf> {
+    let current = new.file_name()?;
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    for entry in std::fs::read_dir(parent).ok()?.flatten() {
+        let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        if !is_dir || entry.file_name() == current {
+            continue;
+        }
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if !name.starts_with("com.") || !(name.ends_with(".tv") || name.ends_with(".player")) {
+            continue;
+        }
+        let path = entry.path();
+        if !path.join("data").is_dir() && !path.join("plugins").is_dir() {
+            continue;
+        }
+        // 多个候选时取最近使用过的那个；旧品牌的残留目录可能同时存在。
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        if best.as_ref().map_or(true, |(t, _)| mtime > *t) {
+            best = Some((mtime, path));
+        }
+    }
+    best.map(|(_, path)| path)
 }
 
 fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -200,7 +232,7 @@ fn backend_base(mgr: tauri::State<'_, Arc<PluginManager>>) -> Option<String> {
 //
 // 关闭窗口的判据由 Rust 在 CloseRequested 里同步读取，所以偏好必须落到
 // 应用数据目录（不能只存在 WebView 的 localStorage）。前端在启动时和
-// `meow:prefs` 变更时调用 `desktop_set_close_to_tray` 把值递过来。
+// `tv:prefs` 变更时调用 `desktop_set_close_to_tray` 把值递过来。
 
 /// 写入「关闭窗口时隐藏到托盘」偏好（{appData}/desktop-prefs.json）。
 #[tauri::command]
@@ -217,7 +249,7 @@ fn desktop_hide_to_tray(app: tauri::AppHandle) -> Result<(), String> {
         .ok_or_else(|| "找不到主窗口".to_string())?;
     // 实测 WebView2 在 hide() 后仍报 visibilityState=visible，visibilitychange
     // 不会触发；先让前端把媒体暂停，再收窗口。
-    let _ = w.eval("window.__meowPauseMedia?.()");
+    let _ = w.eval("window.__tvPauseMedia?.()");
     w.hide().map_err(|e| format!("隐藏主窗口失败: {e}"))
 }
 
@@ -795,19 +827,19 @@ fn plugin_sources(inst: tauri::State<'_, Arc<Installer>>) -> SourceList {
 pub(crate) fn installer_token_path() -> Option<std::path::PathBuf> {
     static P: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
     P.get_or_init(|| {
-        // 与 resolve_app_data 同源：Linux ~/.local/share/com.meow.tv
+        // 与 resolve_app_data 同源：Linux ~/.local/share/com.tv.player
         #[cfg(target_os = "linux")]
         {
             std::env::var_os("HOME").map(|h| {
                 std::path::PathBuf::from(h)
-                    .join(".local/share/com.meow.tv/plugin-token.txt")
+                    .join(".local/share/com.tv.player/plugin-token.txt")
             })
         }
         #[cfg(not(target_os = "linux"))]
         {
             std::env::var("APPDATA").ok().map(|d| {
                 std::path::PathBuf::from(d)
-                    .join("com.meow.tv")
+                    .join("com.tv.player")
                     .join("plugin-token.txt")
             })
         }
@@ -1245,7 +1277,7 @@ fn install_frame_mode_watcher(app: &tauri::AppHandle) {
 
 /// 壳 → 前端的缩放档位变化事件名。与前端 compat/deviceProfile.ts 的
 /// SCALE_CHANGED_EVENT 同源；两端字面量由 tests/ui-scale.test.ts 锁住。
-const SCALE_CHANGED_EVENT: &str = "meow-scale-changed";
+const SCALE_CHANGED_EVENT: &str = "tv-scale-changed";
 
 /// 监听 device scale factor 变化，向前端派发一次缩放档位变化事件。
 ///
@@ -1464,8 +1496,8 @@ pub fn run() {
                     }
                 }
             });
-            // 冒烟/验收用：MEOW_NETDISK_LOGIN=quark|uc|115 时启动即弹登录窗（免手动点开）。
-            if let Ok(prov) = std::env::var("MEOW_NETDISK_LOGIN") {
+            // 冒烟/验收用：TV_NETDISK_LOGIN=quark|uc|115 时启动即弹登录窗（免手动点开）。
+            if let Ok(prov) = std::env::var("TV_NETDISK_LOGIN") {
                 if !prov.trim().is_empty() {
                     let handle = app.handle().clone();
                     let p = prov.trim().to_string();
@@ -1562,7 +1594,7 @@ pub fn run() {
                             m.shutdown();
                         }
                         if let Some(w) = app.get_webview_window(window.label()) {
-                            let _ = w.eval("window.__meowPauseMedia?.()");
+                            let _ = w.eval("window.__tvPauseMedia?.()");
                         }
                         let _ = window.hide();
                     } else {
@@ -1579,7 +1611,7 @@ pub fn run() {
                 // （desktop_tray_hint_shown）——先 eval，弹出来了才算展示过。
                 api.prevent_close();
                 if let Some(w) = app.get_webview_window(window.label()) {
-                    let _ = w.eval("window.__meowTrayHint?.()");
+                    let _ = w.eval("window.__tvTrayHint?.()");
                 }
             }
         })

@@ -22,16 +22,16 @@ public class Context {
   /*
    * companion 进程（外部 Guard 支持包内的 jvm.GuardServeMain）看不到主进程
    * 的种子表 —— 而 Guard 站的 detail/play 恰恰是转发到 companion 里跑的。
-   * 所以 GuardShell 启动 companion 时用 MEOW_GUARD_PREFS 把偏好传进来
+   * 所以 GuardShell 启动 companion 时用 TV_GUARD_PREFS 把偏好传进来
    * （格式 `key:<base64url>;key:<base64url>`），这里在类加载时解析，保证
    * InitOrigin 第一次读 SharedPreferences 前就绪。
    *
-   * MEOW_NETDISK_COOKIES 是旧钩子（只有 Wex_* Cookie），保留兼容：手动起个
+   * TV_NETDISK_COOKIES 是旧钩子（只有 Wex_* Cookie），保留兼容：手动起个
    * 临时 java 进程验网盘时还在用。
    */
   static {
-    applyEnv("MEOW_GUARD_PREFS");
-    applyEnv("MEOW_NETDISK_COOKIES");
+    applyEnv("TV_GUARD_PREFS");
+    applyEnv("TV_NETDISK_COOKIES");
   }
 
   /** 解析 `key:<base64url>;key:<base64url>` 形式的预置表。 */
@@ -145,7 +145,7 @@ public class Context {
   public java.io.File getExternalFilesDir(String type) { return stubDir("files"); }
 
   private java.io.File stubDir(String name) {
-    java.io.File f = new java.io.File(System.getProperty("java.io.tmpdir"), "meow-android/" + name);
+    java.io.File f = new java.io.File(System.getProperty("java.io.tmpdir"), "tv-android/" + name);
     if (!f.exists()) f.mkdirs();
     return f;
   }

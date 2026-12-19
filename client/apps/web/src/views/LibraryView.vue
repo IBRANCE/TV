@@ -153,7 +153,7 @@ const posters = ref<Record<string, string>>({})
  * 前缀剥掉、按当前 apiBase 重新拼（PC 端口会顺延，写死绝对地址会全裂）。
  * 超过 30 天或超过 4000 条就丢弃/截断，localStorage 只有几 MB。
  */
-const POSTER_STORE_KEY = 'meow.library.posters.v1'
+const POSTER_STORE_KEY = 'tv.library.posters.v1'
 const POSTER_STORE_TTL = 30 * 24 * 3600_000
 const POSTER_STORE_MAX = 4000
 let posterSaveTimer: number | undefined
@@ -1240,7 +1240,7 @@ onMounted(async () => {
    * 必须发：App 的 `watch(route.path)` 早于本组件 onMounted，
    * 结果按返回时壳直接 goBack()（2026-10-30 设置页实测过同一症状）。
    */
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
   const q = route.query
   // 深链直达缓存页签（原 /offline 路由会带 ?tab=cache）
   if (String(q.tab || '') === 'cache') tab.value = 'cache'
@@ -1267,7 +1267,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   // 必须清：否则别的页面会继承"返回上一层目录"这个片库专属行为
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
   // 限流重试与长按计时器都要收掉，否则离页后还会去打外网/弹浮层
   if (retryTimer) clearTimeout(retryTimer)
   stopCardPress()

@@ -18,9 +18,9 @@ import java.util.Set;
  *
  * <p>根的来源（优先级从高到低，同一路径只出现一次）：
  * <ol>
- *   <li>{@code MEOW_SHARE_PATHS} ← fnOS {@code TRIM_DATA_SHARE_PATHS}（data-share 共享目录）</li>
- *   <li>{@code MEOW_ALLOWED_PATHS} ← fnOS {@code TRIM_DATA_ACCESSIBLE_PATHS}（用户授权的文件夹）</li>
- *   <li>{@code MEOW_LIBRARY_ROOTS}（显式声明的挂载点）</li>
+ *   <li>{@code TV_SHARE_PATHS} ← fnOS {@code TRIM_DATA_SHARE_PATHS}（data-share 共享目录）</li>
+ *   <li>{@code TV_ALLOWED_PATHS} ← fnOS {@code TRIM_DATA_ACCESSIBLE_PATHS}（用户授权的文件夹）</li>
+ *   <li>{@code TV_LIBRARY_ROOTS}（显式声明的挂载点）</li>
  *   <li>本机模式（PC 插件）才追加盘符与家目录</li>
  * </ol>
  *
@@ -164,11 +164,11 @@ public final class LibraryRoots {
         Set<String> seen = new LinkedHashSet<>();
         int[] seq = {0, 0, 0};
 
-        addPathRoots(out, seen, seq, "share", env("MEOW_SHARE_PATHS"));
-        addPathRoots(out, seen, seq, "authorized", env("MEOW_ALLOWED_PATHS"));
-        addPathRoots(out, seen, seq, "mount", env("MEOW_LIBRARY_ROOTS"));
+        addPathRoots(out, seen, seq, "share", env("TV_SHARE_PATHS"));
+        addPathRoots(out, seen, seq, "authorized", env("TV_ALLOWED_PATHS"));
+        addPathRoots(out, seen, seq, "mount", env("TV_LIBRARY_ROOTS"));
 
-        boolean legacyNas = !env("MEOW_SHARE_PATHS").isEmpty() || !env("MEOW_ALLOWED_PATHS").isEmpty();
+        boolean legacyNas = !env("TV_SHARE_PATHS").isEmpty() || !env("TV_ALLOWED_PATHS").isEmpty();
         if (out.isEmpty() && !legacyNas) {
             // PC 本机插件：后端就在这台机器上，盘符 + 家目录是合法来源
             for (File f : File.listRoots()) {
@@ -250,7 +250,7 @@ public final class LibraryRoots {
     }
 
     private static String localPathNote() {
-        if (!env("MEOW_ALLOWED_PATHS").isEmpty() || !env("MEOW_SHARE_PATHS").isEmpty()) {
+        if (!env("TV_ALLOWED_PATHS").isEmpty() || !env("TV_SHARE_PATHS").isEmpty()) {
             return "fnOS 里授权的目录；要加更多去「应用设置 → 访问权限」";
         }
         return "这是本机路径";

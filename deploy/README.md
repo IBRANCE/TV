@@ -90,7 +90,7 @@ bash client/apps/desktop/build-linux.sh
 
 内部顺序：
 
-1. `pnpm --filter @meow/web build`
+1. `pnpm --filter @tv/web build`
 2. `server/build-plugin-linux.sh`：`javac --release 21` → fat jar + `VERSION`
 3. `pnpm tauri build --target x86_64-unknown-linux-gnu --bundles deb`
 4. 断言 deb 存在
@@ -99,7 +99,7 @@ bash client/apps/desktop/build-linux.sh
 
 ```bash
 SKIP_PLUGINS=1 bash client/apps/desktop/build-linux.sh        # 只出壳
-MEOW_SKIP_WEB_BUILD=1 bash client/apps/desktop/build-linux.sh # 复用 web/dist
+TV_SKIP_WEB_BUILD=1 bash client/apps/desktop/build-linux.sh # 复用 web/dist
 ```
 
 产物：`client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb`。
@@ -287,6 +287,6 @@ bash deploy/scripts/install-local.sh --deb release/v1.5.11/TV_1.5.11_amd64.deb
 - `~/.local/bin/tv-player`
 - `~/.local/share/applications/TV.desktop`
 - `~/.local/share/icons/hicolor/*/apps/tv-player.png`
-- 数据目录：`~/.local/share/com.meow.tv`（首次从旧 `com.meow.player` 复制迁移，旧目录保留）
+- 数据目录：`~/.local/share/com.tv.player`（首次从换品牌前的旧 identifier 目录 `com.*.tv` / `com.*.player` 复制迁移，旧目录保留）
 
-脚本会停止正在运行的 `tv-player`/旧 `meow-player` 及其插件进程，安装后默认重启应用并等 `/api/health`。
+脚本会停止正在运行的 `tv-player`（含换品牌前的 `*-player` 进程）及其插件进程，安装后默认重启应用并等 `/api/health`。

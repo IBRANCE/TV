@@ -263,7 +263,7 @@ public final class SearchRoutes {
      * 早先给 96，"让残骸各自占线程别堵住新任务"。但那等于**放弃约束** ——
      * 慢源可以同时占满几十个线程、一路跑到 jar 内部的 96 秒，
      * 期间 searchPool 拼命提交新任务，整机线程数失控（实测 28 个
-     * meow-site-to + 15 个 OkHttp 连接线程）。
+     * tv-site-to + 15 个 OkHttp 连接线程）。
      *
      * <p>改成 {@code effThreads + 8}：只留 8 个缓冲位给"已放弃但还没退出"
      * 的残骸，再多就 AbortPolicy 拒绝 —— 那个源本轮直接放弃。
@@ -279,7 +279,7 @@ public final class SearchRoutes {
                     0, 32, 60L, java.util.concurrent.TimeUnit.SECONDS,
                     new java.util.concurrent.SynchronousQueue<>(),
                     r -> {
-                        Thread t = new Thread(null, r, "meow-site-to", STACK_BYTES);
+                        Thread t = new Thread(null, r, "tv-site-to", STACK_BYTES);
                         t.setDaemon(true);
                         return t;
                     },
@@ -307,7 +307,7 @@ public final class SearchRoutes {
                     0, 3, 60L, java.util.concurrent.TimeUnit.SECONDS,
                     new java.util.concurrent.SynchronousQueue<>(),
                     r -> {
-                        Thread t = new Thread(null, r, "meow-site-slow", STACK_BYTES);
+                        Thread t = new Thread(null, r, "tv-site-slow", STACK_BYTES);
                         t.setDaemon(true);
                         return t;
                     },
@@ -347,13 +347,13 @@ public final class SearchRoutes {
      *
      * <p>各 spider 内部没有统一的超时约束，个别站会卡在 socket 读上几十秒。
      * 到点就放弃未返回的站、用已有结果返回，避免一个慢站拖死整个搜索。
-     * 可用 {@code -Dmeow.searchTimeout=毫秒} 覆盖。
+     * 可用 {@code -Dtv.searchTimeout=毫秒} 覆盖。
      */
     private static final long SEARCH_TOTAL_TIMEOUT_MS = resolveSearchTimeout();
 
     private static long resolveSearchTimeout() {
         try {
-            String v = System.getProperty("meow.searchTimeout");
+            String v = System.getProperty("tv.searchTimeout");
             if (v != null && !v.trim().isEmpty()) {
                 return Math.max(3_000L, Long.parseLong(v.trim()));
             }
@@ -494,7 +494,7 @@ public final class SearchRoutes {
                      */
                     new java.util.concurrent.LinkedBlockingQueue<>(128),
                     r -> {
-                        Thread t = new Thread(null, r, "meow-search", STACK_BYTES);
+                        Thread t = new Thread(null, r, "tv-search", STACK_BYTES);
                         t.setDaemon(true);
                         return t;
                     },
@@ -561,7 +561,7 @@ public final class SearchRoutes {
     /** 只在共享池不可用时创建；登记到本轮线程，searchAll 结束时关闭。 */
     private static ExecutorService temporarySearchPool(int want) {
         ExecutorService pool = Executors.newFixedThreadPool(want, r -> {
-            Thread th = new Thread(null, r, "meow-search", STACK_BYTES);
+            Thread th = new Thread(null, r, "tv-search", STACK_BYTES);
             th.setDaemon(true);
             return th;
         });
@@ -720,7 +720,7 @@ public final class SearchRoutes {
      * 超出的搜索排队，快照显示 0 条直到轮到——可接受，且不再无限涨线程。
      */
     private static final ExecutorService SEARCH_ORCH = Executors.newFixedThreadPool(8, r -> {
-        Thread t = new Thread(r, "meow-search-orch");
+        Thread t = new Thread(r, "tv-search-orch");
         t.setDaemon(true);
         return t;
     });
@@ -1219,12 +1219,12 @@ public final class SearchRoutes {
          * 64 位/PC 完全不受影响；搜索预算会让串行在 8~10 秒内返回部分结果。
          */
         /*
-         * `debug.meow.noserial=1` 可临时取消 32 位强制串行（真机 A/B 用）。
+         * `debug.tv.noserial=1` 可临时取消 32 位强制串行（真机 A/B 用）。
          * 背景：Fongmi 在同一台机上并发搜多站、几秒出结果且不崩；我们是串行、
          * 10~18 秒。要判断"串行是不是必需的"，只能同一台机现场对比。
          */
-        if ((is32BitAndroid() && !boolProp("debug.meow.noserial"))
-                || boolProp("debug.meow.serial")) {
+        if ((is32BitAndroid() && !boolProp("debug.tv.noserial"))
+                || boolProp("debug.tv.serial")) {
             effThreads = 1;
             core.LogBuffer.info("search", "32 位串行模式：本轮并发=1");
         }
@@ -1434,7 +1434,7 @@ public final class SearchRoutes {
                              * 慢源闸门只有 3 个许可，且历史 bug 里释放的是**主闸门**，
                              * 三个许可被永久泄漏后，后续慢源任务在 acquire 上永久阻塞；
                              * 共享池工作线程一个个被占满，整轮搜索 0 条、后续搜索也 0 条，
-                             * 只能重启后端（jstack 实测 8 个 meow-search 全卡在这里）。
+                             * 只能重启后端（jstack 实测 8 个 tv-search 全卡在这里）。
                              * 现在：许可等不到就放弃这个源，绝不让一个源拖死整池。
                              */
                             acquired = siteGate.tryAcquire(
@@ -1652,7 +1652,7 @@ public final class SearchRoutes {
         long lastProgress = System.currentTimeMillis();
         while (remaining-- > 0) {
             /*
-             * ★ GC 闸门（`meow.gcgate=<MB>`，TV 端 32 位才设）：在**站点间隙**
+             * ★ GC 闸门（`tv.gcgate=<MB>`，TV 端 32 位才设）：在**站点间隙**
              * 主动做一次 GC，而不是让 ART 在搜索风暴里自己触发。
              *
              * <p>依据（2026-11-05 真机 + AOSP pie heap.cc）：

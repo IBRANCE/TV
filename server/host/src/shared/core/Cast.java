@@ -84,11 +84,11 @@ public final class Cast {
         /** 设备稳定标识；controlUrl 跨重启会变，UDN 不会。 */
         public String udn = "";
         public String type = "";
-        /** dlna=标准渲染器；meow=装了我们的设备（走会话 API）。 */
+        /** dlna=标准渲染器；tv=装了我们的设备（走会话 API）。 */
         public String kind = "dlna";
-        /** meow 设备的基地址（http://ip:port）。 */
+        /** tv 设备的基地址（http://ip:port）。 */
         public String base = "";
-        /** meow 设备的一次性令牌。 */
+        /** tv 设备的一次性令牌。 */
         public String token = "";
         /** 收到响应的本机网卡地址（仅用于去重，不序列化）。 */
         public String localAddr = "";
@@ -132,14 +132,14 @@ public final class Cast {
 
             final byte[] dlnaMsg = msearch("urn:schemas-upnp-org:device:MediaRenderer:1")
                     .getBytes(StandardCharsets.UTF_8);
-            final byte[] meowMsg = msearch("urn:meow:device:Cast:1")
+            final byte[] tvMsg = msearch("urn:tv:device:Cast:1")
                     .getBytes(StandardCharsets.UTF_8);
             for (int round = 0; round < SEND_ROUNDS && System.currentTimeMillis() < deadline; round++) {
                 for (MulticastSocket s : socks) {
                     try {
                         s.send(new DatagramPacket(dlnaMsg, dlnaMsg.length,
                                 InetAddress.getByName(SSDP_ADDR), SSDP_PORT));
-                        s.send(new DatagramPacket(meowMsg, meowMsg.length,
+                        s.send(new DatagramPacket(tvMsg, tvMsg.length,
                                 InetAddress.getByName(SSDP_ADDR), SSDP_PORT));
                     } catch (Exception ignored) {
                         // 单张网卡发不出去不影响其他网卡
@@ -172,25 +172,25 @@ public final class Cast {
         List<Device> out = new ArrayList<>(seen.values());
         // 描述 XML 并发抓：串行时每台 4s 超时会把发现预算吃光。
         fillDescriptions(out);
-        dedupeMeow(out);
+        dedupeTv(out);
         return out;
     }
 
     /**
-     * 同一台 meow 设备会从每张网卡各回一次（LOCATION 里的 IP 不同）。
+     * 同一台 tv 设备会从每张网卡各回一次（LOCATION 里的 IP 不同）。
      * 按 UDN 合并，优先保留"与默认路由同 /24"的那条，避免选到 Hyper-V 虚拟网卡地址。
      */
-    private static void dedupeMeow(List<Device> list) {
+    private static void dedupeTv(List<Device> list) {
         String pref = prefix24(CastLan.defaultRouteIp());
         Map<String, Device> byUdn = new LinkedHashMap<String, Device>();
         List<Device> others = new ArrayList<Device>();
         for (Device d : list) {
-            if (!"meow".equals(d.kind) || d.udn.isEmpty()) {
+            if (!"tv".equals(d.kind) || d.udn.isEmpty()) {
                 others.add(d);
                 continue;
             }
             Device prev = byUdn.get(d.udn);
-            if (prev == null || betterMeow(d, prev, pref)) byUdn.put(d.udn, d);
+            if (prev == null || betterTv(d, prev, pref)) byUdn.put(d.udn, d);
         }
         list.clear();
         list.addAll(byUdn.values());
@@ -198,7 +198,7 @@ public final class Cast {
     }
 
     /** 优先"从真实网卡收到"的那条；其次与默认路由同 /24。 */
-    private static boolean betterMeow(Device a, Device b, String pref) {
+    private static boolean betterTv(Device a, Device b, String pref) {
         boolean an = CastLan.isNonVirtualLocal(a.localAddr);
         boolean bn = CastLan.isNonVirtualLocal(b.localAddr);
         if (an != bn) return an;
@@ -298,7 +298,7 @@ public final class Cast {
                 d.host = p.getAddress().getHostAddress();
                 d.localAddr = sock.getLocalAddress() == null ? "" : sock.getLocalAddress().getHostAddress();
                 String st = header(text, "st");
-                d.kind = st.contains("urn:meow:device:Cast:1") ? "meow" : "dlna";
+                d.kind = st.contains("urn:tv:device:Cast:1") ? "tv" : "dlna";
                 seen.put(loc, d);
             } catch (SocketTimeoutException ignored) {
                 // 继续等 deadline
@@ -341,8 +341,8 @@ public final class Cast {
      * <p>ConnectionManager 不是所有设备都有；没有就留空，能力预判时降级为"按扩展名猜"。
      */
     private static void fillFromDescription(Device d) {
-        if ("meow".equals(d.kind)) {
-            fillFromMeow(d);
+        if ("tv".equals(d.kind)) {
+            fillFromTv(d);
             return;
         }
         try {
@@ -357,8 +357,8 @@ public final class Cast {
         }
     }
 
-    /** meow 设备的 LOCATION 是 JSON 描述，不是 UPnP XML。 */
-    private static void fillFromMeow(Device d) {
+    /** tv 设备的 LOCATION 是 JSON 描述，不是 UPnP XML。 */
+    private static void fillFromTv(Device d) {
         try {
             String json = httpGet(d.location, 4000);
             if (json.isEmpty()) return;
@@ -370,7 +370,7 @@ public final class Cast {
             if (p <= 0) return;
             d.base = "http://" + d.host + ":" + p;
             d.controlUrl = d.base + "/api/cast/session";
-            d.type = "MeowCast";
+            d.type = "TVCast";
         } catch (Exception ignored) {
         }
     }

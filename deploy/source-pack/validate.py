@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""校验 meow-source-pack/1 源包目录。
+"""校验 tv-source-pack/1 源包目录。
 
 只读、无第三方依赖。规则见同目录 README.md。
 
 用法：
-    python3 deploy/source-pack/validate.py --dir /vol2/1000/meow-sources \
+    python3 deploy/source-pack/validate.py --dir /vol2/1000/tv-sources \
         --base-url http://192.168.1.20:18080
 """
 
@@ -201,8 +201,8 @@ def load_json(path: Path, what: str, rep: Report) -> dict | None:
 
 
 def check_manifest(manifest: dict, root: Path, rep: Report) -> str:
-    if manifest.get("schema") != "meow-source-pack/1":
-        rep.error("source-pack.json schema 必须是 meow-source-pack/1")
+    if manifest.get("schema") != "tv-source-pack/1":
+        rep.error("source-pack.json schema 必须是 tv-source-pack/1")
     entry = manifest.get("entry")
     if not isinstance(entry, str) or not entry:
         rep.error("source-pack.json 缺少 entry")
@@ -369,7 +369,7 @@ def check_depot(cfg: dict, root: Path, base_url: str, rep: Report,
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="校验 meow-source-pack/1 源包")
+    ap = argparse.ArgumentParser(description="校验 tv-source-pack/1 源包")
     ap.add_argument("--dir", default=".", help="源包目录")
     ap.add_argument("--base-url", default="", help="源包对外基址，例如 http://host:18080")
     ap.add_argument("--manifest", default="source-pack.json")

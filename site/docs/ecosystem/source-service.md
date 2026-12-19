@@ -65,7 +65,7 @@ sources/
 
 ```json
 {
-  "schema": "meow-source-pack/1",
+  "schema": "tv-source-pack/1",
   "entry": "config.all.json",
   "primaryRuntime": "dex",
   "artifacts": [
@@ -80,7 +80,7 @@ sources/
 }
 ```
 
-- `schema` 必须是 `meow-source-pack/1`，`entry` 指向入口配置，`primaryRuntime` 只能是 `dex`
+- `schema` 必须是 `tv-source-pack/1`，`entry` 指向入口配置，`primaryRuntime` 只能是 `dex`
 - `artifacts` 列上所有 jar；`bytes` / `md5` / `sha256` 写了就会被逐个核对
 - `profiles` 可选（要维护多套配置分档时才填），列出的 `config` 必须存在
 - 多仓时 `artifacts` 要覆盖 `packs/<id>/` 下的每个 jar

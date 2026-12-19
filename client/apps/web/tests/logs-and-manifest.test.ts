@@ -101,7 +101,7 @@ describe('日志页源码约束', () => {
 
   it('日志页不直接 import diagnostics 模块（会拿到空实例）', () => {
     const api = readFileSync(join(REPO, 'client/apps/web/src/api/logs.ts'), 'utf8')
-    // 必须读 window.__meowDiag：页面写的是全局快照，import 进来是另一个实例
-    expect(api.includes('__meowDiag')).toBe(true)
+    // 必须读 window.__tvDiag：页面写的是全局快照，import 进来是另一个实例
+    expect(api.includes('__tvDiag')).toBe(true)
   })
 })

@@ -35,7 +35,7 @@ beforeEach(() => {
   __resetPrefsCache()
   localStorage.clear()
   document.documentElement.removeAttribute('data-tv')
-  window.__meowTvKeyOwner = false
+  window.__tvKeyOwner = false
 })
 
 /**
@@ -206,16 +206,16 @@ describe('控制栏可见性：收起后不能留在焦点候选里', () => {
     const w = mountPlayer({ src: 'http://x/a.m3u8' })
     fakeMedia(w)
     // 挂载时控制栏是显示的（用户刚进来看片，需要能看到操作入口）
-    for (const b of w.findAll('.meow-ctrl-bar')) {
+    for (const b of w.findAll('.tv-ctrl-bar')) {
       expect(b.classes()).not.toContain('invisible')
     }
     // 片头/片尾提示都不在时，退格键收起控制栏
     const w2 = mountPlayer({ src: 'http://x/a.m3u8' })
     fakeMedia(w2)
-    const consumed = (window as any).__meowTvConsumeBack?.()
+    const consumed = (window as any).__tvConsumeBack?.()
     await w2.vm.$nextTick()
     if (consumed) {
-      for (const b of w2.findAll('.meow-ctrl-bar')) {
+      for (const b of w2.findAll('.tv-ctrl-bar')) {
         expect(b.classes()).toContain('invisible')
       }
     }

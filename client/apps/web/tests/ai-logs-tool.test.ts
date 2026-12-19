@@ -6,9 +6,9 @@ import { summarizeLogs, summarizeState, summarizeForModel } from '../src/ai/summ
 import { toolSchemas } from '../src/ai/orchestrate'
 
 /**
- * meow_logs（2026-11-02）。
+ * tv_logs（2026-11-02）。
  *
- * 起因是实测：`meow_state` 固定取"最后 20 条"，而那 20 条**全是**
+ * 起因是实测：`tv_state` 固定取"最后 20 条"，而那 20 条**全是**
  * `GET /api/...` 请求噪音、warn/error 零条 —— AI 拿到的"最近日志"
  * 信息量为零。改成把"多少条 / 什么级别 / 哪个模块 / 多长时间窗"
  * 交给模型自己决定，这里锁住那套筛选语义。
@@ -138,7 +138,7 @@ describe('summarizeLogs 喂给模型的形状', () => {
   })
 
   it('走 summarizeForModel 时不再套一层 data', () => {
-    const text = summarizeForModel('meow_logs', {
+    const text = summarizeForModel('tv_logs', {
       ok: true,
       summary: 'ignored',
       data: { items: [{ at: NOW, level: 'warn', tag: 'req', text: 'slow' }], matched: 1, scanned: 9 },
@@ -149,14 +149,14 @@ describe('summarizeLogs 喂给模型的形状', () => {
   })
 
   it('失败时给错误文案而不是空对象', () => {
-    expect(summarizeForModel('meow_logs', { ok: false, error: '后端版本较旧' })).toContain(
+    expect(summarizeForModel('tv_logs', { ok: false, error: '后端版本较旧' })).toContain(
       '后端版本较旧',
     )
   })
 })
 
-describe('meow_state 只给日志概况，正文交给 meow_logs', () => {
-  it('带上各级条数与可用模块，模型才知道 meow_logs 该填什么 tag', () => {
+describe('tv_state 只给日志概况，正文交给 tv_logs', () => {
+  it('带上各级条数与可用模块，模型才知道 tv_logs 该填什么 tag', () => {
     const out = summarizeState({
       version: '0.9.40',
       sites: 270,
@@ -176,13 +176,13 @@ describe('meow_state 只给日志概况，正文交给 meow_logs', () => {
       sites: 40,
       degraded: [],
       disabled: [],
-      logHint: '后端版本较旧，无 /api/logs（meow_logs 也不可用）',
+      logHint: '后端版本较旧，无 /api/logs（tv_logs 也不可用）',
     }) as Record<string, unknown>
     expect(out['日志不可用']).toContain('较旧')
   })
 })
 
-describe('meow_logs 必须三端都能被调到的注册位置', () => {
+describe('tv_logs 必须三端都能被调到的注册位置', () => {
   const dir = join(__dirname, '..', 'src', 'ai')
   const TOOLS_SRC = readFileSync(join(dir, 'tools.ts'), 'utf8')
   const ORCH_SRC = readFileSync(join(dir, 'orchestrate.ts'), 'utf8')
@@ -190,30 +190,30 @@ describe('meow_logs 必须三端都能被调到的注册位置', () => {
   const PROMPT_SRC = readFileSync(join(dir, 'prompt.ts'), 'utf8')
 
   it('tools.ts：定义 + TOOL_DEFS + TOOL_IMPL', () => {
-    expect(TOOLS_SRC).toContain('export async function meowLogs')
-    expect(TOOLS_SRC).toMatch(/name: 'meow_logs'/)
-    expect(TOOLS_SRC).toMatch(/meow_logs: meowLogs/)
+    expect(TOOLS_SRC).toContain('export async function tvLogs')
+    expect(TOOLS_SRC).toMatch(/name: 'tv_logs'/)
+    expect(TOOLS_SRC).toMatch(/tv_logs: tvLogs/)
   })
 
   it('orchestrate.ts：应用内 AI 有独立的 TOOLS 表，必须单独登记', () => {
     // ★ 踩过：TOOL_DEFS 是给外部 MCP 的清单，编排循环不读它。
     //   只登记 TOOL_DEFS 会让应用内助手"看不见"这个工具。
-    expect(ORCH_SRC).toMatch(/^\s{2}meow_logs: \{/m)
-    expect(ORCH_SRC).toContain('meowLogs')
+    expect(ORCH_SRC).toMatch(/^\s{2}tv_logs: \{/m)
+    expect(ORCH_SRC).toContain('tvLogs')
   })
 
   it('bridge.ts：外部 MCP 壳的转发表', () => {
-    expect(BRIDGE_SRC).toMatch(/meow_logs: \(a[^)]*\) =>/)
-    expect(BRIDGE_SRC).toMatch(/tools\.meowLogs\(/)
+    expect(BRIDGE_SRC).toMatch(/tv_logs: \(a[^)]*\) =>/)
+    expect(BRIDGE_SRC).toMatch(/tools\.tvLogs\(/)
   })
 
   it('prompt.ts：告诉模型什么场景该调它、条件由谁定', () => {
-    expect(PROMPT_SRC).toContain('meow_logs')
+    expect(PROMPT_SRC).toContain('tv_logs')
     expect(PROMPT_SRC).toMatch(/由你判断/)
   })
 
-  it('toolSchemas 真的把 meow_logs 暴露成 function', () => {
-    const schema = toolSchemas().find((s) => s.function.name === 'meow_logs')
+  it('toolSchemas 真的把 tv_logs 暴露成 function', () => {
+    const schema = toolSchemas().find((s) => s.function.name === 'tv_logs')
     expect(schema).toBeTruthy()
     const props = Object.keys(schema!.function.parameters.properties)
     // source=file（2026-11-27）：读后端落盘文件，含**重启前**的记录 ——

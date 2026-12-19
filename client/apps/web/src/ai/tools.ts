@@ -16,16 +16,16 @@ import { siteAffinity } from '@/stores/searchAffinity'
 import { fetchServerLogs, readClientLogs, readEvents } from '@/api/logs'
 import { recentFails } from '@/trace'
 import {
-  meowAct,
-  meowDoctor,
-  meowTrace,
+  tvAct,
+  tvDoctor,
+  tvTrace,
   type ActInput,
   type DoctorCheck,
   type TraceQuery,
 } from './traceTools'
 
 // 注册表统一从 tools.ts 出去（orchestrate/bridge/MCP 只认这一份）
-export { meowTrace, meowDoctor, meowAct }
+export { tvTrace, tvDoctor, tvAct }
 export type { TraceQuery, DoctorCheck, ActInput }
 import { fetchHealthState } from '@/api/health'
 import { fetchSourceProbeState, fetchSourceProbeTask, probeSourceSites, startSourceProbe, PROBE_STATUS_META, probeStatusOf } from '@/api/sourceProbe'
@@ -97,7 +97,7 @@ async function probeBackendHealth(): Promise<{ ok: boolean; at: number }> {
  * ★ 这个 bug 特别阴：GET + query **不会报错，会返回 200 和一个空壳 list**。
  *   实测 `GET /api/AppGet/detail?ids=17688` → `{list:[{vod_name:null, vod_play_from:"", ...}]}`，
  *   同参数 POST → `vod_name="庆余年 第一季"` + 6871 字节的 vod_play_url。
- *   于是 meow_play 走到 `parseLines('')` 得 0 条线路，报"该片没有播放源"，
+ *   于是 tv_play 走到 `parseLines('')` 得 0 条线路，报"该片没有播放源"，
  *   AI 换线路重试全部同样失败——而手动点播放（走 POST）完全正常，
  *   所以从界面上看像是"AI 坏了但应用没坏"。
  */
@@ -115,20 +115,20 @@ async function postJson<T>(path: string, body: unknown): Promise<T | null> {
   }
 }
 
-// ---------------------------------------------------------------- 1. meow_state
+// ---------------------------------------------------------------- 1. tv_state
 
-export interface MeowState {
+export interface TvState {
   version: string
   sites: number
   ext: number
   capabilities: string[]
   degraded: Array<{ site: string; failures?: number; lastError?: string }>
   disabled: string[]
-  /** 最近的 warn/error（最多 3 条）。全量日志用 meow_logs 按需取 */
+  /** 最近的 warn/error（最多 3 条）。全量日志用 tv_logs 按需取 */
   logs: Array<{ level: string; tag?: string; text: string; count?: number }>
   /** 采样窗口内各级别条数（info/warn/error） */
   logCounts?: Record<string, number>
-  /** 可用的日志模块标签 —— meow_logs 的 tag 参数就从这里选 */
+  /** 可用的日志模块标签 —— tv_logs 的 tag 参数就从这里选 */
   logTags?: string[]
   /** 日志不可用的原因（旧后端无 /api/logs 时给出） */
   logHint?: string
@@ -139,7 +139,7 @@ export interface MeowState {
    * 这一条是"诊断结论别过度自信"的硬约束，和 memory.availMB 同性质。
    */
   logDropped?: number
-  /** 当前日志级别（MEOW_LOG_LEVEL，默认 info；debug 时才有逐站打印） */
+  /** 当前日志级别（TV_LOG_LEVEL，默认 info；debug 时才有逐站打印） */
   logLevel?: string
   /** 落盘文件路径：重启后的现场在那边（AI 读不到文件，可以指给用户） */
   logFile?: string
@@ -203,7 +203,7 @@ export interface MeowState {
  * 为什么把 4 个端点的结果合成一个：分开调要 4 轮往返，
  * 而 AI 每次对话开头都用得上——合并后一次就够。
  */
-export async function meowState(): Promise<ToolResult<MeowState>> {
+export async function tvState(): Promise<ToolResult<TvState>> {
   try {
     const [health, hs, logs, runtime, metrics] = await Promise.all([
       getJson<any>('/api/health'),
@@ -216,7 +216,7 @@ export async function meowState(): Promise<ToolResult<MeowState>> {
        * 真出事时那条 error 早被挤出窗口。
        *
        * 这里只回**概况**（各级别条数 + 最近几条异常 + 有哪些模块），
-       * 具体日志让模型自己按需调 meow_logs（行数/级别/模块由它决定）。
+       * 具体日志让模型自己按需调 tv_logs（行数/级别/模块由它决定）。
        */
       fetchServerLogs({ limit: 200 }).catch(() => null),
       // 运行时状态是"源能用吗"的上游依赖；旧后端没有这个端点 → null
@@ -243,7 +243,7 @@ export async function meowState(): Promise<ToolResult<MeowState>> {
       .filter((e) => e.level === 'error' || e.level === 'warn')
       .slice(-3)
       .map((e) => ({ level: e.level, tag: e.tag, text: e.text.slice(0, 120), count: e.count }))
-    // 可用模块标签：告诉模型 meow_logs 的 tag 能填什么
+    // 可用模块标签：告诉模型 tv_logs 的 tag 能填什么
     const logTags = Array.from(new Set(allLogs.map((e) => e.tag).filter(Boolean))).slice(0, 12)
     /*
      * 缓冲自身的元信息（2026-11-27）：dropped 是"诊断别过度自信"的硬约束，
@@ -255,7 +255,7 @@ export async function meowState(): Promise<ToolResult<MeowState>> {
     const logDropped = Number(logStats?.dropped || 0) || undefined
     const logLevel = logStats?.level ? String(logStats.level) : undefined
     const logFile = logStats?.file ? String(logStats.file) : undefined
-    // 同 meowSources：健康明细才是真源，顶层数组在冷启动时是空的
+    // 同 tvSources：健康明细才是真源，顶层数组在冷启动时是空的
     const detail = (hs?.sites || {}) as Record<
       string,
       { degraded?: boolean; disabled?: boolean; fail?: number; lastError?: string }
@@ -272,7 +272,7 @@ export async function meowState(): Promise<ToolResult<MeowState>> {
     )
     const logHint =
       logs && logs.state === 'unsupported'
-        ? '后端版本较旧，无 /api/logs（meow_logs 也不可用）'
+        ? '后端版本较旧，无 /api/logs（tv_logs 也不可用）'
         : undefined
     // iOS 壳由 MemoryProbe 每 30s 写 gateway/mem.json，宿主并进 /api/health
     const memory =
@@ -380,7 +380,7 @@ export async function meowState(): Promise<ToolResult<MeowState>> {
   }
 }
 
-// ---------------------------------------------------------------- 2. meow_diagnose
+// ---------------------------------------------------------------- 2. tv_diagnose
 
 export interface DiagnoseInput extends Partial<DiagSources> {
   /** 把后端日志也拉进来（默认 true；AI 追问时可能只想要本地证据） */
@@ -394,7 +394,7 @@ export interface DiagnoseInput extends Partial<DiagSources> {
  * explanation 字段这里**永远是 null** —— 人话由上层调 LLM 补，
  * 前端不该因为"没配模型"而改变 UI（§2.6）。
  */
-export async function meowDiagnose(
+export async function tvDiagnose(
   input: DiagnoseInput = {},
 ): Promise<ToolResult<Diagnosis>> {
   try {
@@ -435,7 +435,7 @@ export async function meowDiagnose(
   }
 }
 
-// ---------------------------------------------------------------- 3. meow_search
+// ---------------------------------------------------------------- 3. tv_search
 
 export interface SearchHit {
   name: string
@@ -467,7 +467,7 @@ const NON_TITLE_RE =
  *   正剧被挤到第 25 位之后，前 6 条是"我不是酒神"和哔哩解说。
  *   所以这里按 `rankGroups` 重排再截断，AI 面板拿到的前 6 条才是正片。
  */
-export async function meowSearch(
+export async function tvSearch(
   keyword: string,
   opts: { limit?: number } = {},
 ): Promise<ToolResult<SearchHit[]>> {
@@ -477,7 +477,7 @@ export async function meowSearch(
   // 而不是让它拿回一堆无关结果再当真的用。
   if (wd.length < 2 || NON_TITLE_RE.test(wd)) {
     return fail(
-      `「${wd}」不是片名，不能用来搜索。如果用户在回应上一轮，请直接用上一轮确认过的片名和 site/vod_id 调 meow_play；否则先问用户是哪部片。`,
+      `「${wd}」不是片名，不能用来搜索。如果用户在回应上一轮，请直接用上一轮确认过的片名和 site/vod_id 调 tv_play；否则先问用户是哪部片。`,
     )
   }
   try {
@@ -501,12 +501,12 @@ export async function meowSearch(
       sources: (g.sources || []).map((c) => ({ site: c.site, vod_id: c.vod_id })),
     }))
     /*
-     * 记下本轮搜索的规模（2026-11-27）：meow_diagnose 用它区分
+     * 记下本轮搜索的规模（2026-11-27）：tv_diagnose 用它区分
      * 「源全失败（returned≪total）」和「源都正常但确实没这部片（count=0）」——
      * 用户问"为什么什么都搜不到"时，这两种的处置完全相反。
      */
     try {
-      ;(window as unknown as { __meowSearchStats?: unknown }).__meowSearchStats = {
+      ;(window as unknown as { __tvSearchStats?: unknown }).__tvSearchStats = {
         wd,
         groups: r.groups?.length || 0,
         hits: list.length,
@@ -524,7 +524,7 @@ export async function meowSearch(
   }
 }
 
-// ---------------------------------------------------------------- 4. meow_sources
+// ---------------------------------------------------------------- 4. tv_sources
 
 export interface SourceHealth {
   total: number
@@ -539,7 +539,7 @@ export interface SourceHealth {
   }>
 }
 
-export async function meowSources(): Promise<ToolResult<SourceHealth>> {
+export async function tvSources(): Promise<ToolResult<SourceHealth>> {
   try {
     const [sites, hs] = await Promise.all([
       fetchSites(),
@@ -581,7 +581,7 @@ export async function meowSources(): Promise<ToolResult<SourceHealth>> {
   }
 }
 
-// ---------------------------------------------------------------- 5. meow_cache
+// ---------------------------------------------------------------- 5. tv_cache
 
 export interface CacheSummary {
   tasks: number
@@ -602,7 +602,7 @@ export interface CacheSummary {
  * 剧名（「我不是大师 3 集」），平铺 list 给的是"我不是大师 1 / 我不是大师 2 …"，
  * 24 集就 24 行，AI 复述出来是一堆噪音。
  */
-export async function meowCache(action: 'list' = 'list'): Promise<ToolResult<CacheSummary>> {
+export async function tvCache(action: 'list' = 'list'): Promise<ToolResult<CacheSummary>> {
   if (action !== 'list') {
     return fail(`action=${action} 尚未实现（当前只支持 list）`)
   }
@@ -644,7 +644,7 @@ export async function meowCache(action: 'list' = 'list'): Promise<ToolResult<Cac
   }
 }
 
-// ---------------------------------------------------------------- 5b. meow_cache_start
+// ---------------------------------------------------------------- 5b. tv_cache_start
 
 export interface CacheStartInput {
   site: string
@@ -668,7 +668,7 @@ export interface CacheStartInput {
  * 整季 24 集要十几秒。放在确认之后会让用户面对一个"点了确认却卡很久"的按钮；
  * 放在确认之前，确认框里能直接显示"12 集，共 3.4 GB"这种可判断的信息。
  */
-export async function meowCacheStart(
+export async function tvCacheStart(
   input: CacheStartInput,
 ): Promise<ToolResult<CachePlan>> {
   const { site, vod_id } = input
@@ -751,9 +751,9 @@ function epNoOf(name: string): string {
   return m ? m[1] : name
 }
 
-// ---------------------------------------------------------------- 6. meow_library
+// ---------------------------------------------------------------- 6. tv_library
 
-export async function meowLibrary(): Promise<ToolResult<unknown>> {
+export async function tvLibrary(): Promise<ToolResult<unknown>> {
   try {
     const ov = await fetchLibrary()
     return ok(
@@ -765,9 +765,9 @@ export async function meowLibrary(): Promise<ToolResult<unknown>> {
   }
 }
 
-// ---------------------------------------------------------------- 7. meow_danmaku
+// ---------------------------------------------------------------- 7. tv_danmaku
 
-export async function meowDanmaku(query: {
+export async function tvDanmaku(query: {
   name?: string
   episode?: string
 }): Promise<ToolResult<unknown>> {
@@ -780,9 +780,9 @@ export async function meowDanmaku(query: {
   return ok(r, `弹幕候选 ${(r.candidates || []).length} 个`)
 }
 
-// ---------------------------------------------------------------- 8. meow_live
+// ---------------------------------------------------------------- 8. tv_live
 
-export async function meowLive(): Promise<ToolResult<unknown>> {
+export async function tvLive(): Promise<ToolResult<unknown>> {
   const r = await getJson<any>('/api/live')
   if (!r) return fail('直播接口无响应')
   // ★ 后端返回的是 {tried, playlists, groups, failed}，**没有 channels**。
@@ -801,7 +801,7 @@ export async function meowLive(): Promise<ToolResult<unknown>> {
   return ok(r, summary)
 }
 
-// ---------------------------------------------------------------- 9. meow_play
+// ---------------------------------------------------------------- 9. tv_play
 
 export interface PlayInput {
   site: string
@@ -818,7 +818,7 @@ export interface PlayInput {
  * 注意这里只到"拿到可播地址"为止 —— 真正跳播放页交给调用方，
  * 因为跳转在应用内是 router.push，在 MCP 场景下要由壳决定。
  */
-export async function meowPlay(
+export async function tvPlay(
   input: PlayInput,
 ): Promise<ToolResult<{ url: string; line: string; episode: string; tried: string[] }>> {
   const { site, vod_id } = input
@@ -928,13 +928,13 @@ function parseLines(
   }))
 }
 
-// ---------------------------------------------------------------- 11. meow_logs
+// ---------------------------------------------------------------- 11. tv_logs
 
 /** 日志筛选条件。**全部由模型决定**，不在代码里替它预设"看多少条/什么级别"。 */
 export interface LogsInput {
   /** 最低级别：只看该级别及以上（info < warn < error） */
   minLevel?: 'info' | 'warn' | 'error'
-  /** 模块标签，精确匹配（可用值见 meow_state 的 logTags） */
+  /** 模块标签，精确匹配（可用值见 tv_state 的 logTags） */
   tag?: string
   /** 关键词，匹配正文或标签，不区分大小写 */
   keyword?: string
@@ -1025,7 +1025,7 @@ function collectClientEntries(): LogEntry[] {
 /**
  * 日志查询。
  *
- * <p><b>为什么必须有这个工具</b>（2026-11-02 实测）：`meow_state` 原来固定取
+ * <p><b>为什么必须有这个工具</b>（2026-11-02 实测）：`tv_state` 原来固定取
  * "最后 20 条"，而实测运行中的缓冲区里那 20 条**全是** `GET /api/...` 这类
  * 请求噪音、warn/error 零条 —— AI 看到的"最近日志"信息量为零，
  * 真出事时那条 error 早被挤出窗口。
@@ -1034,7 +1034,7 @@ function collectClientEntries(): LogEntry[] {
  * 它按用户问题决定（"刚才报什么错" → `minLevel:'warn', minutes:5`；
  * "后端是不是卡了" → `tag:'req', limit:100`）。
  */
-export async function meowLogs(input: LogsInput = {}): Promise<ToolResult<{
+export async function tvLogs(input: LogsInput = {}): Promise<ToolResult<{
   items: LogEntry[]
   matched: number
   scanned: number
@@ -1070,7 +1070,7 @@ export async function meowLogs(input: LogsInput = {}): Promise<ToolResult<{
      *
      * <p>2026-12-01 投影仪实测：后端地址残留/网关没起时，`/api/logs` 本身
      * 就打不通，旧实现直接返回「后端不可达」——而答案恰恰在客户端：
-     * `__meowDiag.netFail` 里是成百条 `Failed to fetch`。不把这份现场交出去，
+     * `__tvDiag.netFail` 里是成百条 `Failed to fetch`。不把这份现场交出去，
      * AI 只能说"连不上"，用户永远不知道该改哪里。
      */
     const fallbackClient = (why: string): ToolResult<{
@@ -1146,7 +1146,7 @@ export async function meowLogs(input: LogsInput = {}): Promise<ToolResult<{
   }
 }
 
-// ---------------------------------------------------------------- 12. meow_transcode
+// ---------------------------------------------------------------- 12. tv_transcode
 
 export interface TranscodeJob {
   id: string
@@ -1172,7 +1172,7 @@ export interface TranscodeJob {
  * 任务清单 —— 只能看到自己点的那一条。后端加了 {@code ?action=list}，
  * 这里把它变成工具：在跑几个、转出多少秒、失败码是什么、空了多久。
  */
-export async function meowTranscode(): Promise<ToolResult<{
+export async function tvTranscode(): Promise<ToolResult<{
   available: boolean
   count: number
   jobs: TranscodeJob[]
@@ -1205,7 +1205,7 @@ export async function meowTranscode(): Promise<ToolResult<{
   }
 }
 
-// ---------------------------------------------------------------- 13. meow_source_probe
+// ---------------------------------------------------------------- 13. tv_source_probe
 
 export interface SourceProbeToolInput {
   /** 源 key（多个用逗号分隔） */
@@ -1225,7 +1225,7 @@ export interface SourceProbeToolInput {
  * <p>用户问「这个源能不能用」「为什么这个源用不了」时用；结果里 problems 是
  * 可直接念给用户的坏点。全量探测耗时长（异步），先传 all=1 拿 taskId 再查。
  */
-export async function meowSourceProbe(input: SourceProbeToolInput = {}): Promise<ToolResult<unknown>> {
+export async function tvSourceProbe(input: SourceProbeToolInput = {}): Promise<ToolResult<unknown>> {
   try {
     const depth = (input.depth === 'alive' || input.depth === 'display' || input.depth === 'sample'
       ? input.depth
@@ -1282,39 +1282,39 @@ export async function meowSourceProbe(input: SourceProbeToolInput = {}): Promise
  * 描述里刻意写「什么时候用它」，模型靠这个选工具（§一 规模建议 9 个）。
  */
 export const TOOL_DEFS = [
-  { name: 'meow_state', desc: '建立上下文：版本、站点数、降级源、日志概况与可用日志模块。任何操作前先调。要看具体日志再调 meow_logs。', args: [] },
-  { name: 'meow_logs', desc: '查后端日志（2000 条环形缓冲；source="file" 读落盘文件，含重启前的记录；sinceId 只看新增）。用户问"刚才报什么错/为什么失败/后端怎么了"，或 meow_diagnose 的结论不够、需要按级别/模块/时间窗确认时用它。条件由你决定：拿不准就先不带条件取 50 条看全局，再按需收窄。', args: ['minLevel?', 'tag?', 'keyword?', 'minutes?', 'limit?', 'source?', 'sinceId?'] },
-  { name: 'meow_transcode', desc: '转码任务清单：在跑几个、各转出多少秒、失败码、空了多久、ffmpeg 是否可用。用户问"为什么一直转不完/很慢/卡在转码"时用它。', args: [] },
-  { name: 'meow_diagnose', desc: '解释"为什么播不了"：返回 cause/evidence/suggestion。证据只取最近 10 分钟的网络失败与后端日志，并保留 /api/<site>/<action> 归因（不给旧会话的 404 冒充当前）。', args: ['withBackendLogs'] },
-  { name: 'meow_search', desc: '按片名搜片，跨源合并，返回可播来源列表。', args: ['keyword', 'limit'] },
-  { name: 'meow_play', desc: '选线路+选集+拿可播地址，内部自动换线。', args: ['site', 'vod_id', 'line?', 'episode?'] },
-  { name: 'meow_sources', desc: '源健康清单：可用/降级/停用。', args: [] },
-  { name: 'meow_cache', desc: '查缓存：已缓存哪几部、各下到第几集、占多少空间、有无在下载。用户问"我缓存了什么/下完没/占多大"时用它。', args: ['action=list'] },
-  { name: 'meow_cache_start', desc: '解析出一部片可下载的直链，准备缓存（**不直接下载**，结果交给界面让用户确认）。用户说"帮我缓存/下载这部/缓存第3集"且已有 site 与 vod_id 时用它。', args: ['site', 'vod_id', 'episodes?', 'line?'] },
-  { name: 'meow_library', desc: '本地/NAS 片库概览。', args: [] },
-  { name: 'meow_danmaku', desc: '弹幕源诊断：这部为什么没弹幕。', args: ['name?', 'episode?'] },
-  { name: 'meow_live', desc: '直播频道与坏台情况。', args: [] },
-  { name: 'meow_trace', desc: '查链路（一次用户动作的完整树：搜索→源→详情→线路→解析→拉流→起播，每段带耗时/成功/失败码）。用户问「刚才那次为什么失败/卡在哪/换了几次线」，或 meow_diagnose 说不清时用它。不传 traceId 就列最近链路；stage 可按阶段过滤（如 stream.frag）。', args: ['traceId?', 'scene?', 'stage?', 'failedOnly?', 'limit?', 'detail?'] },
-  { name: 'meow_doctor', desc: '体检：后端/请求池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路，一次给出 pass/fail。用户问「整体是不是坏了/帮我检查一下/为什么都用不了」时先用它。', args: [] },
-  { name: 'meow_source_probe', desc: '源探测：判一个源是不是正常源——探活→展示 tab/列表/剧集→播放，全过才 ok，否则 problems 给坏点。depth=sample 表示每站覆盖、随机抽一个 tab 下一部剧的一集；默认含隐私源并标 privacy:true。用户问「这个源行不行/为什么这个源用不了/测一下这个源」时用它。', args: ['site?', 'taskId?', 'all?', 'depth?', 'maxEpisodes?'] },
-  { name: 'meow_act', desc: '执行界面动作（唯一写工具，仅限可逆动作）：不传 action 列出当前可用动作；传 action 执行。播放页支持 play.switch_line（换线）、play.retry（重试）、play.switch_episode（切集）。带 verify 的动作会复测是否真的起播；不得把 needsConfirm 当成功。', args: ['action?', 'args?'] },
+  { name: 'tv_state', desc: '建立上下文：版本、站点数、降级源、日志概况与可用日志模块。任何操作前先调。要看具体日志再调 tv_logs。', args: [] },
+  { name: 'tv_logs', desc: '查后端日志（2000 条环形缓冲；source="file" 读落盘文件，含重启前的记录；sinceId 只看新增）。用户问"刚才报什么错/为什么失败/后端怎么了"，或 tv_diagnose 的结论不够、需要按级别/模块/时间窗确认时用它。条件由你决定：拿不准就先不带条件取 50 条看全局，再按需收窄。', args: ['minLevel?', 'tag?', 'keyword?', 'minutes?', 'limit?', 'source?', 'sinceId?'] },
+  { name: 'tv_transcode', desc: '转码任务清单：在跑几个、各转出多少秒、失败码、空了多久、ffmpeg 是否可用。用户问"为什么一直转不完/很慢/卡在转码"时用它。', args: [] },
+  { name: 'tv_diagnose', desc: '解释"为什么播不了"：返回 cause/evidence/suggestion。证据只取最近 10 分钟的网络失败与后端日志，并保留 /api/<site>/<action> 归因（不给旧会话的 404 冒充当前）。', args: ['withBackendLogs'] },
+  { name: 'tv_search', desc: '按片名搜片，跨源合并，返回可播来源列表。', args: ['keyword', 'limit'] },
+  { name: 'tv_play', desc: '选线路+选集+拿可播地址，内部自动换线。', args: ['site', 'vod_id', 'line?', 'episode?'] },
+  { name: 'tv_sources', desc: '源健康清单：可用/降级/停用。', args: [] },
+  { name: 'tv_cache', desc: '查缓存：已缓存哪几部、各下到第几集、占多少空间、有无在下载。用户问"我缓存了什么/下完没/占多大"时用它。', args: ['action=list'] },
+  { name: 'tv_cache_start', desc: '解析出一部片可下载的直链，准备缓存（**不直接下载**，结果交给界面让用户确认）。用户说"帮我缓存/下载这部/缓存第3集"且已有 site 与 vod_id 时用它。', args: ['site', 'vod_id', 'episodes?', 'line?'] },
+  { name: 'tv_library', desc: '本地/NAS 片库概览。', args: [] },
+  { name: 'tv_danmaku', desc: '弹幕源诊断：这部为什么没弹幕。', args: ['name?', 'episode?'] },
+  { name: 'tv_live', desc: '直播频道与坏台情况。', args: [] },
+  { name: 'tv_trace', desc: '查链路（一次用户动作的完整树：搜索→源→详情→线路→解析→拉流→起播，每段带耗时/成功/失败码）。用户问「刚才那次为什么失败/卡在哪/换了几次线」，或 tv_diagnose 说不清时用它。不传 traceId 就列最近链路；stage 可按阶段过滤（如 stream.frag）。', args: ['traceId?', 'scene?', 'stage?', 'failedOnly?', 'limit?', 'detail?'] },
+  { name: 'tv_doctor', desc: '体检：后端/请求池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路，一次给出 pass/fail。用户问「整体是不是坏了/帮我检查一下/为什么都用不了」时先用它。', args: [] },
+  { name: 'tv_source_probe', desc: '源探测：判一个源是不是正常源——探活→展示 tab/列表/剧集→播放，全过才 ok，否则 problems 给坏点。depth=sample 表示每站覆盖、随机抽一个 tab 下一部剧的一集；默认含隐私源并标 privacy:true。用户问「这个源行不行/为什么这个源用不了/测一下这个源」时用它。', args: ['site?', 'taskId?', 'all?', 'depth?', 'maxEpisodes?'] },
+  { name: 'tv_act', desc: '执行界面动作（唯一写工具，仅限可逆动作）：不传 action 列出当前可用动作；传 action 执行。播放页支持 play.switch_line（换线）、play.retry（重试）、play.switch_episode（切集）。带 verify 的动作会复测是否真的起播；不得把 needsConfirm 当成功。', args: ['action?', 'args?'] },
 ] as const
 
 export const TOOL_IMPL = {
-  meow_state: meowState,
-  meow_logs: meowLogs,
-  meow_transcode: meowTranscode,
-  meow_diagnose: meowDiagnose,
-  meow_search: meowSearch,
-  meow_play: meowPlay,
-  meow_sources: meowSources,
-  meow_cache: meowCache,
-  meow_cache_start: meowCacheStart,
-  meow_library: meowLibrary,
-  meow_danmaku: meowDanmaku,
-  meow_live: meowLive,
-  meow_trace: meowTrace,
-  meow_doctor: meowDoctor,
-  meow_source_probe: meowSourceProbe,
-  meow_act: meowAct,
+  tv_state: tvState,
+  tv_logs: tvLogs,
+  tv_transcode: tvTranscode,
+  tv_diagnose: tvDiagnose,
+  tv_search: tvSearch,
+  tv_play: tvPlay,
+  tv_sources: tvSources,
+  tv_cache: tvCache,
+  tv_cache_start: tvCacheStart,
+  tv_library: tvLibrary,
+  tv_danmaku: tvDanmaku,
+  tv_live: tvLive,
+  tv_trace: tvTrace,
+  tv_doctor: tvDoctor,
+  tv_source_probe: tvSourceProbe,
+  tv_act: tvAct,
 } as const

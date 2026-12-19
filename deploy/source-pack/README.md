@@ -1,4 +1,4 @@
-# 源包规范（meow-source-pack/1）
+# 源包规范（tv-source-pack/1）
 
 > 目标：一份 **dex 为主**的源包，同时服务 Fongmi/TVBox 与 TV 桌面版。
 > CatVod 的 dex jar 是唯一主产物；JVM 是附加消费方，用 `Dex2Jvm` 在导入时把
@@ -100,7 +100,7 @@ Fongmi 与 TV 桌面版都会按 jar URL 缓存。只替换服务器上的
 
 ```json
 {
-  "schema": "meow-source-pack/1",
+  "schema": "tv-source-pack/1",
   "entry": "config.all.json",
   "primaryRuntime": "dex",
   "generatedAt": "2026-11-11T06:00:00Z",
@@ -171,7 +171,7 @@ TV自定义字段：
 ## 9. 校验
 
 ```bash
-python3 deploy/source-pack/validate.py --dir /vol2/1000/meow-sources \
+python3 deploy/source-pack/validate.py --dir /vol2/1000/tv-sources \
   --base-url http://192.168.1.20:18080
 ```
 

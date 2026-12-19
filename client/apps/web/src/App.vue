@@ -42,8 +42,8 @@ let offTheme: (() => void) | undefined
 /**
  * 首次关闭提示。
  *
- * Rust 在首次 CloseRequested 里 `window.eval('window.__meowTrayHint?.()')`，
- * 与现有 `window.__meowTool`（AI 工具桥）同一套路：壳只调全局函数，
+ * Rust 在首次 CloseRequested 里 `window.eval('window.__tvTrayHint?.()')`，
+ * 与现有 `window.__tvTool`（AI 工具桥）同一套路：壳只调全局函数，
  * 具体 UI 留在前端，避免 Rust 里拼 HTML。
  */
 const trayHintOpen = ref(false)
@@ -85,7 +85,7 @@ const lightWallpaper = computed(() => isLightWallpaper(prefs.value.wallpaper))
  *
  * 为什么用 ref + 事件而不是在 computed 里直接读：`getComputedStyle` 不是
  * 响应式的，主题切换时 computed 不会重算，会拿着旧主题的底色去蒙新主题。
- * 由 `meow:theme` 事件驱动刷新（与 lightMode 同一时机）。
+ * 由 `tv:theme` 事件驱动刷新（与 lightMode 同一时机）。
  */
 const veilRgb = ref('0, 0, 0')
 function syncVeil() {
@@ -144,7 +144,7 @@ function syncLightMode() {
   syncVeil()
 }
 /** applyTheme 切完会派发，浅色/深色的 scrim 取向靠它纠正 */
-window.addEventListener('meow:theme', syncLightMode)
+window.addEventListener('tv:theme', syncLightMode)
 
 /**
  * 后端恢复调度器（2026-11-30）。
@@ -181,12 +181,12 @@ function syncWallpaperAttr(on: boolean) {
 
 onMounted(async () => {
   // 内核网络进程被回收时（图片全碎 + 按钮无反应）弹恢复横幅
-  window.addEventListener('meow:net-unhealthy', onNetUnhealthy)
+  window.addEventListener('tv:net-unhealthy', onNetUnhealthy)
   // 切后台回前台：给挂起恢复的请求失败一个宽限期，别误报「后端连接中断」
   document.addEventListener('visibilitychange', onAppVisibility)
   // 首次关闭提示：壳只负责 eval 这个全局函数，弹层在本组件里
   if (desktop) {
-    ;(window as unknown as { __meowTrayHint?: () => void }).__meowTrayHint = showTrayHint
+    ;(window as unknown as { __tvTrayHint?: () => void }).__tvTrayHint = showTrayHint
   }
   // 主题：先应用一次（防闪烁脚本已在 head 里做过，这里兜住 SPA 内跳转
   // 与「恢复默认设置」这类批量写入），再挂监听
@@ -205,13 +205,13 @@ onMounted(async () => {
      * 放在 finally：boot 失败也要撤层，把错误交给页面自己展示，不能一直盖着。
      * 150ms 内就绪时 bootMask 会直接取消，不显示（快就是最好的体验）。
      */
-    window.dispatchEvent(new CustomEvent('meow:boot-ready'))
+    window.dispatchEvent(new CustomEvent('tv:boot-ready'))
   }
   // 全屏状态：真全屏有标准事件，伪全屏靠 LiveView 广播（见 syncFullscreen）
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
-  window.addEventListener('meow:pseudofs', onPseudoFs)
-  window.addEventListener('meow:toast', onToast)
+  window.addEventListener('tv:pseudofs', onPseudoFs)
+  window.addEventListener('tv:toast', onToast)
   // 追剧自动下载：启动就绪后延迟跑一次（不抢首屏；冷却内不会重复，默认关时直接返回）
   scheduleAutoCache()
 })
@@ -243,30 +243,30 @@ function onToast(e: Event) {
   toastTimer = window.setTimeout(() => (toastText.value = ''), 6000)
 }
 
-// 设置页改完外观会派发 meow:prefs，这里同步到本地 ref 触发重渲染
+// 设置页改完外观会派发 tv:prefs，这里同步到本地 ref 触发重渲染
 function onPrefsChanged() {
   prefs.value = getPrefs()
   syncLightMode()
   syncWallpaperAttr(!!bgSrc.value)
 }
-window.addEventListener('meow:prefs', onPrefsChanged)
+window.addEventListener('tv:prefs', onPrefsChanged)
 
 onBeforeUnmount(() => {
-  window.removeEventListener('meow:net-unhealthy', onNetUnhealthy)
+  window.removeEventListener('tv:net-unhealthy', onNetUnhealthy)
   document.removeEventListener('visibilitychange', onAppVisibility)
-  window.removeEventListener('meow:toast', onToast)
+  window.removeEventListener('tv:toast', onToast)
   if (toastTimer !== undefined) window.clearTimeout(toastTimer)
   if (netShowTimer !== undefined) window.clearTimeout(netShowTimer)
   stopNetProbe()
   // 只清自己挂的钩子，避免覆盖别的会话/组件设置的函数
-  const w = window as unknown as { __meowTrayHint?: () => void }
-  if (desktop && w.__meowTrayHint === showTrayHint) w.__meowTrayHint = undefined
+  const w = window as unknown as { __tvTrayHint?: () => void }
+  if (desktop && w.__tvTrayHint === showTrayHint) w.__tvTrayHint = undefined
   recovery.stop()
   offTheme?.()
-  window.removeEventListener('meow:prefs', onPrefsChanged)
-  window.removeEventListener('meow:theme', syncLightMode)
+  window.removeEventListener('tv:prefs', onPrefsChanged)
+  window.removeEventListener('tv:theme', syncLightMode)
   document.removeEventListener('fullscreenchange', syncFullscreen)
-  window.removeEventListener('meow:pseudofs', onPseudoFs)
+  window.removeEventListener('tv:pseudofs', onPseudoFs)
 })
 
 const isPlay = computed(() => route.name === 'play' || route.name === 'extPlay')
@@ -477,7 +477,7 @@ function onOfflineAction(action: string) {
 /*
  * 投屏接收：别的设备投到本机时自动打开接收页。
  *
- * 只在用户开过投屏面板后启用（`meow.cast.receiver=1`），不默认监听；
+ * 只在用户开过投屏面板后启用（`tv.cast.receiver=1`），不默认监听；
  * 会话/令牌都在接收端后端，这里只负责"看到 pending 会话就进页面"。
  */
 /*
@@ -486,7 +486,7 @@ function onOfflineAction(action: string) {
 let castPollTimer: number | undefined
 onMounted(() => {
   castPollTimer = window.setInterval(async () => {
-    if (localStorage.getItem('meow.cast.receiver') !== '1') return
+    if (localStorage.getItem('tv.cast.receiver') !== '1') return
     if (route.name === 'extPlay') return
     const { receiverPending } = await import('@/api/library')
     const p = await receiverPending()
@@ -649,7 +649,7 @@ onBeforeUnmount(() => stopDesktopShortcuts?.())
     -->
     <AiPanel :hidden="inFullscreen || route.name === 'ai'" />
 
-    <!-- 首次点 X 的一次性提示：Rust 的 window.__meowTrayHint 打开它 -->
+    <!-- 首次点 X 的一次性提示：Rust 的 window.__tvTrayHint 打开它 -->
     <TrayHintDialog v-if="trayHintOpen" @close="trayHintOpen = false" />
 
     <main
@@ -718,7 +718,7 @@ onBeforeUnmount(() => stopDesktopShortcuts?.())
     <!-- 全局确认 / 提示弹框：替代原生 confirm/alert（见 composables/useConfirm.ts） -->
     <ConfirmDialog />
 
-    <!-- 全局轻提示：自动下载完成等后台结果冒一下，几秒自隐（事件 meow:toast） -->
+    <!-- 全局轻提示：自动下载完成等后台结果冒一下，几秒自隐（事件 tv:toast） -->
     <div
       v-if="toastText"
       class="pointer-events-none fixed inset-x-0 bottom-24 z-[300] flex justify-center px-4"

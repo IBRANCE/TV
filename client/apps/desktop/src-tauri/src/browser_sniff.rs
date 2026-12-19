@@ -258,7 +258,7 @@ mod linux {
         use std::net::IpAddr;
         // 集成测试用 127.0.0.1 的 mock server；只让测试构建显式放行，生产代码永远走下面的拒绝。
         #[cfg(test)]
-        if std::env::var("MEOW_SNIFF_ALLOW_PRIVATE").ok().as_deref() == Some("1") {
+        if std::env::var("TV_SNIFF_ALLOW_PRIVATE").ok().as_deref() == Some("1") {
             return is_http_url(raw);
         }
         let Ok(u) = url::Url::parse(raw) else {
@@ -630,7 +630,7 @@ setTimeout(function(){ fetch("/stream.m3u8").then(function(r){ return r.text() }
 
         fn serve() -> (Server, String) {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            std::env::set_var("MEOW_SNIFF_ALLOW_PRIVATE", "1");
+            std::env::set_var("TV_SNIFF_ALLOW_PRIVATE", "1");
             let addr = listener.local_addr().unwrap();
             listener.set_nonblocking(true).unwrap();
             let stop = Arc::new(AtomicBool::new(false));

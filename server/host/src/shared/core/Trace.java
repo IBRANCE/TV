@@ -14,7 +14,7 @@ import java.util.List;
  * 5 秒 ×N 合并压掉"同一分片失败 7 次"的细节，也会把 2000 条缓冲冲干净。
  * 所以两者并存：LogBuffer 继续做人读视图，本类负责结构化记录。
  *
- * <p><b>traceId 从哪来</b>：客户端在业务动作开始时生成（`X-Meow-Trace` 请求头）。
+ * <p><b>traceId 从哪来</b>：客户端在业务动作开始时生成（`X-TV-Trace` 请求头）。
  * 没有该头时**不建 trace**——健康检查/轮询一秒好几次，全建成链路会立刻把
  * 存储打满。但 5xx 例外：一定留一条单 span 的"事后现场"，否则最需要看的
  * 故障反而没有记录。
@@ -26,7 +26,7 @@ import java.util.List;
 public final class Trace {
 
     /** 客户端与后端约定的链路头。 */
-    public static final String HEADER = "X-Meow-Trace";
+    public static final String HEADER = "X-TV-Trace";
 
     /** 单条链路最多保留的 span 数（超出丢 debug 级，保留失败与阶段首条）。 */
     private static final int MAX_SPANS = 64;

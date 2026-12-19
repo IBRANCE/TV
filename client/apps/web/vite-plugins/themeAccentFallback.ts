@@ -15,7 +15,7 @@ import type { Plugin } from 'vite'
  * }
  * ```
  *
- * 兜底色是 **@theme 里的默认 accent（meow 青 #03dac5）写死的**。老内核
+ * 兜底色是 **@theme 里的默认 accent（tv 青 #03dac5）写死的**。老内核
  * 不认识 `color-mix`（TV 壳的 Chromium 66，`<html data-no-color-mix="1">`），
  * 于是所有半透明 accent 一律显示成青色 —— 换 Claude/OLED 等主题只换了实心
  * 部分，胶囊底、选中框、焦点环全还是青的。之前被误判成"UA 焦点框"三次。
@@ -33,7 +33,7 @@ export function themeAccentFallback(): Plugin {
   const ACCENT_HEX = /#03dac5([0-9a-fA-F]{2})\b/g
 
   return {
-    name: 'meow-theme-accent-fallback',
+    name: 'tv-theme-accent-fallback',
     enforce: 'post',
     apply: 'build',
     generateBundle(_options, bundle) {

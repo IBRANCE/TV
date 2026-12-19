@@ -5,8 +5,8 @@
 #   ~/.local/bin/tv-player
 #   ~/.local/share/applications/TV.desktop
 #   ~/.local/share/icons/hicolor/*/apps/tv-player.png
-# 数据目录仍由应用决定：~/.local/share/com.meow.tv；首次安装时从旧
-# ~/.local/share/com.meow.player 复制迁移。
+# 数据目录仍由应用决定：~/.local/share/com.tv.player；首次安装时从换品牌前
+# 的旧 identifier 目录（com.*.tv / com.*.player）复制迁移。
 #
 # 用法：
 #   bash deploy/scripts/install-local.sh --build        # 全量重编译 web/deb/插件，再安装
@@ -74,10 +74,23 @@ ar p "$DEB" control.tar.gz | tar -xzf - -C "$WORK/control"
 PKG="$(sed -n 's/^Package: //p' "$WORK/control/control" | head -1)"
 [ "$PKG" = "tv" ] || warn "deb 包名是 $PKG（预期 tv）"
 
-# 停止正在运行的实例（只停名字精确匹配的 tv-player；旧 meow-player 也停，避免抢 9979）
+DATA_ROOT="$HOME/.local/share"
+NEW="$DATA_ROOT/com.tv.player"
+# 换品牌前的旧 identifier 目录；不硬编码旧名字，只认带 data/ 或 plugins/ 的目录
+legacy_dirs=()
+while IFS= read -r d; do
+  [ -n "$d" ] && [ "$d" != "$NEW" ] || continue
+  if [ -d "$d/data" ] || [ -d "$d/plugins" ]; then
+    legacy_dirs+=("$d")
+  fi
+done < <(find "$DATA_ROOT" -maxdepth 1 -type d \
+  \( -name 'com.*.tv' -o -name 'com.*.player' \) -printf '%T@ %p\n' 2>/dev/null \
+  | sort -nr | cut -d' ' -f2-)
+
+# 停止正在运行的实例（当前 tv-player，以及换品牌前同类的 *-player 二进制）
 if command -v pkill >/dev/null 2>&1; then
   pkill -x tv-player 2>/dev/null || true
-  pkill -x meow-player 2>/dev/null || true
+  pkill -x '.*-player' 2>/dev/null || true
   sleep 2
 fi
 # 清掉旧实例遗留的插件进程（按 data-dir 判断，不误伤别的项目）
@@ -87,12 +100,14 @@ for d in /proc/[0-9]*; do
   case "$exe" in */java|*/java[0-9]*|*/node*|*/python*) ;; *) continue ;; esac
   args="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null || true)"
   cwd="$(readlink -f "$d/cwd" 2>/dev/null || true)"
-  case "$args" in
-    *"com.meow.player/data"*|*"com.meow.tv/data"*) kill -9 "$pid" 2>/dev/null || true ;;
-  esac
-  case "$cwd" in
-    "$HOME/.local/share/com.meow.tv"/*|"$HOME/.local/share/com.meow.player"/*) kill -9 "$pid" 2>/dev/null || true ;;
-  esac
+  matched=0
+  case "$args" in *"$NEW/data"*) matched=1 ;; esac
+  case "$cwd" in "$NEW"/*) matched=1 ;; esac
+  for old in ${legacy_dirs[@]+"${legacy_dirs[@]}"}; do
+    case "$args" in *"$old/data"*) matched=1 ;; esac
+    case "$cwd" in "$old"/*) matched=1 ;; esac
+  done
+  [ "$matched" = "1" ] && kill -9 "$pid" 2>/dev/null || true
 done
 sleep 1
 
@@ -116,18 +131,22 @@ StartupWMClass=tv-player
 EOF
 chmod 644 "$PREFIX/share/applications/TV.desktop"
 # 旧品牌的桌面入口不再保留（数据目录/旧二进制不动）
-if [ -f "$PREFIX/share/applications/com.meow.player.desktop" ]; then
-  mv "$PREFIX/share/applications/com.meow.player.desktop" "$WORK/com.meow.player.desktop.bak"
-fi
+for old_desktop in "$PREFIX/share/applications"/com.*.tv.desktop "$PREFIX/share/applications"/com.*.player.desktop; do
+  [ -f "$old_desktop" ] || continue
+  base="$(basename "$old_desktop")"
+  [ "$base" = "com.tv.player.desktop" ] && continue
+  mv "$old_desktop" "$WORK/$base.bak"
+done
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
 
-# 数据目录：新目录为空且旧目录存在时复制迁移（不删旧目录）
-NEW="$HOME/.local/share/com.meow.tv"
-OLD="$HOME/.local/share/com.meow.player"
+# 数据目录：新目录为空时，从换品牌前的旧目录复制迁移（不删旧目录）
 install -d "$NEW"
-if [ -d "$OLD" ] && [ -z "$(ls -A "$NEW" 2>/dev/null || true)" ]; then
-  log "迁移旧数据：$OLD → $NEW"
-  cp -a "$OLD/." "$NEW/"
+if [ -z "$(ls -A "$NEW" 2>/dev/null || true)" ]; then
+  for old in ${legacy_dirs[@]+"${legacy_dirs[@]}"}; do
+    log "迁移旧数据：$old → $NEW"
+    cp -a "$old/." "$NEW/"
+    break
+  done
 fi
 
 # 插件：优先用构建目录；没有则从 release/v<版本> 的 zip 解压

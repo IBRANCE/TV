@@ -163,8 +163,8 @@ describe('设置页挂载冒烟（SettingsView）', () => {
   it('桌面身份：15 个分区全部渲染（含本机插件 / 桌面端行为）', async () => {
     vi.stubGlobal('__APP_VERSION__', '0.0.0-test')
     // 桌面身份下 request() 要一个确定的后端地址，否则一律抛「后端尚未就绪」（见 api/index.ts）
-    localStorage.setItem('meow.api', 'http://127.0.0.1:9979')
-    localStorage.setItem('meow.api.scope', 'desktop')
+    localStorage.setItem('tv.api', 'http://127.0.0.1:9979')
+    localStorage.setItem('tv.api.scope', 'desktop')
     stubTauri()
 
     const { wrapper, expectNoVueWarn, expectNoUnstubbedCalls } = await mountView(SettingsView, {
@@ -192,8 +192,8 @@ describe('设置页挂载冒烟（SettingsView）', () => {
 
   it('内置的官方源是有效地址：进页面即拉取索引，不再提示删除', async () => {
     vi.stubGlobal('__APP_VERSION__', '0.0.0-test')
-    localStorage.setItem('meow.api', 'http://127.0.0.1:9979')
-    localStorage.setItem('meow.api.scope', 'desktop')
+    localStorage.setItem('tv.api', 'http://127.0.0.1:9979')
+    localStorage.setItem('tv.api.scope', 'desktop')
     const calls = stubTauri({
       current: 'builtin',
       items: [{ id: 'builtin', name: '内置插件源', url: DEFAULT_PLUGIN_SOURCE }],

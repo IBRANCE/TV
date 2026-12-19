@@ -7,7 +7,7 @@ import { clampMaxCols, resolveCardCols } from '@/composables/useCardCols'
  *
  * 这里的宽度都是「内容区宽度」= 视口宽 - 页面左右内边距 48。
  */
-describe('resolveCardCols 电视壳的窄屏竖屏（UA 是 MeowTV，但视口只有窄屏大）', () => {
+describe('resolveCardCols 电视壳的窄屏竖屏（UA 是 TV，但视口只有窄屏大）', () => {
   it('360 CSS 竖屏按窄屏卡宽给 3 列，不再按电视卡宽算出 4 列', () => {
     // MuMu 竖屏实测：1440×2560@640dpi → 360×640 CSS
     expect(resolveCardCols(312, 528, 6, true)).toBe(3)

@@ -112,7 +112,7 @@ bash deploy/scripts/build-plugins-linux.sh
 
 ## 插件
 
-安装包只有壳，后端与运行时按需下载到 `~/.local/share/com.meow.tv/plugins/`：
+安装包只有壳，后端与运行时按需下载到 `~/.local/share/com.tv.player/plugins/`：
 
 | 插件 | 作用 | 端口 |
 |---|---|---|

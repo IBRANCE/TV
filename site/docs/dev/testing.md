@@ -115,9 +115,9 @@ bash deploy/scripts/smoke-dex2jar.sh
 桌面 MCP 是**应用内线程**：打开应用才有，没有独立进程可重启。
 
 ```bash
-python smoke/meow_mcp.py probe
-python smoke/meow_mcp.py tools --target pc
-python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
+python smoke/tv_mcp.py probe
+python smoke/tv_mcp.py tools --target pc
+python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
 ```
 
 - 端口在 9339–9346 探测 `/health`，看 `server == "tv-player"`。

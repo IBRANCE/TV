@@ -25,7 +25,7 @@ const vm = require('vm')
 const { createHost } = require('./hgx-host')
 
 const SOURCES_DIR = process.env.HGXRT_SOURCES || ''
-const CACHE_DIR = (process.env.HGXRT_CACHE || path.join(os.tmpdir(), 'meow-hgx-cache')).replace(/\/$/, '')
+const CACHE_DIR = (process.env.HGXRT_CACHE || path.join(os.tmpdir(), 'tv-hgx-cache')).replace(/\/$/, '')
 const STATE_DIR = process.env.HGXRT_STATE || path.join(CACHE_DIR, 'state')
 const SOURCE_BASE = (process.env.HGXRT_SOURCE_BASE || '').replace(/\/$/, '')
 const ACTION_TIMEOUT_MS = Number(process.env.HGXRT_TIMEOUT_MS || 7000)

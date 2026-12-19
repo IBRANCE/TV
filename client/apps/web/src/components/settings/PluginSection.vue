@@ -134,7 +134,7 @@ const availablePlugins = computed(() => {
       // 本机平台（Windows → windows-x64；macOS 壳 → darwin-arm64/x64）
       e.platform.includes(localPlatform.value) &&
 
-      // 应用自身的安装包条目（meow-pc / meow-tv 及旧 id app-pc / app-tv / app）
+      // 应用自身的安装包条目（tv-pc / tv 及旧 id app-pc / app-tv / app）
       // 不是插件：走了插件安装器会解压找不到 manifest.json 而失败。
       // 清单里已经写了 hidden:true，这里再挡一层——清单可能是别人手写的，
       // 也可能是 0.9.29 那版遗留的 app-pc 条目（改名桥）。

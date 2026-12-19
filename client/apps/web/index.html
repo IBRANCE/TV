@@ -27,13 +27,13 @@
     <script>
       ;(function () {
         try {
-          var raw = localStorage.getItem('meow.prefs')
+          var raw = localStorage.getItem('tv.prefs')
           var p = raw ? JSON.parse(raw) || {} : {}
           var style = p.themeStyle
           var mode = p.themeMode
 
           var STYLES = {
-            meow: 1,
+            tv: 1,
             claude: 1,
             material: 1,
             nord: 1,
@@ -44,9 +44,9 @@
             graphite: 1,
           }
           // 已移除的风格在这里就地迁移，和 prefs.ts 的 getPrefs() 保持一致。
-          // 不迁移的话首帧会先按 meow 画一帧，Vue 起来后才跳 Claude。
+          // 不迁移的话首帧会先按 tv 画一帧，Vue 起来后才跳 Claude。
           if (style === 'miuix') style = 'claude'
-          var s = STYLES[style] ? style : 'meow'
+          var s = STYLES[style] ? style : 'tv'
           // 默认深色（与 prefs.ts 的 DEFAULTS.themeMode 一致）。
           // 只有用户显式选了「跟随系统」才去问系统偏好 ——
           // 否则首次访问会跟着系统亮色，和默认值对不上，刷新时闪一下。

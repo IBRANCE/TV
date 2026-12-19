@@ -74,11 +74,11 @@ export function useCardCols(opts: CardColsOptions = {}) {
   onMounted(() => {
     update()
     window.addEventListener('resize', update, { passive: true })
-    window.addEventListener('meow:prefs', update)
+    window.addEventListener('tv:prefs', update)
   })
   onBeforeUnmount(() => {
     window.removeEventListener('resize', update)
-    window.removeEventListener('meow:prefs', update)
+    window.removeEventListener('tv:prefs', update)
   })
 
   return { cols, compact, update }

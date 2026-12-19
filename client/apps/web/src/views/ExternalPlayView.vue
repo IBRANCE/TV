@@ -359,7 +359,7 @@ onMounted(() => {
     return
   }
   backDisposed = false
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
   everPlayed = false
   pollTimer = window.setInterval(() => void poll(), 1200)
   reportTimer = window.setInterval(() => void report(), 2000)

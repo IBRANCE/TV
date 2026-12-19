@@ -51,7 +51,7 @@ function onToast(e: Event) {
 
 function seedLibrary() {
   localStorage.setItem(
-    'meow.podcast.library',
+    'tv.podcast.library',
     JSON.stringify([
       {
         feedUrl: FEED_URL,
@@ -70,7 +70,7 @@ function seedLibrary() {
 
 function seedPlayback(index = 0) {
   localStorage.setItem(
-    'meow.podcast.play',
+    'tv.podcast.play',
     JSON.stringify({
       feedUrl: FEED_URL,
       index,
@@ -84,7 +84,7 @@ function seedPlayback(index = 0) {
 
 function seedProgress(index: number, position: number, duration: number, played = false) {
   localStorage.setItem(
-    'meow.podcast.progress',
+    'tv.podcast.progress',
     JSON.stringify({
       [`${FEED_URL}#${index}`]: { position, duration, played, updatedAt: 1 },
     }),
@@ -113,7 +113,7 @@ async function addRss(wrapper: VueWrapper, url: string) {
 }
 
 afterEach(() => {
-  window.removeEventListener('meow:toast', onToast)
+  window.removeEventListener('tv:toast', onToast)
   settleDialog(false)
   cleanupMount()
   vi.restoreAllMocks()
@@ -123,7 +123,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
   beforeEach(() => {
     localStorage.clear()
     toasts.length = 0
-    window.addEventListener('meow:toast', onToast)
+    window.addEventListener('tv:toast', onToast)
   })
 
   it('路由紧跟直播之后注册', () => {
@@ -175,7 +175,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       .find((b) => b.attributes('aria-label') === '播放单集')
     expect(playBtn).toBeTruthy()
     await playBtn!.trigger('click')
-    const saved = JSON.parse(localStorage.getItem('meow.podcast.play') || 'null')
+    const saved = JSON.parse(localStorage.getItem('tv.podcast.play') || 'null')
     expect(saved?.feedUrl).toBe(FEED_URL)
     expect(saved?.index).toBe(0)
     expect(saved?.key).toBe('ep-1')
@@ -188,7 +188,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
   it('有当前播放时显示「继续收听」，点击不报错', async () => {
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         {
           feedUrl: FEED_URL,
@@ -204,7 +204,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       ]),
     )
     localStorage.setItem(
-      'meow.podcast.play',
+      'tv.podcast.play',
       JSON.stringify({
         feedUrl: FEED_URL,
         index: 0,
@@ -215,7 +215,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       }),
     )
     localStorage.setItem(
-      'meow.podcast.progress',
+      'tv.podcast.progress',
       JSON.stringify({
         [`${FEED_URL}#0`]: { position: 60, duration: 120, played: false, updatedAt: 1 },
       }),
@@ -227,7 +227,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
     const resume = m.wrapper.findAll('button').find((b) => b.text().includes('继续播放'))
     expect(resume).toBeTruthy()
     await resume!.trigger('click')
-    expect(JSON.parse(localStorage.getItem('meow.podcast.play') || 'null')?.index).toBe(0)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.play') || 'null')?.index).toBe(0)
     m.expectNoVueWarn()
     expectNoUnstubbedCalls()
   })
@@ -235,7 +235,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
   it('刷新全部会逐个抓取已订阅的 Feed', async () => {
     const other = 'https://example.com/other.xml'
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         { feedUrl: FEED_URL, title: '测试播客', author: '', description: '', image: '', siteUrl: '', subscribedAt: 2, refreshedAt: 0, feed: FEED },
         { feedUrl: other, title: '另一个播客', author: '', description: '', image: '', siteUrl: '', subscribedAt: 1, refreshedAt: 0, feed: { ...FEED, feedUrl: other } },
@@ -270,7 +270,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
   it('本地已有订阅时挂载即显示节目卡片', async () => {
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         {
           feedUrl: FEED_URL,
@@ -307,12 +307,12 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
     expect(dialogState.title).toBe('移除订阅')
     expect(dialogState.okText).toBe('移除')
     expect(dialogState.danger).toBe(true)
-    expect(JSON.parse(localStorage.getItem('meow.podcast.library') || '[]')).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.library') || '[]')).toHaveLength(1)
     expect(confirmSpy).not.toHaveBeenCalled()
 
     settleDialog(true)
     await flushPromises()
-    expect(JSON.parse(localStorage.getItem('meow.podcast.library') || '[]')).toHaveLength(0)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.library') || '[]')).toHaveLength(0)
     expect(m.wrapper.text()).toContain('资料库还是空的')
     m.expectNoVueWarn()
     expectNoUnstubbedCalls()
@@ -325,7 +325,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
     expect(toasts).toContain('已更新《测试播客》')
     expect(toasts).not.toContain('已添加《测试播客》')
-    expect(JSON.parse(localStorage.getItem('meow.podcast.library') || '[]')).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.library') || '[]')).toHaveLength(1)
     m.expectNoVueWarn()
     expectNoUnstubbedCalls()
   })
@@ -364,7 +364,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
     expectNoUnstubbedCalls()
   })
 
-  it('meow:podcast-progress 事件实时更新「继续收听」进度条', async () => {
+  it('tv:podcast-progress 事件实时更新「继续收听」进度条', async () => {
     seedLibrary()
     seedPlayback(0)
     seedProgress(0, 60, 120)
@@ -375,7 +375,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
     expect(bar().element.style.width).toBe('50%')
 
     window.dispatchEvent(
-      new CustomEvent('meow:podcast-progress', {
+      new CustomEvent('tv:podcast-progress', {
         detail: { feedUrl: FEED_URL, index: 0, position: 90, duration: 120, played: false },
       }),
     )
@@ -400,7 +400,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       ],
     }
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         {
           feedUrl: FEED_URL,
@@ -416,7 +416,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       ]),
     )
     localStorage.setItem(
-      'meow.podcast.play',
+      'tv.podcast.play',
       JSON.stringify({
         feedUrl: FEED_URL,
         index: 0,
@@ -428,7 +428,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       }),
     )
     localStorage.setItem(
-      'meow.podcast.progress',
+      'tv.podcast.progress',
       JSON.stringify({
         [`${FEED_URL}#k:ep-1`]: { position: 50, duration: 100, played: false, updatedAt: 1 },
       }),
@@ -496,7 +496,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
     // 模拟用户等刷新时移除了这个订阅
     removePodcast(FEED_URL)
-    expect(JSON.parse(localStorage.getItem('meow.podcast.library') || '[]')).toHaveLength(0)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.library') || '[]')).toHaveLength(0)
 
     resolveFetch(
       new Response(JSON.stringify(FEED), {
@@ -507,7 +507,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
     await flushPromises()
 
     expect(findPodcast(FEED_URL)).toBeUndefined()
-    expect(JSON.parse(localStorage.getItem('meow.podcast.library') || '[]')).toHaveLength(0)
+    expect(JSON.parse(localStorage.getItem('tv.podcast.library') || '[]')).toHaveLength(0)
     m.expectNoVueWarn()
   })
 
@@ -532,7 +532,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
   it('损坏的本地资料库不崩溃，非法条目被过滤', async () => {
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         null,
         'oops',
@@ -579,7 +579,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
       ],
     }
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         {
           feedUrl: FEED_URL,
@@ -620,7 +620,7 @@ describe('播客 Tab · 资料库与添加 RSS', () => {
 
   it('资料库搜索按富文本纯文本匹配，不把标签名当正文', async () => {
     localStorage.setItem(
-      'meow.podcast.library',
+      'tv.podcast.library',
       JSON.stringify([
         {
           feedUrl: FEED_URL,

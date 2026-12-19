@@ -7,8 +7,8 @@
 
 | 技能 | 什么时候用 |
 |---|---|
-| [`meow-control`](./meow-control/SKILL.md) | 驱动运行中的 Linux 桌面版TV做验收/排障：读页面状态、截图、点按、网络与控制台、业务工具 |
-| [`meow-release`](./meow-release/SKILL.md) | 发版：版本号、更新说明、本地构建 deb 与插件、上传 Release、核对 packages.json |
+| [`tv-control`](./tv-control/SKILL.md) | 驱动运行中的 Linux 桌面版TV做验收/排障：读页面状态、截图、点按、网络与控制台、业务工具 |
+| [`tv-release`](./tv-release/SKILL.md) | 发版：版本号、更新说明、本地构建 deb 与插件、上传 Release、核对 packages.json |
 | [`issue-triage`](./issue-triage/SKILL.md) | 处理仓库 issue：核实上报、读代码/抓响应定因、记录证据与计划、简短回复、打标签 |
 
 ## 发现顺序（ZCode）
@@ -29,12 +29,12 @@
 ## 安装到用户级（可选）
 
 ```powershell
-# 整个技能（含 scripts/meow_mcp.py）
-Copy-Item -Recurse -Force .agents\skills\meow-control $HOME\.zcode\skills\
+# 整个技能（含 scripts/tv_mcp.py）
+Copy-Item -Recurse -Force .agents\skills\tv-control $HOME\.zcode\skills\
 ```
 
 ```bash
-cp -r .agents/skills/meow-control ~/.zcode/skills/
+cp -r .agents/skills/tv-control ~/.zcode/skills/
 ```
 
 ## 新增技能

@@ -182,7 +182,7 @@ curl -s http://127.0.0.1:<PORT>/api/health
 | 不要把 GraalVM native-image 当构建方案 | `Class.forName` 动态加载大量类，AOT 穷举不了反射入口 |
 | 不要新增无入口的文档 | `docs/` 只留索引，正文进 `site/docs/` 并登记 |
 | 不要把产物/临时文件写到工作区外 | 见 §0.1 |
-| 不要使用旧产品名 | 产品名已统一 `TV`；包名 `com.meow.tv` |
+| 不要使用旧产品名 | 产品名已统一 `TV`；包名 `com.tv.player` |
 | **绝不把真实源包/配置/解密产物提交** | `spider.jar`、真实 `config.sites.json`、私钥与解密缓存都不进公开库 |
 
 ---
@@ -260,7 +260,7 @@ curl -s localhost:9979/api/health                                     # 运行�
 进程信息文件只写 pid / version / app / 端口区间，**不含实际 MCP 端口**；
 它由应用启动时覆盖，**pid 不能用来判断进程是否还活着**。
 
-数据目录：`{appData}/data`；Linux 通常是 `~/.local/share/com.meow.tv/data`。
+数据目录：`{appData}/data`；Linux 通常是 `~/.local/share/com.tv.player/data`。
 **新增任何读配置的代码都走 `DataPaths`，不要写相对路径**。
 
 公开壳与安装包**都不含** `spider.jar`；jar 由用户在应用内导入源包恢复。
@@ -278,7 +278,7 @@ curl -s localhost:9979/api/health                                     # 运行�
 
 ### 4.6 后端地址不能写死端口
 
-`resolveBase()`（`client/apps/web/src/api/index.ts`）：localStorage `meow.api`
+`resolveBase()`（`client/apps/web/src/api/index.ts`）：localStorage `tv.api`
 （须带 `scope='desktop'`）→ Tauri `boot_info` → `VITE_API_BASE` → 同源空串。
 
 桌面端 9979 被占会顺延 9980/9981。**Vite 的 `/api` 默认代理 9979，
@@ -460,7 +460,7 @@ cd client/apps/web && npx vite --port 5181 --strictPort
 - 大截图会撑爆上下文，改用 DOM 文本/类名读取，或压成 JPEG
 - 用真实鼠标事件验证点击类问题；合成 `click` 常打不到正确 target
 - 验证“按住键”类 bug：合成 `KeyboardEvent` 设 `repeat:true`，每 50ms 一次
-- 弹幕状态读 `window.__meowDm`；播放诊断 `window.__playerDebug`（播放页按 `D`）
+- 弹幕状态读 `window.__tvDm`；播放诊断 `window.__playerDebug`（播放页按 `D`）
 - **起了浏览器必须能收尾**：`--user-data-dir` 指到 `tmp/` 空目录，加
   `--disable-extensions --disable-component-extensions-with-background-pages`，
   收尾用 `kill` / `pkill -P` 结束自己启动的进程。
@@ -469,8 +469,8 @@ cd client/apps/web && npx vite --port 5181 --strictPort
 ### 5.3 桌面 MCP 冒烟
 
 ```bash
-python smoke/meow_mcp.py probe
-python smoke/meow_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
+python smoke/tv_mcp.py probe
+python smoke/tv_mcp.py call pc_eval --target pc --args '{"expression":"location.hash"}'
 ```
 
 - 桌面 MCP 是应用内线程：**打开应用才有，没有独立进程可重启**。

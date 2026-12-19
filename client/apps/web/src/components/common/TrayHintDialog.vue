@@ -13,7 +13,7 @@ const remember = ref(false)
 /**
  * 把选择落到 `closeToTray`。
  *
- * 不能只靠 savePrefs 的 `meow:prefs` → main.ts 桥：那是异步 IPC，
+ * 不能只靠 savePrefs 的 `tv:prefs` → main.ts 桥：那是异步 IPC，
  * 选「直接退出」时进程可能先没了、文件没写上。这里再显式 await 一次
  * 同一个命令，确保 desktop-prefs.json 真写完再执行退出/隐藏。
  * 设置页开关读的是 localStorage（savePrefs 已同步更新），两边不会分叉。

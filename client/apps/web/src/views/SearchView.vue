@@ -188,7 +188,7 @@ function refreshHistory() {
   history.value = listSearchHistory()
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('meow:search-history', refreshHistory)
+  window.addEventListener('tv:search-history', refreshHistory)
 }
 
 /** 按源筛选：null = 全部显示 */
@@ -807,7 +807,7 @@ onMounted(() => {
   })
     handleTvBackHere
   // App 的 watch(route.path) 早于本组件 onMounted，必须回头通知它重算接管者
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
 })
 
 onBeforeUnmount(() => {
@@ -821,7 +821,7 @@ onBeforeUnmount(() => {
    */
   runSeq++
   hotSeq++
-  window.dispatchEvent(new Event('meow:tv-pageback'))
+  window.dispatchEvent(new Event('tv:tv-pageback'))
   moreObserver?.disconnect()
   moreObserver = null
   renderObserver?.disconnect()

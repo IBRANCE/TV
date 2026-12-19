@@ -26,7 +26,7 @@ const emit = defineEmits<{
 <template>
   <div
     data-testid="play-toast"
-    class="pointer-events-none flex max-w-[94%] items-center gap-3 rounded-full border border-white/10 bg-black/85 px-4 py-1.5 text-xs text-ink shadow-2xl backdrop-blur-xl meow-on-dark"
+    class="pointer-events-none flex max-w-[94%] items-center gap-3 rounded-full border border-white/10 bg-black/85 px-4 py-1.5 text-xs text-ink shadow-2xl backdrop-blur-xl tv-on-dark"
   >
     <span class="min-w-0 text-ink-2">{{ text }}</span>
     <button

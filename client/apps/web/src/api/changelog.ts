@@ -1,7 +1,8 @@
 /**
  * 版本历史（设置 → 关于 → 版本历史）。
  *
- * <p>数据源是仓库根目录的 `history.json`，随 `CHANGELOG.md` 一起更新
+ * <p>数据源是仓库根目录的 `history.json`，与 `CHANGELOG.md` 同步人工维护
+ * （`verify.sh` 只校验两者首条版本号一致，不会自动生成内容）
  * （packages.json 每个包只留最新一条 desc，历史没人存）。
  *
  * <p><b>为什么运行时拉、不打包进 bundle</b>：历史随发版增长，打包等于每版都要跟；

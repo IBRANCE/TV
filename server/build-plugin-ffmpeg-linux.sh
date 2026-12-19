@@ -29,6 +29,34 @@ if [ ! -s "$OUT/ffmpeg" ] || [ "$(du -m "$OUT/ffmpeg" | cut -f1)" -lt 20 ]; then
 fi
 chmod +x "$OUT/ffmpeg"
 
+# 校验下载/缓存下来的二进制。哈希来源（按优先级）：
+#   1) FFMPEG_SHA256 环境变量
+#   2) ${BIN_URL}.sha256 旁车文件（sha256sum 格式，取第一列）
+# 两者都没有时明确警告，不静默放行 —— 但也不硬失败：当前 vendor Release 没有
+# 发布旁车文件，硬失败会让所有本地构建停在下载这一步。
+EXPECTED="${FFMPEG_SHA256:-}"
+SIDECAR="$CACHE/ffmpeg.sha256"
+if [ -z "$EXPECTED" ]; then
+    if [ ! -s "$SIDECAR" ]; then
+        curl -fsSL --retry 2 -o "$SIDECAR" "$BIN_URL.sha256" 2>/dev/null || rm -f "$SIDECAR"
+    fi
+    if [ -s "$SIDECAR" ]; then
+        EXPECTED=$(awk 'NR == 1 { print $1 }' "$SIDECAR")
+    fi
+fi
+if [ -n "$EXPECTED" ]; then
+    ACTUAL=$(sha256sum "$OUT/ffmpeg" | awk '{ print $1 }')
+    if [ "$ACTUAL" != "$EXPECTED" ]; then
+        echo "sha256 不匹配：期望 $EXPECTED，实际 $ACTUAL" >&2
+        echo "已删除 $OUT/ffmpeg；请检查 FFMPEG_URL 或 FFMPEG_SHA256" >&2
+        rm -f "$OUT/ffmpeg" "$SIDECAR"
+        exit 1
+    fi
+    echo "  ffmpeg sha256 校验通过"
+else
+    echo "  警告：没有可用的 ffmpeg sha256（FFMPEG_SHA256 或 ${BIN_URL}.sha256），跳过校验" >&2
+fi
+
 cat > "$OUT/manifest.json" <<'JSON'
 {
   "id": "ffmpeg",

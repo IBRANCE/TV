@@ -5,12 +5,13 @@ name: release
 #
 # ★ 发布由维护者手动触发（Actions → Run workflow），不随 tag 自动发版；
 #   默认仍走本地构建，见 AGENTS.md §5.0。
+#   本工作流只建 draft Release；核对产物后由维护者手动 Publish。
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号（留空读 client/package.json）'
+        description: '版本号（必须是已 bump 到 client/package.json 的值）'
         required: false
         type: string
 
@@ -28,20 +29,32 @@ jobs:
     timeout-minutes: 60
     outputs:
       version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          # 手动 dispatch 时 github.ref_name 是分支名，不能拿它当发布源；
+          # 发版只认 main。版本号必须已经在 main 上 bump 过。
+          ref: main
           fetch-depth: 0
+
+      - name: 记录构建 commit
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: 解析版本
         id: v
         shell: bash
         run: |
           set -euo pipefail
+          FILE_V="$(node -p "require('./client/package.json').version")"
           V="${{ inputs.version }}"
-          if [ -z "$V" ]; then V=$(node -p "require('./client/package.json').version"); fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "version=$V"
+          if [ -n "$V" ] && [ "$V" != "$FILE_V" ]; then
+            echo "::error::inputs.version=$V 与 client/package.json=$FILE_V 不一致；先跑 bump-version.sh"
+            exit 1
+          fi
+          echo "version=$FILE_V" >> "$GITHUB_OUTPUT"
+          echo "version=$FILE_V"
 
       - name: 版本一致性
         shell: bash
@@ -74,12 +87,41 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # 手动发版必须自己跑一遍门禁：ci.yml 不监听 push，维护者在 Actions 页面
-      # 直接 Run workflow 时只有这条路径，不能把单测和分层回退留到本地自觉。
-      - name: 发版前自检（fast + strict 分层）
-        run: bash deploy/scripts/verify.sh --fast
+      # 直接 Run workflow 时只有这条路径。用完整 verify.sh（含托管层 source 审计），
+      # 不用 --fast：源目录漏文件正是 drpy 启动崩溃的根因。
+      - name: 发版前自检（完整门禁）
+        run: bash deploy/scripts/verify.sh
 
-      - name: 分层依赖门禁（strict）
-        run: node deploy/scripts/check-deps.mjs --strict
+      # 取上一版已发布的 packages.json 作为版本守卫基线。
+      - name: 取上一版清单作基线
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .baseline
+          TAG="$(gh release list --exclude-drafts --limit 20 \
+            --json tagName --jq '.[].tagName' 2>/dev/null | head -1 || true)"
+          if [ -n "$TAG" ] && gh release download "$TAG" \
+              --pattern packages.json --dir .baseline --clobber; then
+            echo "path=.baseline/packages.json" >> "$GITHUB_OUTPUT"
+            echo "基线：$TAG"
+          else
+            echo "没有可用基线（首个 Release 或旧资产里没有 packages.json），守卫按首次发版处理"
+          fi
+
+      - name: 插件版本守卫
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash deploy/scripts/detect-changed-plugins.sh > .changed.txt
+          cat .changed.txt
+          CHANGED="$(sed -n 's/^changed=//p' .changed.txt)"
+          BASELINE="${{ steps.baseline.outputs.path }}"
+          ARGS=(--changed-ids "$CHANGED" --version "${{ steps.v.outputs.version }}")
+          [ -n "$BASELINE" ] && ARGS+=(--baseline "$BASELINE")
+          bash deploy/scripts/check-plugin-versions.sh "${ARGS[@]}"
 
       # legacy-compat 直接读 dist 里的 CSS/JS 产物（老内核兼容门禁），
       # 干净 runner 上没有 dist 会整组失败；与 ci.yml 的 web job 保持同序。
@@ -91,10 +133,11 @@ jobs:
         working-directory: client/apps/web
         run: npx vitest run
 
-      # 壳构建时先跳过插件，避免 apiserver 编两遍
+      # 壳构建时先跳过插件，避免 apiserver 编两遍；web 已构建，不再重复。
       - name: 构建 Linux deb
         env:
           SKIP_PLUGINS: '1'
+          TV_SKIP_WEB_BUILD: '1'
         run: bash client/apps/desktop/build-linux.sh
 
       - name: 构建本地插件
@@ -103,7 +146,22 @@ jobs:
         run: bash deploy/scripts/build-plugins-linux.sh
 
       - name: 打插件 zip + packages.json
-        run: bash server/build-release-linux.sh -o release/linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 必需资产从 units.json 的 official 派生，避免和本地脚本维护两份列表。
+          REQUIRE="$(node -e '
+          const d = require("./deploy/units.json")
+          process.stdout.write((d.plugins || [])
+            .filter((p) => p.official)
+            .map((p) => p.artifactId || p.id)
+            .join(","))
+          ')"
+          echo "官方必需插件：$REQUIRE"
+          bash server/build-release-linux.sh -o release/linux --require "$REQUIRE"
+
+      - name: 载荷产物对账
+        run: bash deploy/scripts/verify-payloads.sh --artifact-dir release/linux
 
       - name: 收集产物
         run: |
@@ -122,8 +180,6 @@ jobs:
   publish:
     name: 建 draft Release
     needs: build
-    # 只有手动 dispatch 这一条路径；tag push 不再触发本工作流。
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -134,12 +190,14 @@ jobs:
       - name: 生成 SHA256SUMS
         run: |
           cd out
-          sha256sum * > SHA256SUMS.txt || true
+          sha256sum * > SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v2
         with:
           # 手动触发时 github.ref_name 是分支名，不能用；按版本号补 tag。
           tag_name: release-v${{ needs.build.outputs.version }}
+          # 绑定到实际构建的 commit，产物与源码可追溯；避免 tag 漂到分支新头。
+          target_commitish: ${{ needs.build.outputs.sha }}
           name: TV ${{ needs.build.outputs.version }}
           draft: true
           prerelease: false

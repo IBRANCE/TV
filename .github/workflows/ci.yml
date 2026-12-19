@@ -1,4 +1,4 @@
-# 最小 CI：三块互不依赖的检查，任何一块红了都不该发版。
+# 最小 CI：几块互不依赖的检查，任何一块红了都不该发版。
 #
 # 为什么只跑这些：仓库里没有可用的端到端环境（需要真实源站 / WebKitGTK 运行态），
 # 所以 CI 只保证"能编译 + 类型检查 + 单测绿 + 分层不串"，端到端仍靠
@@ -50,12 +50,11 @@ jobs:
       - name: 安装依赖
         working-directory: client
         run: pnpm install --frozen-lockfile
-      - name: 构建
+      # pnpm build = vue-tsc --noEmit && vite build，类型检查已包含在内，
+      # 不再单独跑一遍 vue-tsc（重复且慢）。
+      - name: 构建（含类型检查）
         working-directory: client
         run: pnpm --filter @tv/web build
-      - name: 类型检查
-        working-directory: client/apps/web
-        run: npx vue-tsc --noEmit
       # ★ 单测原来只在本地手跑（全量 *.test.ts），CI 不跑等于
       #   这道门禁取决于"有没有人记得"。挂载冒烟（tests/views/）也在这一批里：
       #   它对未知后端端点回 404、并按 method 匹配桩，页面「POST 改 GET」会当场红。
@@ -63,12 +62,20 @@ jobs:
       - name: 单元测试（vitest 全量）
         working-directory: client/apps/web
         run: npx vitest run
-      # ★ 分层依赖门禁（architecture.md 第九章）：routes/ 不 import ApiServer、
-      #   core/ 不 import routes、前端 api/ 不下依赖 stores/views/components 等。
-      #   纯 Node 零依赖；0=干净 1=有违规 2=脚本环境错误（0 个文件也算错，防空转假绿）。
-      #   --strict：stale 白名单同样按失败处理，防止修完违规后白名单继续静默放行。
-      - name: 分层依赖门禁
-        run: node deploy/scripts/check-deps.mjs --strict
+
+  # 部署契约门禁（units / 载荷 / 版本 / 文档路径 / 分层依赖）。与 release.yml
+  # 跑的是同一个入口，PR 阶段就能发现“发版时才红”的问题。
+  verify:
+    name: 部署自检（verify.sh）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 完整门禁
+        shell: bash
+        run: bash deploy/scripts/verify.sh
 
   backend:
     name: 后端（javac）
@@ -87,6 +94,27 @@ jobs:
       - name: 空壳站点表门禁
         working-directory: server/host
         run: python3 test_empty_shell_sites.py
+
+  # 桌面壳编译门禁：web job 只验前端，Rust 侧（tauri.conf / Cargo.lock / 插件桥）
+  # 原来只在本地 build-linux.sh 才编译，PR 阶段发现不了。
+  desktop:
+    name: 桌面壳（cargo check）
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 Tauri 构建依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf build-essential
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/apps/desktop/src-tauri -> target
+      - name: cargo check
+        working-directory: client/apps/desktop/src-tauri
+        run: cargo check
 
   # dex2jar 被裁到 13 个 jar（见 deploy/scripts/fetch-dex2jar.sh 的注释）。裁剪判据是
   # "Dex2jarCmd 可达性"，静态判断可能漏；这里用真实 dex 夹具真跑一次转换：

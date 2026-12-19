@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # 输出「上一个 release-v* tag → HEAD」之间有源码改动的插件单元。
-# 供 release.yml 的 plan（决定构建范围）与 publish（版本守卫）共用：
-#   plan    → 只构建 apiserver + 有改动的插件，其余从上一版 Release 继承
-#   publish → 只对本次构建的插件做版本守卫
+# 供 release-linux.sh 与 release.yml 的版本守卫使用（不做按需构建：
+# 现在每次发版都全量构建，避免“继承上一版资产”带来的漏更新）。
 #
 # 用法：detect-changed-plugins.sh [当前 tag]
 # 输出：prev=<tag> / changed=<构建 id,逗号分隔>
@@ -37,9 +36,13 @@ if [ -n "$PREV" ]; then
   #   （1.5.11 的 drpy/pyrt 就是这样）。契约里的 compareExclude 只影响校验、
   #   不改产物，改了也要求升版本属于宁严勿漏，按提示升即可。
   [ -n "$(git diff --name-only "$PREV"..HEAD -- server/drpy server/plugin-manifests/drpy.manifest.json server/build-plugin-drpy-linux.sh deploy/payloads/drpy.json deploy/payloads/park.json)" ] && add drpy
-  [ -n "$(git diff --name-only "$PREV"..HEAD -- server/build-plugin-danmu-linux.sh deploy/payloads/danmu.json)" ] && add danmu
+  # 源目录 server/danmu-api 与 manifest 都算：只改 manifest 里的 desc/依赖也会影响清单。
+  [ -n "$(git diff --name-only "$PREV"..HEAD -- server/danmu-api server/build-plugin-danmu-linux.sh server/plugin-manifests/danmu-api.manifest.json deploy/payloads/danmu.json)" ] && add danmu
   [ -n "$(git diff --name-only "$PREV"..HEAD -- server/build-plugin-ffmpeg-linux.sh)" ] && add ffmpeg
   [ -n "$(git diff --name-only "$PREV"..HEAD -- server/pyrt server/build-plugin-pyrt-linux.sh server/plugin-manifests/pyrt.manifest.json deploy/payloads/pyrt.json)" ] && add pyrt
+  # apiserver 版本跟壳走（运行期读 VERSION），守卫只校验“壳版本已升”。
+  [ -n "$(git diff --name-only "$PREV"..HEAD -- server/host/src server/build-plugin-linux.sh server/plugin-manifests/apiserver.manifest.json)" ] && add apiserver
+  # node 不检测：它的版本是构建机 node --version，源码改动无法用静态版本号表达。
 fi
 
 echo "prev=$PREV"

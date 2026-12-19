@@ -16,10 +16,17 @@
   （apiserver fat jar + `VERSION`）→ `pnpm tauri build --target x86_64-unknown-linux-gnu --bundles deb`
   → 断言 deb 存在。`SKIP_PLUGINS=1` 只出壳；`TV_SKIP_WEB_BUILD=1` 复用已有
   `client/apps/web/dist`（dist 不存在时直接失败，不会静默出一份旧前端）。
+  tauri 命令带 `--config '{"build":{"beforeBuildCommand":null}}'`：`tauri.conf.json`
+  的 `beforeBuildCommand` 会再跑一次 `pnpm build`，重复构建既慢又会让单测/发版测到不同产物。
 - 打 zip 与写 `packages.json` 走 `server/build-release-linux.sh`，只依赖 `zip` + `node`。
   发版主链路与开发实例脚本全部是 bash，构建/发版不再依赖 PowerShell。
-- `release-linux.sh` 三个开关：`--plan`（只打印会做什么）、`--skip-plugins`（只出 deb）、
-  `--skip-web`（复用 web/dist）。它**不** commit / tag / 推送，也不上传 —— 发布节奏由维护者控制。
+- `release-linux.sh` 默认要求 git 工作区干净（`--allow-dirty` 显式放行）、打印 HEAD，
+  然后按「完整 `verify.sh` → 版本校验 → 插件版本守卫 → 构建 web → vitest → deb →
+  插件 → 清单 → 载荷产物对账 → SHA256SUMS」执行。**单测在 web 构建之后**，
+  保证 `legacy-compat` 读到的是本次 dist。
+  其他开关：`--plan`、`--skip-plugins`（只出 deb）、`--skip-web`（复用 dist，仍跑单测）、
+  `--baseline <packages.json>`、`--allow-missing-plugins`。
+  它**不** commit / tag / 推送，也不上传 —— 发布节奏由维护者控制。
 - **运行期依赖系统 Java 21+**（安装包不打包 JRE）。`javac --release 21` 只锁构建期字节码版本，
   免得构建机的 JDK 版本绑架运行时门槛。
 
@@ -45,6 +52,17 @@
 | `pyrt` | `server/build-plugin-pyrt-linux.sh` | ⭕ | 依赖系统 `python3` + vendor 纯 Python 依赖 |
 | `ffmpeg` | `server/build-plugin-ffmpeg-linux.sh` | ⭕ | 联网下载 Linux 静态版 |
 
+每个单元还声明**发布元数据**，`build-release-linux.sh` 与 `install-local.sh` 都从这里读，
+不再在脚本里硬编码第二份：
+
+| 字段 | 作用 |
+|---|---|
+| `artifactId` | `packages.json` 的键 + `build/plugins/` 目录名（`danmu` → `danmu-api`） |
+| `displayName` / `desc` | 进 `packages.json` |
+| `hidden` | `true` 的条目不在「本机插件」可安装列表里（`node` / `ffmpeg`） |
+| `requires` | 构建 id；写清单时自动映射成 `artifactId` |
+| `official` | 官方 Release 必须带上该资产（缺了发版失败）；`required` 只表示构建失败是否阻断 |
+
 加密 Guard 源所需的 Guard 支持包（unidbg + dex2jar）**不随公开仓库分发**，构建链也不产出；
 宿主保留 `jvm.GuardShell` 识别与适配，缺少该支持包时 Guard 源优雅降级（不崩、提示不可用）。
 
@@ -52,10 +70,11 @@
 并打印该单元在 `units.json` 里的 `note`（danmu 会说明“AGPL 不随公开构建 + 内置直连回退”）。
 `requiresPlugins` 表达插件间依赖（如 danmu 依赖 `node` 运行时）。
 
-改完跑自检（纯 bash）：`bash deploy/scripts/verify.sh --fast`。它检查：
+改完跑自检（纯 bash）：`bash deploy/scripts/verify.sh`。它检查：
 units.json 可读、单元脚本存在、所有 `.sh` 过 `bash -n`、载荷契约映射完整（`--fast` 跳过源目录审计）、
-版本号 7 处一致、文档里引用的脚本路径存在、`docs/` 文章都在索引里、已移除的平台目录没有回流、
-`build/` 下没有新增一次性脚本（只警告）。
+版本号 7 处一致、`CHANGELOG.md` 首节与 `history.json` 首条版本同步、文档里引用的脚本路径存在、
+`docs/` 文章都在索引里、已移除的平台目录没有回流、`build/` 下没有新增一次性脚本（只警告）。
+发版路径（`release-linux.sh` / `release.yml`）跑的是**完整版**，不用 `--fast`。
 
 ## 三、载荷契约：`deploy/payloads/<id>.json`
 
@@ -95,12 +114,15 @@ bash deploy/scripts/bump-version.sh --version x.y.z  # 一次改齐
 用户永远收不到。本地预检：
 
 ```bash
-bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt
+bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt \
+  --version <壳版本> --baseline <上一版 packages.json>
 ```
 
-`deploy/scripts/detect-changed-plugins.sh` 可以相对上一个 `release-v*` tag 算出
-「源码有改动的单元集」，再交给同一个守卫（它判的是源码有没有变，不是 zip 的 sha256）。
-**当前 CI 不调用它**，发版前需要自己按改动范围传 `--changed-ids`。
+`deploy/scripts/detect-changed-plugins.sh` 相对上一个 `release-v*` tag 算出
+「源码有改动的单元集」（含源目录、打包脚本、manifest 与载荷契约），输出 units 构建 id。
+`release-linux.sh` 自动跑它，并从 `release/v*/packages.json` 里找最新一份作基线；
+`release.yml` 则从上一个已发布 Release 下载 `packages.json`。
+`--version` 缺省读 `client/package.json`，`danmu` / `danmu-api` 两种 id 都会归一。
 
 ## 五、清单与命名
 
@@ -108,6 +130,8 @@ bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt
   `installer.rs` 的清单解析与设置页 `SettingsView.vue`。**资产名不能改**：客户端按常量
   `MANIFEST_ASSET_NAME` 找它，改名等于让所有客户端看不到更新。
 - 每个条目含 `version / display_name / platform / desc / size / sha256 / url / requires / hidden / lasttime`；
+  `display_name` / `desc` / `hidden` 来自 `deploy/units.json`（**不**从 CHANGELOG 取），
+  `platform` 按构建机架构映射为 `linux-x64` / `linux-arm64`；
   下载侧要求 `sha256` 非空并校验，不匹配不落盘，只接受 `http(s)`。
 - 一键编排会在 `release/v<版本>/` 里生成 `SHA256SUMS.txt`；`hidden: true` 的条目
   （如 `ffmpeg` / `node`）不出现在「本机插件」的可安装列表里。
@@ -127,14 +151,18 @@ bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt
 |---|---|---|
 | `pages.yml` | push 到 `main`，或手动 dispatch | 构建 VitePress 文档站并部署 GitHub Pages |
 | `release.yml` | **仅手动 dispatch** | Linux 单链：deb + 插件 zip + `packages.json`，并建 **draft** Release |
-| `ci.yml` | PR 到 `main`，或手动 dispatch（不监听 push） | 版本 / 前端 / 后端 / dex2jar / drpy 五块检查 |
+| `ci.yml` | PR 到 `main`，或手动 dispatch（不监听 push） | 版本 / 前端 / 部署自检 / 桌面壳 / 后端 / dex2jar / drpy |
 
-`release.yml` 的步骤：解析版本（手动输入的 `version`，留空读 `client/package.json`）→
-`bump-version.sh --check` → `verify.sh --fast` → `check-deps.mjs --strict` →
+`release.yml` 的步骤：从 `main` checkout 并记录 commit → 解析版本（手动输入的
+`version` 必须与 `client/package.json` 一致，留空读文件）→ `bump-version.sh --check` →
+**完整** `verify.sh` → 下载上一版 `packages.json` 作基线 → 插件版本守卫 →
 `pnpm --filter @tv/web build`（`legacy-compat` 测试要读 `dist`）→ `npx vitest run` →
-`build-linux.sh`（`SKIP_PLUGINS=1`，避免把 apiserver 编两遍）→ `build-plugins-linux.sh`
-（`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh` → 收 deb / zip / 清单 →
-生成 `SHA256SUMS.txt` → 建 **draft** Release（tag 为 `release-v<版本>`）。
+`build-linux.sh`（`SKIP_PLUGINS=1` + `TV_SKIP_WEB_BUILD=1`）→ `build-plugins-linux.sh`
+（`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh --require
+<units 里 official:true 的插件，当前 apiserver,node,drpy,pyrt,ffmpeg>` →
+`verify-payloads.sh --artifact-dir` → 收 deb / zip / 清单 →
+生成 `SHA256SUMS.txt` → 建 **draft** Release（tag 为 `release-v<版本>`，
+`target_commitish` 绑定实际构建的 commit）。
 **draft 不会自动发布**，维护者核对资产后手动 Publish。
 
 **维护者默认走本地**：CI 要额度也要盯，每次都得先问。不要写成「打 tag 即发版」——

@@ -43,7 +43,12 @@ else
 fi
 
 echo "[3/4] tauri build (target=$TARGET, bundles=deb)"
-(cd "$ROOT" && pnpm tauri build --target "$TARGET" --bundles deb)
+# tauri.conf.json 的 beforeBuildCommand 会再跑一次 pnpm build —— 本脚本第 1 步
+# 已经构建过 web/dist，重复构建既慢又会让 vitest/发版测到不同产物。用 --config
+# 把 beforeBuildCommand 置空（null），保证 web 产物只在本脚本里构建一次。
+# TV_SKIP_WEB_BUILD=1 复用已有 dist 时同理：不能再让 tauri 偷偷重建。
+(cd "$ROOT" && pnpm tauri build --target "$TARGET" --bundles deb \
+    --config '{"build":{"beforeBuildCommand":null}}')
 
 echo "[4/4] 断言产物"
 DEB_DIR="$ROOT/src-tauri/target/$TARGET/release/bundle/deb"

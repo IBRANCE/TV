@@ -48,7 +48,7 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
 ## 二、一键构建 / 发版
 
 ```bash
-# 全量：web → deb → 插件 → packages.json → release/v<版本>/
+# 全量：完整门禁 → web → 单测 → deb → 插件 → packages.json → release/v<版本>/
 bash deploy/scripts/release-linux.sh
 
 # 只看会执行什么
@@ -57,9 +57,23 @@ bash deploy/scripts/release-linux.sh --plan
 # 只出 deb（不构建插件）
 bash deploy/scripts/release-linux.sh --skip-plugins
 
-# 复用已有 web/dist
+# 复用已有 web/dist（仍跑单测）
 bash deploy/scripts/release-linux.sh --skip-web
+
+# 工作区有未提交改动时显式放行（产物不对应 HEAD，不推荐）
+bash deploy/scripts/release-linux.sh --allow-dirty
+
+# 指定版本守卫的基线清单（默认自动找 release/v*/packages.json 里最新的）
+bash deploy/scripts/release-linux.sh --baseline release/v0.0.3/packages.json
 ```
+
+**默认要求工作区干净**：产物的 `SHA256SUMS.txt` 与 Release 说明都应对应一个确定的
+commit；脚本会打印 HEAD，分支不是 `main` 时给出警告。
+
+官方资产完整性：默认要求 `deploy/units.json` 里 `official: true` 的插件都在产物里
+（当前 `apiserver,node,drpy,pyrt,ffmpeg`），缺了直接失败；`danmu-api` 是可选增强件
+（AGPL 上游不入库），可以缺席。新增官方插件只改 units，不用再改脚本里的列表。
+确需放宽用 `--allow-missing-plugins`，或用 `TV_RELEASE_REQUIRE=<ids>` 显式覆盖。
 
 产物：
 
@@ -70,13 +84,19 @@ release/v<版本>/
 ├── drpy-<版本>.zip
 ├── pyrt-<版本>.zip
 ├── ffmpeg-<版本>.zip
+├── node-<版本>.zip
 ├── packages.json
 └── SHA256SUMS.txt
 ```
 
 插件是否齐全取决于构建机：danmu 需要不入库的 AGPL 上游源码（公开构建按设计不产出），
-pyrt 需要 Python，ffmpeg 需要联网下载。未安装 danmu 时应用用内置爱奇艺/腾讯直连，播放不受影响。
-非必需插件失败只警告，不阻断 release；`apiserver` / `drpy` 失败会中止。
+pyrt 需要 Python，ffmpeg 需要联网下载（可用 `FFMPEG_SHA256` 或 `${BIN_URL}.sha256`
+校验；两者都没有时会明确警告）。未安装 danmu 时应用用内置爱奇艺/腾讯直连，播放不受影响。
+非必需插件失败只警告，不阻断 release；`units.json` 里 `required: true` 的单元
+（当前 `apiserver` / `node` / `drpy`）失败会中止。
+
+打包完成后会跑 `verify-payloads.sh --artifact-dir` 做产物对账：zip 里文件是否真在、
+内容是否与源码一致。这一步失败说明载荷契约或构建脚本漂了，不要上传。
 
 ---
 
@@ -177,7 +197,7 @@ bash deploy/scripts/verify-payloads.sh --artifact-dir <dir>    # 产物对账
 
 1. 普通运行期文件放在源目录，`include` 是整棵树时会自动进包。
 2. 测试/私有源/缓存写进 `exclude`。
-3. 跑 `verify.sh --fast`，再跑对应构建脚本。
+3. 跑 `verify.sh`（完整版；`--fast` 会跳过源目录审计），再跑对应构建脚本。
 
 版本号照旧：契约看内容，不要求每次为载荷升版本；只有源码相对上一版有改动时才要求升版本。
 
@@ -201,7 +221,8 @@ bash deploy/scripts/verify.sh --fast    # 跳过源目录审计等耗时项
 7. `AGENTS.md` / `README` / `docs/` / `site/docs/` 里的脚本路径存在
 8. `docs/` 活跃文档都在 `00-目录索引.md` 登记
 9. 已移除平台目录与容器化部署文件（`client/apps/{tv,ios,fnos}`、`deploy/docker`、`.dockerignore`）没有回流
-10. `build/` 下没有新增一次性脚本（只警告）
+10. `CHANGELOG.md` 首节与 `history.json` 首条版本号 = 当前版本
+11. `build/` 下没有新增一次性脚本（只警告）
 
 纯 bash 最小验证：
 
@@ -222,8 +243,9 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
 4. 手工上传 GitHub Release 资产；`packages.json` 必须上传到**公开** Release，客户端按固定名查找。
    没上传 `packages.json` 时，官方插件源地址会 404——设置页因此不自动预置，用户需自备源。
 5. 需要 CI 发版时，先征得维护者同意，再到 Actions 页手动运行 `release.yml`
-   （**Run workflow**，版本号留空则读 `client/package.json`）。tag push 不再触发发布；
-   工作流只创建 **draft** Release，核对资产后由维护者手动 Publish。
+   （**Run workflow**）。工作流只从 `main` 构建；手动输入的版本号必须与
+   `client/package.json` 一致（留空则读文件），不一致直接失败。tag push 不再触发发布；
+   工作流只创建 **draft** Release（tag 绑定实际构建的 commit），核对资产后由维护者手动 Publish。
    只想跑校验、不产生 Release，运行 `ci.yml`。
 
 > Linux 安装包不承诺应用内自动升级：新版 deb 覆盖安装即可，数据目录保留。

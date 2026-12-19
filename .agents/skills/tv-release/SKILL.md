@@ -27,7 +27,9 @@ bash deploy/scripts/bump-version.sh --version x.y.z      # 一次改齐
 
 - **禁止手改版本号**。`ApiServer.java` 运行期读 `VERSION`，不在替换清单里，单独 grep 必漏。
 - `CHANGELOG.md` 顶部写 `## x.y.z` 小节：`1. 2. 3.` 编号、每条 ≤60 字、≤10 条、
-  面向用户（不写类名 / `fix:`）。`verify.sh` 会卡格式。
+  面向用户（不写类名 / `fix:`）。**格式靠人工 review**（`verify.sh` 不卡条数/字数），
+  它只校验首节版本号与 `history.json` 首条一致。
+- `history.json` 是应用内「版本历史」的数据源，必须同步补一条（工具目前不自动生成）。
 - 更新说明只写“用户能感知的变化”，内部重构不写。
 - 站点更新日志页由 `site/scripts/sync-docs.mjs` 从 CHANGELOG 生成，页面按「已有发布资产」
   过滤；文档站由 `pages.yml` 在 push 到 `main` 时重建，不需要打 tag。
@@ -35,15 +37,16 @@ bash deploy/scripts/bump-version.sh --version x.y.z      # 一次改齐
 ## 标准流程（本地）
 
 ```bash
-# 1. 自检（纯 bash）
-bash deploy/scripts/verify.sh --fast
+# 1. 自检（纯 bash；发版路径用完整版，含源目录审计）
+bash deploy/scripts/verify.sh
 
 # 2. 写 CHANGELOG + bump 版本后，看工作区
 git status --short
 git add <本次文件>                 # 不要 git add -A
 git commit -m "chore(release): x.y.z"
 
-# 3. 本地构建（web → deb → 插件 → packages.json → release/vx.y.z/）
+# 3. 本地构建（完整门禁 → web → 单测 → deb → 插件 → packages.json → release/vx.y.z/）
+#    要求工作区干净（产物对应 HEAD）；确有需要加 --allow-dirty
 bash deploy/scripts/release-linux.sh
 
 # 4. 验收 deb（干净用户目录或测试机）
@@ -57,6 +60,7 @@ sudo apt install ./release/vx.y.z/TV_x.y.z_amd64.deb
 release/vx.y.z/
 ├── TV_x.y.z_amd64.deb
 ├── apiserver-*.zip / drpy-*.zip / pyrt-*.zip / ffmpeg-*.zip / node-*.zip
+│   （danmu-api 是可选增强件，公开构建不含）
 ├── packages.json
 └── SHA256SUMS.txt
 ```
@@ -80,18 +84,21 @@ gh release create release-vx.y.z release/vx.y.z/* \
 ## CI（需要维护者同意）
 
 `.github/workflows/release.yml` 只做 Linux 单链：deb + 插件 + `packages.json`。
-**仅 `workflow_dispatch` 手动触发**（Actions → Run workflow）；版本号留空读
-`client/package.json`，不校验 tag。工作流只创建 **draft** Release（tag 为
-`release-v<版本>`），核对资产后手动 Publish。
+**仅 `workflow_dispatch` 手动触发**（Actions → Run workflow），只从 `main` 构建；
+`inputs.version` 必须与 `client/package.json` 一致（留空则读文件），不一致直接失败。
+工作流只创建 **draft** Release（tag 为 `release-v<版本>`，绑定实际构建的 commit），
+核对资产后手动 Publish。
 **默认不要用**；本地跑同一批脚本，产物一样且不烧额度。只跑校验用 `ci.yml`。
 
 ## 会重复踩的坑
 
 - **tag 建在 commit 之后**：先 commit 再 tag，否则 tag 指向旧代码。
 - **并行会话**：`git add -A` 会把别人的未提交改动带进来；逐个 `git add`。
-- **CHANGELOG 第一条**必须是要发的版本，`verify.sh` 只看最上面那一节。
+- **CHANGELOG 第一条**必须是要发的版本，`verify.sh` 只比对最上面那一节的版本号。
 - **插件改了源码没升版本**：客户端只按版本号判断更新，等于没发。
-  发版前用 `deploy/scripts/check-plugin-versions.sh --changed-ids <ids>` 手查（CI 不再自动调）。
+  `release-linux.sh` 与 `release.yml` 已自动跑 `detect-changed-plugins.sh` +
+  `check-plugin-versions.sh`；手查时三个参数都要给：
+  `check-plugin-versions.sh --changed-ids <ids> --version <壳版本> --baseline <上一版 packages.json>`。
 - **deb 缺系统 Java**：安装包不带 JRE，目标机必须有 Java 21+。
 - **`release/` 是 gitignore 的**：产物不进 git；需要留档就上传 Release。
 

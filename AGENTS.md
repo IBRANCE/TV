@@ -430,7 +430,10 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 
 ### 5.0 发版：本地优先，CI 由维护者触发（★ 红线）
 
-- 本地构建：`bash client/apps/desktop/build-linux.sh` + `bash deploy/scripts/build-plugins-linux.sh`。
+- 本地构建：一键编排 `bash deploy/scripts/release-linux.sh`（完整门禁 → web → 单测 →
+  deb → 插件 → 清单 → 载荷对账）。它默认要求工作区干净（`--allow-dirty` 显式放行）；
+  单跑 `bash client/apps/desktop/build-linux.sh` + `bash deploy/scripts/build-plugins-linux.sh`
+  时没有这些门禁。
 - **不要主动运行 `release.yml`**，哪怕只是“验证一下能不能过”：它会真的建 draft Release
   （tag push 已不触发发布，打 tag 同样不会发版）。
 - 只有维护者明确要求时才发版；发布前先说明将产出哪些产物、推到哪。
@@ -439,7 +442,8 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 - 改了插件源码必须同时升插件版本（`server/drpy` → `drpy.manifest.json`；
   danmu-api 同名 manifest；ffmpeg 用 `server/build-plugin-ffmpeg-linux.sh` 里的 version）；
   客户端只按版本号判断更新，**改了内容不升版本 = 用户永远收不到**。
-  本地预检：`bash deploy/scripts/check-plugin-versions.sh ...`。
+  `release-linux.sh` / `release.yml` 会自动跑 `detect-changed-plugins.sh` +
+  `check-plugin-versions.sh`；手查时 `--changed-ids` / `--version` / `--baseline` 都要给。
 
 完整契约见 [deploy/README.md](deploy/README.md)；构建/打包脚本见该文 §二–§三。
 
@@ -516,7 +520,7 @@ bash server/host/dev-clean.sh --apply --include-unregistered
 | 部署自检 | `bash deploy/scripts/verify.sh --fast` |
 | 版本号校验 / 一次改齐 | `bash deploy/scripts/bump-version.sh --check` / `--version x.y.z` |
 | 载荷契约审计 | `bash deploy/scripts/verify-payloads.sh --audit-only` |
-| 插件版本守卫 | `bash deploy/scripts/check-plugin-versions.sh --changed-ids <ids>` |
+| 插件版本守卫 | `bash deploy/scripts/check-plugin-versions.sh --changed-ids <ids> --version <壳版本> --baseline <packages.json>` |
 | 分层依赖门禁（routes/core/sources/platform 单向依赖） | `node deploy/scripts/check-deps.mjs --strict`（0 干净 / 1 违规 / 2 环境错；`verify.sh` 已含） |
 | 符号索引（组件 props/emits、导出符号、引用边、后端方法/路由） | `node deploy/scripts/code-map.mjs` → `tmp/code-map.json`（不入库） |
 

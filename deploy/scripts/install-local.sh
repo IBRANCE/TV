@@ -42,7 +42,7 @@ log() { printf '\033[36m[install]\033[0m %s\n' "$*"; }
 warn() { printf '\033[33m[install]\033[0m %s\n' "$*" >&2; }
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "缺少命令：$1" >&2; exit 1; }; }
-need ar; need tar; need install; need curl
+need ar; need tar; need install; need curl; need node
 
 newest_deb() {
   find "$ROOT/client/apps/desktop/src-tauri/target/$TARGET/release/bundle/deb" "$ROOT/release" \
@@ -87,17 +87,22 @@ done < <(find "$DATA_ROOT" -maxdepth 1 -type d \
   \( -name 'com.*.tv' -o -name 'com.*.player' \) -printf '%T@ %p\n' 2>/dev/null \
   | sort -nr | cut -d' ' -f2-)
 
-# 停止正在运行的实例（当前 tv-player，以及换品牌前同类的 *-player 二进制）
+# 停止正在运行的实例。只精确匹配当前二进制；换品牌前的 *-player 由下面的
+# /proc 扫描按 data-dir 判断，不要再 `pkill -x '.*-player'`——pkill 的 -x 按
+# 进程名精确匹配，不存在“正则”语义，那条命令实际什么也匹配不到，却让人误以为
+# 已经收口。
 if command -v pkill >/dev/null 2>&1; then
   pkill -x tv-player 2>/dev/null || true
-  pkill -x '.*-player' 2>/dev/null || true
   sleep 2
 fi
-# 清掉旧实例遗留的插件进程（按 data-dir 判断，不误伤别的项目）
+# 清掉旧实例遗留的插件进程与旧品牌壳（按 data-dir 判断，不误伤别的项目）
 for d in /proc/[0-9]*; do
   pid="${d#/proc/}"
   exe="$(readlink -f "$d/exe" 2>/dev/null || true)"
-  case "$exe" in */java|*/java[0-9]*|*/node*|*/python*) ;; *) continue ;; esac
+  case "$exe" in
+    */java|*/java[0-9]*|*/node*|*/python*|*-player) ;;
+    *) continue ;;
+  esac
   args="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null || true)"
   cwd="$(readlink -f "$d/cwd" 2>/dev/null || true)"
   matched=0
@@ -151,13 +156,19 @@ fi
 
 # 插件：优先用构建目录；没有则从 release/v<版本> 的 zip 解压
 if [ "$WITH_PLUGINS" = "1" ]; then
-  for id in apiserver drpy pyrt node ffmpeg; do
+  # 插件清单从 units.json 读（artifactId 才是 build/plugins 下的目录名，
+  # 例如 units id=danmu → danmu-api）。硬编码列表会漏掉后来新增的单元。
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
     if [ -d "$ROOT/server/build/plugins/$id" ]; then
       rm -rf "$NEW/plugins/$id"
       install -d "$NEW/plugins"
       cp -a "$ROOT/server/build/plugins/$id" "$NEW/plugins/$id"
     fi
-  done
+  done < <(node -e '
+const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+for (const u of d.plugins || []) console.log(u.artifactId || u.id || "")
+' "$ROOT/deploy/units.json")
   if [ -d "$ROOT/release/v$VERSION" ] && command -v unzip >/dev/null 2>&1; then
     for z in "$ROOT/release/v$VERSION"/*.zip; do
       [ -f "$z" ] || continue
@@ -170,11 +181,18 @@ if [ "$WITH_PLUGINS" = "1" ]; then
 fi
 
 # 内置插件源（旧数据里可能还记录着旧品牌的应用更新源）
-python3 - "$NEW/plugin-sources.json" <<'PY' 2>/dev/null || true
-import json,sys,pathlib
-p=pathlib.Path(sys.argv[1])
-p.write_text(json.dumps({"current":"builtin","items":[{"id":"builtin","name":"内置插件源","url":"https://github.com/IBRANCE/TV/releases/latest/download/packages.json"}]},ensure_ascii=False,indent=2)+"\n")
-PY
+node -e '
+const fs = require("fs")
+const data = {
+  current: "builtin",
+  items: [{
+    id: "builtin",
+    name: "内置插件源",
+    url: "https://github.com/IBRANCE/TV/releases/latest/download/packages.json",
+  }],
+}
+fs.writeFileSync(process.argv[1], JSON.stringify(data, null, 2) + "\n")
+' "$NEW/plugin-sources.json"
 
 if [ "$RESTART" = "1" ]; then
   if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]; then

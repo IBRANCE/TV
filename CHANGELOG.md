@@ -1,8 +1,8 @@
 # 更新日志
 
-面向**装包的用户**（桌面客户端弹框里显示的就是这里的正文）。
-每版的 `## <版本>` 小节会被发布流程原样取走，
-写进 `packages.json` 对应条目的 `desc` 字段。
+面向**装包的用户**。站点更新日志页由 `site/scripts/sync-docs.mjs` 从这里生成；
+应用内「版本历史」读根目录 `history.json`（需同步维护）。
+`packages.json` 里对应条目的 `desc` 来自 `deploy/units.json`，不再取本文件。
 
 ## 怎么写
 

@@ -197,6 +197,28 @@ chk_version() {
     printf '%s\n' "$out" | tail -1
 }
 
+chk_changelog() {
+    local version cv hv bad=()
+    version="$(node -p "require('$ROOT/client/package.json').version")"
+    [ -f "$ROOT/CHANGELOG.md" ] || { echo '缺 CHANGELOG.md'; return 1; }
+    [ -f "$ROOT/history.json" ] || { echo '缺 history.json'; return 1; }
+    # history.json 是应用内「版本历史」的运行时数据源，CHANGELOG.md 是文档站来源；
+    # 两者都不在 bump-version 的 7 处清单里，只能在这里卡住首条版本。
+    cv="$(sed -nE 's/^##[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$ROOT/CHANGELOG.md" | head -1)"
+    hv="$(node -e '
+const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+process.stdout.write(String((d.versions && d.versions[0] && d.versions[0].version) || ""))
+' "$ROOT/history.json" 2>/dev/null || true)"
+    [ "$cv" = "$version" ] || bad+=("CHANGELOG.md 首节 ${cv:-<无>}，应为 $version")
+    [ "$hv" = "$version" ] || bad+=("history.json 首条 ${hv:-<无>}，应为 $version")
+    if ((${#bad[@]})); then
+        printf '%s\n' "${bad[@]}"
+        echo '       => 发版前把 CHANGELOG 与 history.json 的首条同步到当前版本'
+        return 1
+    fi
+    echo "CHANGELOG / history 首条均为 $version"
+}
+
 # ---------------------------------------------------------------- 5. 文档里的脚本路径
 chk_doc_paths() {
     local docs=() d rel r leaf checked=0 bad=() refs=() f
@@ -326,6 +348,7 @@ check 'shell 脚本语法' chk_syntax
 check '载荷契约覆盖' chk_payloads
 check '依赖方向门禁' chk_deps
 check '版本号一致（7 处）' chk_version
+check '更新说明与版本同步' chk_changelog
 check '文档里的脚本路径' chk_doc_paths
 check 'docs 索引登记' chk_docs_index
 check '已移除平台目录不回流' chk_forbidden

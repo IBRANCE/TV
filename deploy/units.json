@@ -2,6 +2,8 @@
   "_comment": [
     "构建单元的唯一真源。本地脚本与 .github/workflows 都读这个文件。",
     "加一个构建单元 = 改这一个文件，不要再去改脚本数组、workflow 步骤、文档枚举。",
+    "发布字段：artifactId = packages.json 的键 + build/plugins/ 目录名；displayName/desc/hidden 进清单；",
+    "official=true 表示官方 Release 必须带上该资产（缺了发版直接失败），required 只表示构建失败是否阻断。",
     "当前目标平台只有 Linux x86_64 桌面版；脚本一律是 Linux .sh。",
     "改完跑 ./deploy/scripts/verify.sh --fast 自检（纯 bash，不需要 PowerShell）。"
   ],
@@ -17,6 +19,11 @@
   "plugins": [
     {
       "id": "apiserver",
+      "artifactId": "apiserver",
+      "displayName": "影视后端",
+      "desc": "宿主后端：搜索 / 详情 / 播放 / 弹幕代理",
+      "hidden": false,
+      "official": true,
       "chain": "plugins",
       "script": "server/build-plugin-linux.sh",
       "required": true,
@@ -26,6 +33,11 @@
     },
     {
       "id": "node",
+      "artifactId": "node",
+      "displayName": "Node 运行时",
+      "desc": "drpy 与弹幕插件依赖的 Node 运行环境",
+      "hidden": true,
+      "official": true,
       "chain": "plugins",
       "script": "server/build-plugin-node-linux.sh",
       "required": true,
@@ -35,6 +47,11 @@
     },
     {
       "id": "danmu",
+      "artifactId": "danmu-api",
+      "displayName": "弹幕增强",
+      "desc": "弹幕多源聚合",
+      "hidden": false,
+      "official": false,
       "chain": "plugins",
       "script": "server/build-plugin-danmu-linux.sh",
       "required": false,
@@ -48,6 +65,11 @@
     },
     {
       "id": "drpy",
+      "artifactId": "drpy",
+      "displayName": "drpy 脚本运行时",
+      "desc": "执行 .js（drpy）源，需要 node 运行时",
+      "hidden": false,
+      "official": true,
       "chain": "plugins",
       "script": "server/build-plugin-drpy-linux.sh",
       "required": true,
@@ -59,6 +81,11 @@
     },
     {
       "id": "pyrt",
+      "artifactId": "pyrt",
+      "displayName": "Python 脚本运行时",
+      "desc": "执行 .py 源（依赖系统 python3）",
+      "hidden": false,
+      "official": true,
       "chain": "plugins",
       "script": "server/build-plugin-pyrt-linux.sh",
       "required": false,
@@ -67,6 +94,11 @@
     },
     {
       "id": "ffmpeg",
+      "artifactId": "ffmpeg",
+      "displayName": "FFmpeg 转码器",
+      "desc": "把 MKV/HEVC 转成浏览器能播的格式（源文件不改动）",
+      "hidden": true,
+      "official": true,
       "chain": "plugins",
       "script": "server/build-plugin-ffmpeg-linux.sh",
       "required": false,

@@ -67,25 +67,69 @@ read_current_version() {
     node -e 'process.stdout.write(String(require(process.argv[1]).version))' "$ROOT/client/package.json"
 }
 
-# 返回不一致清单（空 = 通过）。只判"文件里有没有这个版本串"。
+# 读某个受管位置的**真实版本字段**，而不是全文 grep 子串。
+# grep 会把注释、依赖版本、别的 "version" 字段也算命中（例如 Cargo.toml 里
+# `serde = { version = "0.0.4" }`），改了主版本却漏改依赖时照样“通过”。
+read_managed_version() {
+    local rel="$1" f="$ROOT/$1"
+    case "$rel" in
+        *.json)
+            node -e '
+const fs = require("fs")
+const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))
+process.stdout.write(d.version == null ? "" : String(d.version))
+' "$f" 2>/dev/null || true
+            ;;
+        *Cargo.toml)
+            # 只认 [package] 段里的 version，且 crate 名必须是 tv-player。
+            awk '
+                /^\[/ { sec = $0; next }
+                sec == "[package]" && /^name[[:space:]]*=/ {
+                    n = $0; sub(/^[^=]*=[[:space:]]*/, "", n); gsub(/"/, "", n)
+                    name = n
+                }
+                sec == "[package]" && name == "tv-player" && /^version[[:space:]]*=/ {
+                    v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); gsub(/"/, "", v)
+                    print v; exit
+                }
+            ' "$f"
+            ;;
+        *Cargo.lock)
+            # 第三方包也可能恰好同版本，只能取 tv-player 条目。
+            awk '
+                /^name[[:space:]]*=/ {
+                    n = $0; sub(/^[^=]*=[[:space:]]*/, "", n); gsub(/"/, "", n); cur = n
+                }
+                cur == "tv-player" && /^version[[:space:]]*=/ {
+                    v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); gsub(/"/, "", v)
+                    print v; exit
+                }
+            ' "$f"
+            ;;
+    esac
+}
+
+# 返回不一致清单（空 = 通过）。
 check_consistency() {
-    local expect="$1" rel f
+    local expect="$1" rel f got
     for rel in "${ENTRIES[@]}"; do
         f="$ROOT/$rel"
         if [ ! -f "$f" ]; then
             printf '  x %s  文件不存在\n' "$rel"
             continue
         fi
-        if ! grep -qF -- "$expect" "$f"; then
+        got="$(read_managed_version "$rel")"
+        if [ "$got" != "$expect" ]; then
             if [[ "$rel" == *Cargo.lock ]]; then
                 # Cargo.lock 由 cargo 生成，只改 Cargo.toml 不会自动同步它。
                 # 不给出修法的话，下一个人只会看到"版本不一致"却不知道怎么办
                 # （实际卡过一次 CI：prepare 的版本校验失败，整条发版链 skipped）。
-                printf '  x %s  找不到 %s（Cargo.lock 未同步 Cargo.toml）\n' "$rel" "$expect"
+                printf '  x %s  当前 %s，应为 %s（Cargo.lock 未同步 Cargo.toml）\n' \
+                    "$rel" "${got:-<空>}" "$expect"
                 printf '     修法1（推荐）：cd client/apps/desktop/src-tauri; cargo update -p tv-player --offline\n'
                 printf '     修法2：手动把 tv-player 条目的 version 改成 %s\n' "$expect"
             else
-                printf '  x %s  找不到 %s\n' "$rel" "$expect"
+                printf '  x %s  当前 %s，应为 %s\n' "$rel" "${got:-<空>}" "$expect"
             fi
         fi
     done

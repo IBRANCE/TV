@@ -3,9 +3,11 @@ name: release
 # Linux 桌面版发布：deb + Arch/Omarchy pacman 包 + 本地插件 zip + packages.json。
 # 源包（spider jar / 站点配置）不在仓库，也不进 Release。
 #
-# ★ 发布由维护者手动触发（Actions → Run workflow），不随 tag 自动发版；
-#   默认仍走本地构建，见 AGENTS.md §5.0。
+# ★ 发版走这里：维护者在 Actions → release 手动 Run workflow。
+#   不随 tag 自动发版（发版节奏由维护者控制），本地 release-linux.sh 只用于
+#   离线构建与验收，不再作为发布路径。
 #   本工作流只建 draft Release；核对产物后由维护者手动 Publish。
+#   dry_run=true 只构建并汇总产物、不创建 Release，用于验证 CI 链路。
 
 on:
   workflow_dispatch:
@@ -14,6 +16,11 @@ on:
         description: '版本号（必须是已 bump 到 client/package.json 的值）'
         required: false
         type: string
+      dry_run:
+        description: '只构建校验，不创建 Release'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -80,7 +87,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            patchelf build-essential zip
+            libxdo-dev libssl-dev patchelf build-essential zip file curl wget
+
+      # runner 自带 Rust 版本随镜像漂移；发版固定 stable，并缓存 target 目录。
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/apps/desktop/src-tauri -> target
 
       - name: 安装前端依赖
         working-directory: client
@@ -221,8 +234,8 @@ jobs:
           path: release/out/*.pkg.tar.zst
           if-no-files-found: error
 
-  publish:
-    name: 建 draft Release
+  assemble:
+    name: 汇总产物
     needs: [build, archpkg]
     runs-on: ubuntu-latest
     steps:
@@ -240,11 +253,49 @@ jobs:
         run: |
           cd out
           sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # dry_run 和正式发版都保留这份汇总产物，便于核对 deb / pacman / 插件是否齐全。
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-release
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    name: 建 draft Release
+    needs: [build, archpkg, assemble]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-release
+          path: out
+
+      # softprops 遇到已存在的 tag/Release 会就地更新；发版必须版本唯一，
+      # 重跑同一版本容易把已发布资产替换掉，所以先硬失败。
+      - name: 防止覆盖已有 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${{ needs.build.outputs.version }}"
+          if gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -qx "v$V"; then
+            echo "::error::Release v$V 已存在；要重发请先 bump 版本号"
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$V" >/dev/null 2>&1; then
+            echo "::error::tag v$V 已存在；要重发请先 bump 版本号"
+            exit 1
+          fi
 
       - uses: softprops/action-gh-release@v2
         with:
-          # 手动触发时 github.ref_name 是分支名，不能用；按版本号补 tag。
-          tag_name: release-v${{ needs.build.outputs.version }}
+          # 版本 tag 统一 v<版本>，与仓库已有的 v0.0.4 / v0.0.5 保持一致。
+          # 手动触发时 github.ref_name 是分支名，不能用。
+          tag_name: v${{ needs.build.outputs.version }}
           # 绑定到实际构建的 commit，产物与源码可追溯；避免 tag 漂到分支新头。
           target_commitish: ${{ needs.build.outputs.sha }}
           name: TV ${{ needs.build.outputs.version }}

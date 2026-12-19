@@ -160,8 +160,8 @@ manifest 与载荷契约），输出 units 构建 id。
 `bump-version.sh --check` → **完整** `verify.sh` → 下载上一版 `packages.json` 作基线 →
 插件版本守卫 → `pnpm --filter @tv/web build`（`legacy-compat` 测试要读 `dist`）→
 `npx vitest run` → `build-linux.sh`（`SKIP_PLUGINS=1` + `TV_SKIP_WEB_BUILD=1`）→
-`build-plugins-linux.sh`（`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh --require
-<units 里 official:true 的插件，当前 apiserver,node,drpy,pyrt,ffmpeg>` →
+`build-plugins-linux.sh`（`SKIP=danmu`：上游源码不入库）→
+`build-release-linux.sh --require <units 里 official:true 的插件，当前 apiserver,node,drpy,pyrt,ffmpeg>` →
 `verify-payloads.sh --artifact-dir` → 收 deb / zip / 清单 → Arch 容器
 （`archlinux:base-devel` + `makepkg`）打 pacman 包 → 汇总 `SHA256SUMS.txt` 并上传
 `tv-release` artifact → 建 **draft** Release（tag `v<版本>`，`target_commitish`

@@ -7,9 +7,19 @@
 </p>
 
 <p align="center">
+  <a href="https://ibrance.github.io/TV/">Docs site</a>
+  ·
   <a href="docs/00-目录索引.md">Dev Docs</a>
   ·
   <a href="https://github.com/IBRANCE/TV/releases">Downloads</a>
+  ·
+  <a href="https://github.com/IBRANCE/TV/issues">Issues</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/IBRANCE/TV/releases/latest"><img src="https://img.shields.io/github/v/release/IBRANCE/TV?label=release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="License" /></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey" alt="Platform" />
 </p>
 
 # TV
@@ -19,15 +29,27 @@
 
 A **Linux desktop media client**: a Tauri 2 shell, a bundled Vue frontend, and a set of local plugin processes. The backend loads third-party content sources, aggregates search, proxies playback and transcodes. The repository ships no site configs, spider jars or third-party tokens.
 
+**Host and sources are separate**: the client provides the host capabilities — search, playback, library, danmaku, live TV and podcasts. You import your own site list and crawler pack, so switching sources never means switching clients. Favorites, progress, history and settings stay on your machine; there is no account system.
+
 > **This project ships no content sources. You are responsible for the compliance of what you import.**
 
+<p align="center">
+  <img src="site/docs/public/screenshots/home.webp" alt="TV home: category bar and poster wall" width="270" />
+  <img src="site/docs/public/screenshots/detail.webp" alt="TV detail page: sources, episodes and synopsis" width="270" />
+  <img src="site/docs/public/screenshots/play.webp" alt="TV player: danmaku and episode controls" width="270" />
+</p>
+
+<p align="center"><sub>Screenshots are taken from the running app; posters and video frames remain the property of their respective rights holders and are shown only to illustrate the interface.</sub></p>
+
 ```
-Tauri shell (WebView)
-   └─ bundled Vue frontend
+Tauri 2 shell (WebView, bundled Vue frontend)
+   └─ local plugins (started with the app)
         ├─ apiserver (JVM host, 127.0.0.1:9979)
         ├─ drpy / pyrt (JS / Python source runtimes)
         ├─ danmu-api (danmaku aggregator, optional)
+        ├─ node (drpy / danmaku dependency)
         └─ ffmpeg (transcoding, optional)
+              └─ source pack (config.all.json + crawler pack, user-provided)
 ```
 
 The version number is in [`client/package.json`](client/package.json).
@@ -39,17 +61,20 @@ The version number is in [`client/package.json`](client/package.json).
 | Area | Capability |
 |---|---|
 | Browse & search | Home recommendations, categories, detail pages, aggregated search, search history, favorites |
-| Playback | HLS/DASH, parse-based playback, manual/auto line switching, resume, speed, intro/outro skip, subtitles, PiP, DLNA / in-app casting |
+| Playback | HLS/DASH, parse-based playback, manual/auto line switching, resume, speed, intro/outro skip, subtitles, PiP, DLNA / in-app casting, on-the-fly remux |
 | Danmaku | Multi-source fallback (iQiyi / Tencent / danmu_api / aggregator), block/density/opacity controls |
 | Live | Site live lists + IPTV m3u/txt; HTTP-FLV passthrough with HLS transcode fallback; dead-channel skip |
+| Podcasts | RSS / Atom subscriptions, episode lists, persistent player that keeps playing across pages, listening progress |
 | Library & cache | WebDAV / SMB / local library, poster scraping; per-episode or whole-season offline cache, resumable |
 | Sources | CatVod / Fongmi spider jars, drpy `.js`, `.py`, Apple CMS, multi-repo index, `/config.json`; site health and disable |
 | Netdisk | Quark / UC login (paste cookie or scan QR); playback through a Java segment proxy |
-| Settings & AI | Appearance / network / danmaku / playback / search / maintenance; AI assistant and desktop MCP (`pc_*` tools) |
+| AI & automation | Built-in AI assistant (search / playback / diagnostics, 16 semantic tools); desktop MCP (18 `pc_*` + 13 `tv_*` tools) for scripts and external agents |
+| Settings & data | Appearance / network / danmaku / playback / search / maintenance; local storage, export backup, WebDAV snapshot sync |
 | Diagnostics | Site failure attribution, traces/metrics, logs, one-click diagnostic bundle |
 
 Known limits:
 
+- **Platform**: only Linux x86_64 desktop is published; there are no Windows / macOS / TV packages.
 - Many playback URLs are IP-bound and expire within minutes.
 - Upstream sources fail often; line switching is manual.
 - `type: 0` sources need browser-side sniffing; the desktop app only approximates them.
@@ -71,10 +96,28 @@ Requirements: **Linux x86_64** and **Java 21+** (`java -version`).
    tv-player
    ```
 
-3. The package contains only the shell. Open **Settings → Local plugins** and click "Fill official source" (published with each Release), then download "影视后端" plus the runtimes you need. You can also add your own `packages.json`; without a server, use "Paste JSON" + "Import local package".
+3. The package contains only the shell. Open **Settings → Local plugins** and click "Fill official source" (published with each Release, not preconfigured), then download "影视后端" plus the runtimes you need. You can also add your own `packages.json`; without a server, use "Paste JSON" + "Import local package".
 4. Open **Settings → Search & Sources** and import your own source pack: [Import a source pack](site/docs/guide/source-pack.md).
 
 Upgrades: install the newer deb over the old one; the data directory is preserved. The in-app updater has been removed; plugins are updated separately under "Local plugins".
+
+---
+
+## Data and backup
+
+| Content | Location |
+|---|---|
+| Settings, favorites, history, library index, logs | `~/.local/share/com.tv.player/data/` |
+| Local plugins | `~/.local/share/com.tv.player/plugins/` |
+| Plugin source token (optional) | `~/.local/share/com.tv.player/plugin-token.txt` |
+
+Uninstalling the app **does not** delete the data directory. Back it up before upgrading or migrating:
+
+```bash
+cp -a ~/.local/share/com.tv.player/data ~/tv-data-backup
+```
+
+For backup scope, restore steps, and how WebDAV "snapshot sync" differs from a full directory backup, see [Backup & restore](site/docs/guide/backup.md) (Chinese).
 
 ---
 
@@ -153,7 +196,44 @@ TV/
 └── data/               local runtime data (ignored)
 ```
 
-`node_modules/`, `build/`, `data/`, `release/` and other local artifacts are not committed.
+`node_modules/`, `build/`, `data/`, `release/`, `tmp/` and other local artifacts are not committed.
+
+---
+
+## Documentation
+
+- User guides: [Quick start](site/docs/guide/quick-start.md) · [Linux desktop](site/docs/guide/pc.md) · [Import a source pack](site/docs/guide/source-pack.md) (Chinese)
+- Docs site: <https://ibrance.github.io/TV/>
+- Technical docs index: [docs/00-目录索引.md](docs/00-目录索引.md) (content lives in `site/docs/`)
+- Build, packaging and release: [deploy/README.md](deploy/README.md)
+
+---
+
+## FAQ
+
+**Why is the app empty after installation?**
+The package contains only the shell. Download "影视后端" under **Settings → Local plugins**, then import a source pack under **Settings → Search & Sources**.
+
+**Why can't I find or play anything?**
+Check, in order: Java 21+, the `apiserver` plugin is running, and a source pack is imported with its sites enabled. `/api/health` returning `ok` only means the host and site table are ready; a single failing upstream does not affect it.
+
+**Does it run on Windows / macOS / TV boxes?**
+No. Only the Linux x86_64 desktop build is published.
+
+**Does the repository include sources or videos?**
+No. Source packs, spider jars, site configs and tokens are all provided by the user.
+
+**How do I upgrade?**
+Install the newer deb over the old one; the data directory is preserved. Plugins update separately under "Local plugins". The in-app updater has been removed.
+
+---
+
+## Contributing
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or PR (Chinese).
+- Report security issues privately as described in [SECURITY.md](SECURITY.md); do not open a public issue.
+- Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- The docs site source lives in `site/`; edit documentation there only.
 
 ---
 

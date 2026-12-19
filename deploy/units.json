@@ -104,7 +104,7 @@
       "required": false,
       "payload": "",
       "payloadWhy": "单文件工具（ffmpeg），无源码文件集",
-      "why": "需联网下载 Linux 静态版 ffmpeg（约 80MB）；失败不阻断"
+      "why": "需联网下载 Linux 静态版 ffmpeg（约 60MB tar 包）；失败不阻断"
     }
   ],
   "index": {

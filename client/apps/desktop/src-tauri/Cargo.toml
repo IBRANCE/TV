@@ -1,6 +1,6 @@
 [package]
 name = "tv-player"
-version = "0.0.4"
+version = "0.0.5"
 description = "TV Linux 桌面影视客户端"
 authors = ["tv"]
 license-file = "../../../../LICENSE"

@@ -2,6 +2,13 @@
   "schema_version": 1,
   "versions": [
     {
+      "version": "0.0.5",
+      "date": "2026-12-19",
+      "lines": [
+        "新增 Arch / Omarchy 可直接安装的 pacman 包，可用 pacman -U 安装。"
+      ]
+    },
+    {
       "version": "0.0.4",
       "date": "2026-12-19",
       "lines": [

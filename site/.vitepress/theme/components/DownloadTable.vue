@@ -85,8 +85,8 @@ onMounted(ensureLoaded)
   min-width: 60px;
   padding: 3px 10px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #7ef8ea, #03dac5 48%, #00b9a8);
-  color: #04120f;
+  background: linear-gradient(135deg, #f8d488, #f2a93b 48%, #c98a2a);
+  color: #15171c;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -97,13 +97,13 @@ onMounted(ensureLoaded)
 }
 
 html.dark .mw-dlt-btn {
-  border: 1px solid rgba(3, 218, 197, 0.72);
-  background: rgba(3, 218, 197, 0.2);
+  border: 1px solid rgba(242, 169, 59, 0.72);
+  background: rgba(242, 169, 59, 0.2);
   color: var(--mw-cyan);
 }
 
 html.dark .mw-dlt-btn:hover {
   border-color: var(--mw-cyan);
-  background: rgba(3, 218, 197, 0.3);
+  background: rgba(242, 169, 59, 0.3);
 }
 </style>

@@ -248,17 +248,17 @@ onMounted(() => {
 }
 
 .mw-btn-primary {
-  color: #04120f;
-  background: linear-gradient(135deg, #5cf5e4, var(--mw-cyan) 55%, #00b9a8);
+  color: #15171c;
+  background: linear-gradient(135deg, #f8d488, var(--mw-cyan) 55%, #c98a2a);
   box-shadow:
-    0 0 0 1px rgba(3, 218, 197, 0.5),
-    0 10px 34px -8px rgba(3, 218, 197, 0.55);
+    0 0 0 1px rgba(242, 169, 59, 0.5),
+    0 10px 34px -8px rgba(242, 169, 59, 0.55);
 }
 
 .mw-btn-primary:hover {
   box-shadow:
-    0 0 0 1px rgba(3, 218, 197, 0.7),
-    0 14px 42px -8px rgba(3, 218, 197, 0.7);
+    0 0 0 1px rgba(242, 169, 59, 0.7),
+    0 14px 42px -8px rgba(242, 169, 59, 0.7);
 }
 
 .mw-btn-primary svg {

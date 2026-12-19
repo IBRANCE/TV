@@ -9,20 +9,20 @@ import type { Plugin } from 'vite'
  * 「颜色 + 透明度」工具类生成的是：
  *
  * ```css
- * .border-accent\/60 { border-color: #03dac599 }              // 静态兜底
+ * .border-accent\/60 { border-color: #f2a93b99 }              // 静态兜底
  * @supports (color: color-mix(in lab, red, red)) {
  *   .border-accent\/60 { border-color: color-mix(in oklab, var(--color-accent) 60%, transparent) }
  * }
  * ```
  *
- * 兜底色是 **@theme 里的默认 accent（tv 青 #03dac5）写死的**。老内核
+ * 兜底色是 **@theme 里的默认 accent（品牌琥珀 #f2a93b）写死的**。老内核
  * 不认识 `color-mix`（TV 壳的 Chromium 66，`<html data-no-color-mix="1">`），
- * 于是所有半透明 accent 一律显示成青色 —— 换 Claude/OLED 等主题只换了实心
- * 部分，胶囊底、选中框、焦点环全还是青的。之前被误判成"UA 焦点框"三次。
+ * 于是所有半透明 accent 一律显示成品牌琥珀 —— 换 Claude/OLED 等主题只换了实心
+ * 部分，胶囊底、选中框、焦点环全还是品牌琥珀色。之前被误判成"UA 焦点框"三次。
  *
  * ## 做法
  *
- * 构建期把 `#03dac5NN`（NN = 两位十六进制 alpha）重写成
+ * 构建期把 `#f2a93bNN`（NN = 两位十六进制 alpha）重写成
  * `rgb(var(--color-accent-rgb) / 0.NNN)`，三元组由 tokens.css 按
  * data-style × data-mode 提供。仍然不依赖 color-mix，老内核直接生效。
  *
@@ -30,7 +30,7 @@ import type { Plugin } from 'vite'
  * 而且同样写死的情况没有用户可见的错色报告，先不动。
  */
 export function themeAccentFallback(): Plugin {
-  const ACCENT_HEX = /#03dac5([0-9a-fA-F]{2})\b/g
+  const ACCENT_HEX = /#f2a93b([0-9a-fA-F]{2})\b/g
 
   return {
     name: 'tv-theme-accent-fallback',

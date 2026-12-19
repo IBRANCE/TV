@@ -71,7 +71,7 @@ function toggle(key: Lane) {
         </feMerge>
       </filter>
       <linearGradient id="kw-core-fill" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="rgba(3,218,197,0.16)" />
+        <stop offset="0%" stop-color="rgba(242,169,59,0.16)" />
         <stop offset="100%" stop-color="rgba(124,92,255,0.10)" />
       </linearGradient>
     </defs>

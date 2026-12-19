@@ -40,7 +40,7 @@ export const THEME_STYLES: Array<{
   /** 菜单里的三色预览：强调 / 深色底 / 浅色底 */
   swatch: [string, string, string]
 }> = [
-  { value: 'tv', label: 'TV青', hint: '品牌色', swatch: ['#03dac5', '#12141d', '#f4f6fa'] },
+  { value: 'tv', label: 'TV琥珀', hint: '品牌色', swatch: ['#f2a93b', '#12141d', '#f4f6fa'] },
   { value: 'claude', label: 'Claude', hint: '暖棕 · 纸感', swatch: ['#e88a68', '#1f1e1b', '#efebe0'] },
   { value: 'material', label: 'Material', hint: '冷紫 · 克制', swatch: ['#d0bcff', '#141218', '#fefbff'] },
   { value: 'nord', label: 'Nord', hint: '冷灰 · 极简', swatch: ['#88c0d0', '#2e3440', '#eceff4'] },
@@ -48,7 +48,7 @@ export const THEME_STYLES: Array<{
   { value: 'catppuccin', label: 'Catppuccin', hint: '柔紫 · 奶油', swatch: ['#cba6f7', '#181825', '#eff1f5'] },
   { value: 'oled', label: 'OLED', hint: '纯黑 · 高对比', swatch: ['#ffb300', '#000000', '#ffffff'] },
   { value: 'everforest', label: 'Everforest', hint: '绿灰 · 护眼', swatch: ['#a7c080', '#2b3339', '#fdf6e3'] },
-  /* mac 风：中性灰窗口底 + 系统蓝。品牌青不动，只作为第 9 套可选 */
+  /* mac 风：中性灰窗口底 + 系统蓝。品牌主题不动，只作为第 9 套可选 */
   { value: 'graphite', label: 'Graphite', hint: '中性灰 · 系统蓝', swatch: ['#0a84ff', '#1c1c1e', '#f2f2f4'] },
 ]
 
@@ -78,8 +78,8 @@ type Vars = { base: string; accent: string }
  */
 const THEMES: Record<ThemeStyle, { light: Vars; dark: Vars }> = {
   tv: {
-    dark: { base: '#12141d', accent: '#03dac5' },
-    light: { base: '#f4f6fa', accent: '#00a896' },
+    dark: { base: '#12141d', accent: '#f2a93b' },
+    light: { base: '#f4f6fa', accent: '#9a5c00' },
   },
   claude: {
     dark: { base: '#1f1e1b', accent: '#e88a68' },
@@ -207,7 +207,7 @@ export function applyTheme(style: ThemeStyle, mode: ThemeMode) {
 }
 
 /**
- * `#03dac5` → `rgba(3,218,197,0.28)`。
+ * `#f2a93b` → `rgba(242,169,59,0.28)`。
  *
  * 只处理 3/6 位十六进制（主题表里全是这种）；其他格式返回空串，
  * 让 CSS 的默认值生效——宁可光晕色不完美，也不要写非法值让整条规则失效。

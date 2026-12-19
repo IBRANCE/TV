@@ -90,7 +90,7 @@ const features = [
 .mw-feature:hover {
   border-color: var(--mw-line-strong);
   transform: translateY(-3px);
-  box-shadow: 0 18px 44px -20px rgba(3, 218, 197, 0.35);
+  box-shadow: 0 18px 44px -20px rgba(242, 169, 59, 0.35);
 }
 
 .mw-feature:hover::before {

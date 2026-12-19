@@ -110,7 +110,7 @@ const items = [
 .cap-card:hover {
   border-color: var(--mw-cyan);
   transform: translateY(-2px);
-  box-shadow: 0 10px 30px -18px rgba(3, 218, 197, 0.55);
+  box-shadow: 0 10px 30px -18px rgba(242, 169, 59, 0.55);
 }
 
 /* 条目为奇数时，最后一张铺满整行，避免末尾留半个空位 */

@@ -94,10 +94,10 @@ function mountData(text: string): void {
   const bar = document.createElement('div')
   bar.style.cssText =
     'position:absolute;top:0;left:0;right:0;height:2px;overflow:hidden;' +
-    'background:rgba(15,169,160,.25)'
+    'background:rgba(242,169,59,.25)'
   const fill = document.createElement('div')
   fill.style.cssText =
-    'height:100%;width:100%;background:#0fa9a0;transform:scaleX(0);' +
+    'height:100%;width:100%;background:#f2a93b;transform:scaleX(0);' +
     'transform-origin:left;transition:transform 1.2s ease'
   bar.appendChild(fill)
   host.appendChild(bar)
@@ -109,7 +109,7 @@ function mountData(text: string): void {
   // 不用 flex gap：老内核（Chrome 66）不支持 flex gap，会被忽略
   spinner.style.cssText =
     'width:18px;height:18px;flex:none;border-radius:50%;margin-right:10px;' +
-    'border:2px solid rgba(255,255,255,.22);border-top-color:#0fa9a0;' +
+    'border:2px solid rgba(255,255,255,.22);border-top-color:#f2a93b;' +
     'animation:tv-boot-spin .9s linear infinite'
 
   const label = document.createElement('div')

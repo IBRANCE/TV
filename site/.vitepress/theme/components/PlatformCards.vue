@@ -81,7 +81,7 @@ const platforms = [
 .mw-platform:hover {
   border-color: var(--mw-line-strong);
   transform: translateY(-3px);
-  box-shadow: 0 20px 50px -24px rgba(3, 218, 197, 0.35);
+  box-shadow: 0 20px 50px -24px rgba(242, 169, 59, 0.35);
 }
 
 .mw-platform::after {

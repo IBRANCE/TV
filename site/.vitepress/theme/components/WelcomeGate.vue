@@ -185,7 +185,7 @@ function done() {
   border-radius: 22px;
   box-shadow:
     0 0 0 1px var(--mw-line),
-    0 18px 48px -18px rgba(3, 218, 197, 0.55);
+    0 18px 48px -18px rgba(242, 169, 59, 0.55);
   animation: mw-gate-breathe 4.5s ease-in-out infinite;
 }
 
@@ -238,14 +238,14 @@ function done() {
   padding: 0 24px;
   border: 0;
   border-radius: 11px;
-  color: #04120f;
-  background: linear-gradient(135deg, #5cf5e4, var(--mw-cyan) 55%, #00b9a8);
+  color: #15171c;
+  background: linear-gradient(135deg, #f8d488, var(--mw-cyan) 55%, #c98a2a);
   font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
   box-shadow:
-    0 0 0 1px rgba(3, 218, 197, 0.5),
-    0 12px 36px -10px rgba(3, 218, 197, 0.6);
+    0 0 0 1px rgba(242, 169, 59, 0.5),
+    0 12px 36px -10px rgba(242, 169, 59, 0.6);
   transition:
     transform 0.2s ease,
     box-shadow 0.25s ease;
@@ -254,8 +254,8 @@ function done() {
 .mw-gate-enter:hover {
   transform: translateY(-1px);
   box-shadow:
-    0 0 0 1px rgba(3, 218, 197, 0.75),
-    0 16px 44px -10px rgba(3, 218, 197, 0.75);
+    0 0 0 1px rgba(242, 169, 59, 0.75),
+    0 16px 44px -10px rgba(242, 169, 59, 0.75);
 }
 
 .mw-gate-enter svg {

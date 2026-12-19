@@ -222,7 +222,7 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${SITE_BASE}logo.svg` }],
     ['link', { rel: 'apple-touch-icon', href: `${SITE_BASE}logo-192.png` }],
-    ['meta', { name: 'theme-color', content: '#03dac5' }],
+    ['meta', { name: 'theme-color', content: '#f2a93b' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'TV — Linux 桌面影视客户端' }],
     [

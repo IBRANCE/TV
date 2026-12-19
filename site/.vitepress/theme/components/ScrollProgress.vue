@@ -53,6 +53,6 @@ onBeforeUnmount(() => {
   height: 100%;
   transform-origin: 0 50%;
   background: linear-gradient(90deg, var(--mw-cyan), var(--mw-violet));
-  box-shadow: 0 0 10px rgba(3, 218, 197, 0.55);
+  box-shadow: 0 0 10px rgba(242, 169, 59, 0.55);
 }
 </style>

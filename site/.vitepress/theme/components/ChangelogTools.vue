@@ -171,6 +171,6 @@ onBeforeUnmount(() => {
 .mw-cltools-chip.is-on {
   color: var(--mw-cyan);
   border-color: var(--mw-cyan);
-  background: rgba(3, 218, 197, 0.1);
+  background: rgba(242, 169, 59, 0.1);
 }
 </style>

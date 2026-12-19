@@ -264,8 +264,8 @@ onMounted(ensureLoaded)
   flex: 1;
 }
 
-/* 默认（浅色）用亮青实心 + 深色字：白底上的 #00897b 描边按钮对比度只有 2.4~3.0，
-   不满足 AA；实心亮青底 + #04120f 字是站点 hero 主按钮同一套，对比度 > 10:1。 */
+/* 默认（浅色）用琥珀实心 + 深色字：与站点 hero 主按钮同一套，
+   #15171c 落在 #f2a93b 上对比度约 9:1，高于 AA。 */
 .mw-dl-btn {
   display: flex;
   align-items: center;
@@ -274,8 +274,8 @@ onMounted(ensureLoaded)
   padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: linear-gradient(135deg, #7ef8ea, #03dac5 48%, #00b9a8);
-  color: #04120f;
+  background: linear-gradient(135deg, #f8d488, #f2a93b 48%, #c98a2a);
+  color: #15171c;
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.25;
@@ -300,17 +300,17 @@ onMounted(ensureLoaded)
   filter: none;
 }
 
-/* 深色主题恢复原来的柔和描边风格（深底上 #03dac5 字对比度已经够） */
+/* 深色主题恢复原来的柔和描边风格（深底上 #f2a93b 字对比度已经够） */
 html.dark .mw-dl-btn {
-  border-color: rgba(3, 218, 197, 0.72);
-  background: rgba(3, 218, 197, 0.2);
+  border-color: rgba(242, 169, 59, 0.72);
+  background: rgba(242, 169, 59, 0.2);
   color: var(--mw-cyan);
   font-weight: 650;
 }
 
 html.dark .mw-dl-btn:hover {
   border-color: var(--mw-cyan);
-  background: rgba(3, 218, 197, 0.2);
+  background: rgba(242, 169, 59, 0.2);
   filter: none;
 }
 

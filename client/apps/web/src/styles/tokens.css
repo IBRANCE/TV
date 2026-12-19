@@ -18,8 +18,8 @@
  */
 @theme {
   /* 主色 */
-  --color-accent: #03dac5;          /* color_03DAC5 */
-  --color-accent-dim: #02b3a2;
+  --color-accent: #f2a93b;          /* 品牌琥珀，取自图标底色 */
+  --color-accent-dim: #c98a2a;
   --color-primary: #6200ee;         /* color_6200EE */
   --color-primary-dark: #3700b3;    /* color_3700B3 */
 
@@ -43,7 +43,7 @@
   --color-info: #1890ff;
 
   /* 播放器 */
-  --color-player: #39c5bb;          /* dkplayer_theme_color */
+  --color-player: #f2a93b;          /* 播放器主色，随品牌琥珀 */
 
   /*
    * 语义「面」与「线」——换主题时会让整站质感跟着走，所以必须 token 化。
@@ -57,7 +57,7 @@
   --color-line: rgb(255 255 255 / 0.06);        /* 分隔线、卡片描边 */
   --color-line-hover: rgb(255 255 255 / 0.12);  /* 描边悬停 */
   --color-field: rgb(0 0 0 / 0.3);              /* 输入框/文本域底 */
-  --color-on-accent: #0a0b11;                   /* 强调色按钮上的文字 */
+  --color-on-accent: #15171c;                   /* 强调色按钮上的文字 */
   --color-on-warn: #0a0b11;                     /* 警告色按钮上的文字 */
   --color-on-hot: #0a0b11;                      /* 热门/危险色上的文字 */
   /* 有壁纸时顶栏的蒙层色。必须每个主题给常量，不能用 color-mix：
@@ -207,7 +207,7 @@
    * 正常由 18 个主题块覆盖；这里保证 data-style 尚未写入首帧时
    * `rgb(var(--color-accent-rgb) / a)` 不会整条失效。
    */
-  --color-accent-rgb: 3 218 197;
+  --color-accent-rgb: 242 169 59;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -218,13 +218,13 @@
      不会重算（新建的克隆元素对、原元素仍是旧色）。
      选择器匹配变化会正规地触发样式失效重算，所以这里声明成 CSS，
      JS 只负责切 html 上的 data-style / data-mode 两个属性。
-   ★ 每块 27 个变量：24 个配色/圆角 + --color-wp-tint（壁纸玻璃）
+   ★ 每块 28 个变量：25 个配色/圆角 + --color-wp-tint（壁纸玻璃）
      + --color-on-warn / --color-on-hot（语义色上的文字，明暗会翻转）。
    ★ --color-on-* 必须是能过 4.5:1 的那一档；tests/theme-tokens.test.ts
      会逐块校验，不要再按"深色主题就写白字"的直觉改。
    ══════════════════════════════════════════════════════════════ */
 
-/* ── 猫窝青 ── */
+/* ── 品牌琥珀 ── */
 html[data-style="tv"][data-mode="dark"] {
   --color-base: #12141d;
   --color-header-veil: rgb(18 20 29 / 0.76);
@@ -232,16 +232,16 @@ html[data-style="tv"][data-mode="dark"] {
   --color-surface: #1a1d2b;
   --color-elevated: #242838;
   --color-panel: #2e3346;
-  --color-accent: #03dac5;
-  --color-accent-dim: #02b3a2;
+  --color-accent: #f2a93b;
+  --color-accent-dim: #c98a2a;
   --color-ink: #ffffff;
   --color-ink-2: #b8bdcc;
   --color-ink-3: #7a8095;
-  --color-player: #39c5bb;
+  --color-player: #f2a93b;
   --color-hot: #ff0057;
   --color-warn: #ff5f00;
   --color-ok: #6cc354;
-  --color-on-accent: #0a0b11;
+  --color-on-accent: #15171c;
   --color-on-warn: #0a0b11;
   --color-on-hot: #0a0b11;
   --color-card: rgb(255 255 255 / 0.055);
@@ -263,16 +263,16 @@ html[data-style="tv"][data-mode="light"] {
   --color-surface: #ffffff;
   --color-elevated: #eef1f7;
   --color-panel: #e4e9f2;
-  --color-accent: #00a896;
-  --color-accent-dim: #009184;
+  --color-accent: #9a5c00;
+  --color-accent-dim: #7e4a00;
   --color-ink: #151821;
   --color-ink-2: #4a5262;
   --color-ink-3: #667085;
-  --color-player: #189b91;
+  --color-player: #9a5c00;
   --color-hot: #c8174a;
   --color-warn: #b35200;
   --color-ok: #377d28;
-  --color-on-accent: #062e2a;
+  --color-on-accent: #ffffff;
   --color-on-warn: #ffffff;
   --color-on-hot: #ffffff;
   --color-card: rgb(20 26 40 / 0.055);
@@ -2442,16 +2442,16 @@ progress {
 /*
  * ── accent 的 RGB 三元组（构建期兜底用，2026-11-12）──────────────────
  *
- * Tailwind v4 给每个 `*-accent/NN` 生成的静态兜底是 `#03dac5NN`
- * （写死 tv 青），只有支持 `color-mix` 的内核才走 `@supports` 里的主题变量。
- * Chromium 66 的 WebView（投影仪/TV 壳）不支持 color-mix → 所有半透明 accent
- * 都变成青色，与当前主题无关。
+ * Tailwind v4 给每个 `*-accent/NN` 生成的静态兜底是 `#f2a93bNN`
+ * （写死 @theme 默认的品牌琥珀），只有支持 `color-mix` 的内核才走
+ * `@supports` 里的主题变量。Chromium 66 的 WebView（投影仪/TV 壳）不支持
+ * color-mix → 所有半透明 accent 都变成品牌琥珀色，与当前主题无关。
  *
- * 构建插件 vite-plugins/themeAccentFallback.ts 把产物里的 `#03dac5NN`
+ * 构建插件 vite-plugins/themeAccentFallback.ts 把产物里的 `#f2a93bNN`
  * 重写成 `rgb(var(--color-accent-rgb) / 0.NN)`，所以每个主题必须给出三元组。
  */
-html[data-style='tv'][data-mode='dark'] { --color-accent-rgb: 3 218 197; }
-html[data-style='tv'][data-mode='light'] { --color-accent-rgb: 0 168 150; }
+html[data-style='tv'][data-mode='dark'] { --color-accent-rgb: 242 169 59; }
+html[data-style='tv'][data-mode='light'] { --color-accent-rgb: 154 92 0; }
 html[data-style='claude'][data-mode='dark'] { --color-accent-rgb: 232 138 104; }
 html[data-style='claude'][data-mode='light'] { --color-accent-rgb: 161 68 39; }
 html[data-style='material'][data-mode='dark'] { --color-accent-rgb: 208 188 255; }

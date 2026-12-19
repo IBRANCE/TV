@@ -3780,8 +3780,8 @@ onBeforeUnmount(() => {
   z-index: 1;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.65),
-    0 0 0 2px var(--color-accent, #03dac5),
-    0 0 12px 2px var(--color-accent, #03dac5);
+    0 0 0 2px var(--color-accent, #f2a93b),
+    0 0 12px 2px var(--color-accent, #f2a93b);
 }
 
 /*
@@ -3815,7 +3815,7 @@ onBeforeUnmount(() => {
 }
 .guide-resize:hover::after,
 .guide-resize:active::after {
-  background: var(--color-accent, #03dac5);
+  background: var(--color-accent, #f2a93b);
 }
 /*
  * 面板现在 overflow-hidden + 圆角：命中区不能再往外伸（会被裁掉），

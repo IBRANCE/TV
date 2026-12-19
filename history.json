@@ -2,6 +2,13 @@
   "schema_version": 1,
   "versions": [
     {
+      "version": "0.0.6",
+      "date": "2026-12-19",
+      "lines": [
+        "安装包与插件改由 CI 统一构建，发布资产附带 SHA256 校验清单。"
+      ]
+    },
+    {
       "version": "0.0.5",
       "date": "2026-12-19",
       "lines": [

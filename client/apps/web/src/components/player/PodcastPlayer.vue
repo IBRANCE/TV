@@ -49,6 +49,14 @@ let lastSavedAt = 0
  * 用户重新点播放/换集会清除，避免标记一直悬着误伤后面的正常结束。
  */
 let suppressAutoNext = false
+/**
+ * 启动恢复态：只恢复「上次在听哪一集」与进度，不设 src、不调用 play()。
+ * 桌面壳（WebKitGTK）不拦自动播放，应用一启动就出声很突兀；是否播放交还用户，
+ * 点播放（或再点同一集）时才走 start() 真正加载。
+ */
+let restoredPaused = false
+/** 恢复态下用户拖动了进度条：先记目标位置，首次播放时应用，避免把 0 写回进度 */
+let pendingSeek: number | null = null
 
 /** 订阅库版本号：localStorage 不参与响应式，刷新节目后靠它让 next/prev/show 重算 */
 const libraryVersion = ref(0)
@@ -113,7 +121,8 @@ function onPlaybackChanged(e: Event) {
   playback.value = incoming
   if (incoming) {
     errorText.value = ''
-    if (previous && incoming.audio && previous.audio === incoming.audio) {
+    // 启动恢复态还没加载 src，重复点同一集也必须走 start()，不能再对空音频调 play()
+    if (previous && incoming.audio && previous.audio === incoming.audio && !restoredPaused) {
       // 重复点当前集：重设 src 会重载音频、丢播放位置；暂停态才继续播
       const el = audio.value
       if (el?.paused) {
@@ -124,6 +133,7 @@ function onPlaybackChanged(e: Event) {
       }
       return
     }
+    pendingSeek = null
     void start(incoming)
   } else {
     audio.value?.pause()
@@ -154,19 +164,39 @@ function start(p: PodcastPlayback) {
   const el = audio.value
   if (!el) return
   suppressAutoNext = false
+  restoredPaused = false
   el.src = playableAudioUrl(p.audio)
   el.playbackRate = speed.value
   lastSavedAt = 0
   const saved = getProgress(p.feedUrl, p.index, keyOf(p))
-  if (saved?.position && saved.position < (saved.duration || Infinity) - 5) {
-    el.currentTime = saved.position
+  // 恢复态下拖动过进度条时，用户的目标优先于落盘位置
+  const resumeAt = pendingSeek ?? saved?.position ?? 0
+  pendingSeek = null
+  if (resumeAt && resumeAt < (saved?.duration || Infinity) - 5) {
+    el.currentTime = resumeAt
   }
-  current.value = el.currentTime
+  current.value = resumeAt
   duration.value = saved?.duration || 0
   playAudio(el, () => {
     playing.value = false
     errorText.value = '浏览器阻止自动播放，请点播放按钮'
   })
+}
+
+/**
+ * 启动恢复：只摆好「上次在听哪一集」和本地进度，不加载音频、不播放。
+ * 用户点播放后由 togglePlay() → start() 真正设 src 并起播。
+ */
+function restore(p: PodcastPlayback) {
+  const saved = getProgress(p.feedUrl, p.index, keyOf(p))
+  const resumeAt = saved?.position && saved.position < (saved.duration || Infinity) - 5
+    ? saved.position
+    : 0
+  restoredPaused = true
+  pendingSeek = null
+  playing.value = false
+  current.value = resumeAt
+  duration.value = saved?.duration || 0
 }
 
 function togglePlay() {
@@ -175,6 +205,11 @@ function togglePlay() {
   if (el.paused) {
     // 用户主动恢复播放，睡眠确实已经结束，清掉「抑制自动续播」
     suppressAutoNext = false
+    if (restoredPaused) {
+      // 启动恢复态还没有 src，先加载再播
+      start(playback.value)
+      return
+    }
     playAudio(el, () => {
       errorText.value = '播放失败，请检查音频地址'
     })
@@ -191,6 +226,23 @@ function seekTo(seconds: number) {
     Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration.value
   if (!dur) return
   const target = Math.max(0, Math.min(dur, seconds))
+  if (restoredPaused) {
+    // 音频还没加载：记下目标，首次播放时应用。不能走 el.currentTime 后落盘——
+    // 元数据未就绪时读回来是 0，会把已存进度覆盖掉。
+    pendingSeek = target
+    el.currentTime = target
+    current.value = target
+    const p = playback.value
+    if (p) {
+      saveProgress(
+        p.feedUrl,
+        p.index,
+        { position: target, duration: dur, played: false, updatedAt: Date.now() },
+        keyOf(p),
+      )
+    }
+    return
+  }
   el.currentTime = target
   current.value = target
   // 松手即落盘：继续收听/单集进度不用等 5 秒 timeupdate 节流
@@ -456,7 +508,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   setupMediaSession()
   playback.value = getPlayback()
-  if (playback.value) void start(playback.value)
+  // 启动恢复只摆在「上次在听」，不自动播放（桌面端没有被浏览器拦自动播放）
+  if (playback.value) restore(playback.value)
 })
 
 onBeforeUnmount(() => {
@@ -465,7 +518,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   teardownMediaSession()
   clearSleepTimer()
-  persistProgress()
+  // 恢复态没有加载音频，currentTime 读到的 0 会把已存进度覆盖掉
+  if (!restoredPaused) persistProgress()
 })
 </script>
 

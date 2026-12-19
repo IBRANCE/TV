@@ -573,6 +573,28 @@ describe('播客播放器组件', () => {
     wrapper.unmount()
   })
 
+  it('启动时恢复上次单集但不自动播放，点播放才开始', async () => {
+    subscribePodcast(FEED)
+    playEpisode(EP1)
+    const playSpy = vi.mocked(HTMLMediaElement.prototype.play)
+    playSpy.mockClear()
+
+    const wrapper = mount(PodcastPlayer, { attachTo: document.body })
+    await flushPromises()
+
+    // 恢复出 mini 条，但没有加载/播放音频
+    expect(document.body.textContent || '').toContain('第 1 期')
+    expect(playSpy).not.toHaveBeenCalled()
+    expect(document.querySelector('audio')!.getAttribute('src')).toBeNull()
+
+    document.querySelector<HTMLButtonElement>('[aria-label="播放"]')!.click()
+    await flushPromises()
+
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('audio')!.getAttribute('src')).toBe(EP1.audio)
+    wrapper.unmount()
+  })
+
   it('播放失败时出现重试按钮，点击后重新加载并清空错误', async () => {
     subscribePodcast(FEED)
     playEpisode(EP1)
@@ -580,6 +602,10 @@ describe('播客播放器组件', () => {
     playSpy.mockRejectedValueOnce(new Error('blocked'))
 
     const wrapper = mount(PodcastPlayer, { attachTo: document.body })
+    await flushPromises()
+
+    // 启动不自动播，先点播放触发一次失败
+    document.querySelector<HTMLButtonElement>('[aria-label="播放"]')!.click()
     await flushPromises()
 
     document.querySelector<HTMLButtonElement>('[aria-label="展开播放器"]')!.click()
@@ -657,6 +683,8 @@ describe('播客播放器组件', () => {
     playEpisode({ ...EP1, key: 'lz-1', audio: lizhi })
     const wrapper = mount(PodcastPlayer, { attachTo: document.body })
     await wrapper.vm.$nextTick()
+    // 启动恢复不加载音频，点播放后才设 src
+    document.querySelector<HTMLButtonElement>('[aria-label="播放"]')!.click()
     await flushPromises()
 
     expect(document.querySelector('audio')!.getAttribute('src')).toBe(
@@ -671,6 +699,9 @@ describe('播客播放器组件', () => {
     playEpisode(EP1)
     const wrapper = mount(PodcastPlayer, { attachTo: document.body })
     await wrapper.vm.$nextTick()
+    // 先真正起播，再验证重复点当前集不会重设 src（启动恢复态本来就没有 src）
+    document.querySelector<HTMLButtonElement>('[aria-label="播放"]')!.click()
+    await flushPromises()
 
     const audio = document.querySelector('audio')!
     let srcWrites = 0

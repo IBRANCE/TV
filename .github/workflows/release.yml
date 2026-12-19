@@ -225,6 +225,8 @@ jobs:
           set -euo pipefail
           useradd -m builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
+          # artifact 打包不保留可执行位，下载后必须补 +x；否则脚本的 [ -x ] 判据会误报“找不到二进制”。
+          chmod +x "$GITHUB_WORKSPACE/.bin/tv-player"
           # 登录 shell 才有可写的 HOME；版本号显式传入，容器里没有 node。
           su - builder -c "cd '$GITHUB_WORKSPACE' && bash deploy/scripts/build-arch-pkg.sh --binary '$GITHUB_WORKSPACE/.bin/tv-player' --version '${{ needs.build.outputs.version }}' --out '$GITHUB_WORKSPACE/release/out'"
 

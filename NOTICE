@@ -1,0 +1,66 @@
+NOTICE
+======
+
+TV 以 GNU General Public License version 3（GPL-3.0-only）分发。
+完整条款见仓库根目录 LICENSE；对应源码见 https://github.com/IBRANCE/TV 。
+Copyright (C) 2026 TV contributors
+
+本仓库包含或依赖以下第三方组件、运行时与协议实现，其版权与许可归原作者所有，
+各自许可优先适用于对应部分。标注「见上游许可」的条目，本仓库不重复声明其许可结论，
+请以对应上游项目的 LICENSE 为准。
+
+1. 公开依赖 jar（server/host/libs/）
+   android-json、asm / asm-analysis / asm-tree、asn-one、bcprov、gson、
+   jcifs-ng、jsoup、mbassador、okhttp、okio、slf4j-api、smbj。
+   这些均为公开库，各自许可见各 jar 内 META-INF 或对应上游项目。
+
+2. CatVod / Fongmi 兼容层与 android.* stub
+   本项目在 JVM 宿主中提供 com.github.catvod.* 兼容层、Spider 基类 ABI 以及
+   android.* 最小 stub，用于加载遵循 CatVod 契约的外部源 jar。兼容层为独立实现，
+   不包含上游源码；接口签名、JSON 契约与生态约定参考：
+   - Fongmi/TV: https://github.com/Fongmi/TV
+   - Fongmi/CatVodSpider: https://github.com/Fongmi/CatVodSpider
+   相关上游代码与许可见上述项目（见上游许可）。
+
+3. Node.js 运行时（node 插件）
+   https://nodejs.org/ ，许可见其分发物附带的 LICENSE。
+
+4. Python 运行时（pyrt 插件）
+   使用系统 python3，不随本项目打包解释器。Python 软件基金会许可：
+   https://docs.python.org/3/license.html 。
+
+5. drpy 运行时（drpy 插件）
+   基于 drpy3 引擎（https://github.com/hjdhnx/drpy3 ，见上游许可），
+   并包含其 Node 依赖（cheerio、crypto-js、sync-fetch、linkedom 等），
+   各依赖许可见 server/drpy/package.json 对应包内 LICENSE。
+
+6. Park 与 HGhubX 运行时（drpy 插件内置引擎）
+   Park 指 Hentai-Park 插件协议，HGhubX 指 HGhubX v1 源包协议。本项目仅实现
+   对应的加载引擎，不包含第三方源脚本或源包；协议与源包格式归其各自作者，
+   相关许可见上游（见上游许可）。
+
+7. ffmpeg（ffmpeg 插件，单独分发时）
+   https://ffmpeg.org/ 。其许可取决于具体构建选项（LGPL / GPL），
+   以随包分发的 LICENSE 与构建说明为准（见上游许可）。
+
+8. dex2jar（本地转换工具，server/tools/dex2jar）
+   https://github.com/pxb1988/dex2jar ，许可见该目录 LICENSE.txt。
+
+9. danmu_api（仅当构建产物包含时）
+   上游 https://github.com/huangxd-/danmu_api 。
+   其仓库内 LICENSE 为 AGPL-3.0（package.json 标注 ISC，以 LICENSE 为准）。
+   公开源码库不包含其代码或载荷；官方二进制如包含，按 AGPL-3.0 提供对应源码。
+   未安装 danmu-api 插件时，弹幕相关能力按可选功能降级。
+
+10. Guard 支持包与 guard-libs
+    Guard 支持包（unidbg、dex2jar 及配套库）与 guard-libs 不随公开库分发，
+    也不包含在本项目的发布物中。公开构建遇到依赖 Guard 支持包的加密源时，
+    会提示「该源在当前构建不可用」，不影响其它源。相关第三方组件许可见其上游。
+
+11. 内容源
+   本项目不提供任何内容源。spider jar、站点配置、源包、弹幕数据均由用户自行导入，
+   由用户承担合规责任；仓库只提供加载与播放能力。
+
+12. 商标
+   「TV」名称与图标仅用于标识本项目官方版本。
+   GPL-3.0 不授予商标使用权；分发修改版本时请使用不同名称与图标，避免用户混淆。

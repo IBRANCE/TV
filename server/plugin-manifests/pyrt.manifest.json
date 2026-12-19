@@ -1,0 +1,44 @@
+{
+  "_comment": "Python 源侧车：.py 本地执行、.js 转发给本机 drpy。协议与 drpy 同形（POST /{site}/{action} + X-DRPY-Api），所以宿主 callScriptRuntime 一行都不用改。脚本放在 <appData>/py-scripts（私有内容，不入公开库）。解释器来自系统 python3（构建机与运行机都要有）。",
+  "id": "pyrt",
+  "name": "Python 运行时",
+  "capability": "runtime",
+  "required": false,
+  "fatal": false,
+  "version": "0.1.10",
+  "pluginApi": 1,
+  "compatId": "meow.pyrt.v1",
+  "capabilities": ["py"],
+  "exec": "python3",
+  "execFallback": [
+    "python"
+  ],
+  "args": [
+    "pyrt.py"
+  ],
+  "cwd": ".",
+  "port": 19331,
+  "portFallback": [
+    19332,
+    19333,
+    19334,
+    19335
+  ],
+  "health": "/health",
+  "healthExpect": "\"ok\":true",
+  "healthTimeoutMs": 20000,
+  "healthIntervalMs": 500,
+  "autostart": true,
+  "env": {
+    "PYRT_PORT": "{port}",
+    "_pyrt_drpy_why": "PYRT_DRPY 已移除（2026-11-27）：drpy 端口是协商出来的（9330 被占顺延到 9331…），写死会让 pyrt 转发 .js 时 Connection refused。pyrt.py 启动时自己探 9330-9334 找 service=meow-drpy；仍可显式传 PYRT_DRPY=http://127.0.0.1:9330（探活会优先用它）。",
+    "PYRT_SCRIPTS": "{appData}/py-scripts"
+  },
+  "inject": {
+    "target": "{appData}/data/policy.json",
+    "key": "pyRuntimeAddr",
+    "value": "http://127.0.0.1:{port}",
+    "force": true,
+    "_why": "2026-11-28 中期分层：pyrt 只声明「Python 引擎地址」（pyRuntimeAddr），不再抢 jsRuntime。键名用 pyRuntimeAddr 而不是 pyRuntime —— iOS 壳已把 policy.pyRuntime 用作启动状态对象（{state,error,at}），地址与状态必须分键。force 只覆盖本地插件地址，用户手配的局域网地址仍保留。"
+  }
+}

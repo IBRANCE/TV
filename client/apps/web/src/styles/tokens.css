@@ -1,0 +1,2937 @@
+@import 'tailwindcss';
+
+/*
+ * 自定义变体 wide：**「值得用双栏布局」的环境** —— 横屏，或指针精确（PC）。
+ *
+ * 用途：设置页的「左导航 + 右内容」布局原来只认宽度断点 lg(1024)，窄屏横屏
+ * （iPhone CSS 视口 852）落不到，只能用竖屏窄屏的横向胶囊条（2026-11-17
+ * 用户报）。判据按用户口径重写：「分类胶囊只有窄屏竖屏才这样」→
+ *   竖屏触屏（窄屏竖着拿）= 胶囊；横屏或 PC = 双栏。
+ * TV 是横屏，自然命中，行为不变。
+ */
+@custom-variant wide (@media (min-width: 1024px),
+  @media (pointer: coarse) and (orientation: landscape));
+
+/*
+ * 设计 token —— 取自 影视仓 6.1.0 APK（aapt2 实测）
+ * 见 meow/docs/22-web-pc-plan-v1.md
+ */
+@theme {
+  /* 主色 */
+  --color-accent: #03dac5;          /* color_03DAC5 */
+  --color-accent-dim: #02b3a2;
+  --color-primary: #6200ee;         /* color_6200EE */
+  --color-primary-dark: #3700b3;    /* color_3700B3 */
+
+  /* 背景：比影仓 #32364E 更深，更现代 */
+  --color-base: #12141d;
+  --color-surface: #1a1d2b;
+  --color-elevated: #242838;
+  --color-panel: #2e3346;
+  --color-overlay: #0a0b11;
+
+  /* 文字 */
+  --color-ink: #ffffff;
+  --color-ink-2: #b8bdcc;
+  --color-ink-3: #7a8095;
+
+  /* 强调 */
+  --color-hot: #ff0057;             /* color_FF0057 */
+  --color-warn: #ff5f00;
+  --color-gold: #ce7900;            /* title_fouse_n */
+  --color-ok: #6cc354;
+  --color-info: #1890ff;
+
+  /* 播放器 */
+  --color-player: #39c5bb;          /* dkplayer_theme_color */
+
+  /*
+   * 语义「面」与「线」——换主题时会让整站质感跟着走，所以必须 token 化。
+   *
+   * 之前这些位置全是 bg-white/8、border-white/6、bg-black/30 这类硬编码，
+   * 在深色下碰巧好看，但换到暖棕/紫色主题时会一直是「中性白玻璃」，
+   * 与新的强调色不搭，看起来像没换肤。
+   */
+  --color-card: rgb(255 255 255 / 0.055);       /* 卡片、磁贴底 */
+  --color-card-hover: rgb(255 255 255 / 0.085); /* 卡片悬停 */
+  --color-line: rgb(255 255 255 / 0.06);        /* 分隔线、卡片描边 */
+  --color-line-hover: rgb(255 255 255 / 0.12);  /* 描边悬停 */
+  --color-field: rgb(0 0 0 / 0.3);              /* 输入框/文本域底 */
+  --color-on-accent: #0a0b11;                   /* 强调色按钮上的文字 */
+  --color-on-warn: #0a0b11;                     /* 警告色按钮上的文字 */
+  --color-on-hot: #0a0b11;                      /* 热门/危险色上的文字 */
+  /* 有壁纸时顶栏的蒙层色。必须每个主题给常量，不能用 color-mix：
+     实测切主题时 color-mix 会保留上一次算出的值（详见 .app-header 注释） */
+  --color-header-veil: rgb(18 20 29 / 0.76);
+  /*
+   * 玻璃弹层的蒙层色（.glass-panel：站点菜单 / 各弹窗）。
+   *
+   * ★ 吸顶横条（首页分类 / 设置分区 / 搜索框）**不再用它**：它们贴在顶栏
+   *   下面，必须与顶栏同一层纱（--color-header-veil）才不会在内容上显出
+   *   一道分界线（2026-12-02 用户截图）。这里仍保留给独立弹层，
+   *   同样必须每个主题给常量，不能用 color-mix（理由见 header-veil）。
+   */
+  --color-strip-veil: rgb(18 20 29 / 0.82);
+
+  /*
+   * 分组面板（.set-card）底。
+   *
+   * 单独一个 token 是因为深浅两档的**层次方向是相反的**：
+   *   深色：面板比磁贴更淡（3% < 5.5%），保持"底 → 面板 → 磁贴"逐级提亮
+   *   浅色：面板是实心白（#fff），磁贴是灰调（--color-card），逐级压灰
+   * 之前浅色也让面板走 `--color-card` 的 55% 混色，实测只有 2.8% 不透明度，
+   * 卡片和底色几乎无差 —— 这就是"整页糊成一片"的根因。
+   */
+  --color-card-sunken: rgb(255 255 255 / 0.03); /* 分组面板底 */
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  /*
+   * 2026-11-18 视觉升级：新增两级。
+   *
+   * ★ 不覆盖 --radius-2xl/3xl：播放器里唯一一处 rounded-2xl
+   *   （VideoPlayer.vue 的浮层）属于只读区，改默认值会牵动它。
+   */
+  --radius-panel: 18px;
+  --radius-modal: 22px;
+
+  /*
+   * 层次三档。
+   *
+   * 颜色走 --shadow-rgb（按 data-mode 切换）：深色用纯黑，
+   * 浅色用偏蓝深灰；写死纯黑在浅色底上会发脏。
+   */
+  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.12);
+  --shadow-2: 0 4px 16px rgb(var(--shadow-rgb) / 0.18);
+  --shadow-3: 0 12px 32px rgb(var(--shadow-rgb) / 0.28);
+
+  /*
+   * 玻璃材质三档（2026-12-02）。
+   *
+   * <p>原来 16 / 20 / 24 / 28 四个模糊半径散在多个文件里，「顶栏」和
+   * 「弹层」各用哪一档只能靠人记。收成三档后语义是**面越大越厚**
+   * （apple-design §12：structural chrome 比 chip 厚）：
+   *   thin    分类胶囊条 —— 带状、与内容同屏滚动
+   *   regular 顶栏 / 底栏 —— 常驻 chrome
+   *   thick   弹层 / 菜单 —— 独立一层，需要最强分离度
+   *
+   * <p>阴影不并进 token：每个面的底色与阴影是配对的，强行合并会让
+   * 浅色主题丢掉方向相反的层次（见 --color-card-sunken 的注释）。
+   */
+  --mat-thin: blur(16px) saturate(180%);
+  --mat-regular: blur(24px) saturate(180%);
+  --mat-thick: blur(28px) saturate(180%);
+
+  /* 弹簧曲线：只用于 transform / opacity（低端 GPU 也能过） */
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+
+:root {
+  /*
+   * color-scheme 决定**原生控件**的配色：滚动条、<select> 的弹层、
+   * 数字输入框的增减箭头、日期选择器等。这些是浏览器/系统画的，
+   * 不跟我们的 CSS 变量走。
+   *
+   * 踩过（2026-10-30 用户截图）：原来这句写死在 `:root` 里，
+   * light 主题下没覆盖 —— 页面是浅色，但点开 <select> 弹出来的
+   * 还是**深色系统菜单**，看起来像没做完的控件。
+   *
+   * 现在按 data-mode 切换（见下面的 light 覆盖块）。
+   */
+  color-scheme: dark;
+
+  /* ── 顶栏高度 ────────────────────────────────────────────────
+   *
+   * 凡是"占满剩余视口"的容器（AI 独立页）都要减掉它。
+   * 做成变量而不是各页面写死：TV 上顶栏是 4.5rem（见下面
+   * 写死任一个在另一端都会溢出或留白。
+   *
+   * ★ 不要用 `100dvh`：Chrome 108+ 才有，投影仪（Chrome 66）会整条丢弃，
+   *   容器退回内容高度 —— 实测 AI 独立页面板只有 167px 高，比浮层还小。
+   *   `100vh` 兼容到 Chrome 20+。
+   */
+  --header-h: 4rem;
+
+  /* ── 窄屏底部标签栏高度 ──────────────────────────────────────
+   * 桌面/电视为 0（不显示）；窄屏端在下面的 media 块里改成 3.5rem + 安全区。
+   * 页面要在底部留出这么多空白（.has-tabbar），AI 独立页再减掉它，
+   * 否则最后一行会被玻璃栏压住。
+   * 窄屏 = 栏高 3.5rem + 离底 0.75rem + 中间 AI 球向上顶出的 1.5rem ≈ 6rem。 */
+  --tabbar-h: 0px;
+  /* 满屏页面（直播）给标签栏让位用；≥640 没有标签栏，所以是 0 */
+  --tabbar-clear: 0px;
+
+  /* ── 字号刻度（★ 新代码请用这些，不要再写 text-[11px]）──────────
+   *
+   * 为什么要有这一层：模板里散着 343 处硬编码 px（其中 text-[11px] 263 处）。
+   * px 不随屏幕放大 —— 同一套 11px，在 640px 高的 CSS 视口里占 1.7%，
+   * 到 2160px 的 4K 播放器上只剩 0.5%，用户看到的就是"字变小了"。
+   *
+   * 所有引用 token 的地方自动跟着长，不必逐处改。
+   *
+   * 基准是 16px（浏览器默认），所以 0.6875rem = 11px、0.875rem = 14px。
+   * 分成 6 档就够用：再细分的区别在 10-foot UI 上肉眼看不出来，
+   * 只会让"这个标题该用哪档"变成每次都要想的事。
+   */
+  --fs-tiny: 0.625rem;   /* 10px：角标、纯装饰数字 */
+  --fs-mini: 0.6875rem;  /* 11px：辅助说明、次要标签 —— 模板里的绝对主力 */
+  --fs-xs: 0.75rem;      /* 12px：正文小号、表格内容 */
+  --fs-sm: 0.8125rem;    /* 13px：导航项、按钮 */
+  --fs-base: 0.875rem;   /* 14px：正文 */
+  --fs-md: 0.9375rem;    /* 15px：强调正文 */
+  --fs-lg: 1rem;         /* 16px：分区标题 */
+
+  /*
+   * 2026-11-18 视觉升级：两档大字。
+   *
+   * ★ 用 rem 而不是 px —— TV 的根字号会按视口阶梯放大（16→24px），
+   *   px 不参与这套缩放，同一套字号在电视上会显得更小。
+   * ★ 不迁移模板里 629 处 text-[Npx]：那批与 TV 字号下限规则
+   *   （按字面类名匹配）冲突，迁移会造成双缩放。新档只用于
+   *   详情页片名、分区标题、空状态。
+   */
+  --fs-title: 1.25rem;   /* 20px：分区标题 */
+  --fs-display: 1.75rem; /* 28px：详情页片名 */
+
+  /* 动效时长：新代码只允许 transform / opacity 使用 */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+
+  /*
+   * accent 的 RGB 三元组兜底。
+   * 正常由 18 个主题块覆盖；这里保证 data-style 尚未写入首帧时
+   * `rgb(var(--color-accent-rgb) / a)` 不会整条失效。
+   */
+  --color-accent-rgb: 3 218 197;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   主题覆盖（9 套风格 × 浅/深）
+   ──────────────────────────────────────────────────────────────
+   ★ 为什么用选择器而不是 JS 行内变量：
+     实测 Chromium 在只改根元素行内变量时，已渲染元素的 background-color
+     不会重算（新建的克隆元素对、原元素仍是旧色）。
+     选择器匹配变化会正规地触发样式失效重算，所以这里声明成 CSS，
+     JS 只负责切 html 上的 data-style / data-mode 两个属性。
+   ★ 每块 27 个变量：24 个配色/圆角 + --color-wp-tint（壁纸玻璃）
+     + --color-on-warn / --color-on-hot（语义色上的文字，明暗会翻转）。
+   ★ --color-on-* 必须是能过 4.5:1 的那一档；tests/theme-tokens.test.ts
+     会逐块校验，不要再按"深色主题就写白字"的直觉改。
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 猫窝青 ── */
+html[data-style="meow"][data-mode="dark"] {
+  --color-base: #12141d;
+  --color-header-veil: rgb(18 20 29 / 0.76);
+  --color-strip-veil: rgb(18 20 29 / 0.82);
+  --color-surface: #1a1d2b;
+  --color-elevated: #242838;
+  --color-panel: #2e3346;
+  --color-accent: #03dac5;
+  --color-accent-dim: #02b3a2;
+  --color-ink: #ffffff;
+  --color-ink-2: #b8bdcc;
+  --color-ink-3: #7a8095;
+  --color-player: #39c5bb;
+  --color-hot: #ff0057;
+  --color-warn: #ff5f00;
+  --color-ok: #6cc354;
+  --color-on-accent: #0a0b11;
+  --color-on-warn: #0a0b11;
+  --color-on-hot: #0a0b11;
+  --color-card: rgb(255 255 255 / 0.055);
+  --color-card-hover: rgb(255 255 255 / 0.085);
+  --color-card-sunken: rgb(255 255 255 / 0.03);
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-hover: rgb(255 255 255 / 0.12);
+  --color-field: rgb(0 0 0 / 0.3);
+  --color-wp-tint: 8 10 14;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+html[data-style="meow"][data-mode="light"] {
+  --color-base: #f4f6fa;
+  --color-header-veil: rgb(244 246 250 / 0.76);
+  --color-strip-veil: rgb(244 246 250 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #eef1f7;
+  --color-panel: #e4e9f2;
+  --color-accent: #00a896;
+  --color-accent-dim: #009184;
+  --color-ink: #151821;
+  --color-ink-2: #4a5262;
+  --color-ink-3: #667085;
+  --color-player: #189b91;
+  --color-hot: #c8174a;
+  --color-warn: #b35200;
+  --color-ok: #377d28;
+  --color-on-accent: #062e2a;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(20 26 40 / 0.055);
+  --color-card-hover: rgb(20 26 40 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #d3d9e6;
+  --color-line-hover: #b9c3d5;
+  --color-field: #eef1f7;
+  --color-wp-tint: 255 255 255;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+/* ── Claude ── */
+html[data-style="claude"][data-mode="dark"] {
+  --color-base: #1f1e1b;
+  --color-header-veil: rgb(31 30 27 / 0.76);
+  --color-strip-veil: rgb(31 30 27 / 0.82);
+  --color-surface: #2d2c25;
+  --color-elevated: #38362f;
+  --color-panel: #433f37;
+  --color-accent: #e88a68;
+  --color-accent-dim: #d4785a;
+  --color-ink: #edebe3;
+  --color-ink-2: #a5a29a;
+  --color-ink-3: #9c9a90;
+  --color-player: #e88a68;
+  --color-hot: #d97b72;
+  --color-warn: #d9b25f;
+  --color-ok: #8fae78;
+  --color-on-accent: #1f1e1b;
+  --color-on-warn: #1f1e1b;
+  --color-on-hot: #1f1e1b;
+  --color-card: rgb(255 246 236 / 0.06);
+  --color-card-hover: rgb(255 246 236 / 0.095);
+  --color-card-sunken: rgb(255 246 236 / 0.035);
+  --color-line: rgb(255 246 236 / 0.085);
+  --color-line-hover: rgb(255 246 236 / 0.16);
+  --color-field: rgb(0 0 0 / 0.26);
+  --color-wp-tint: 24 22 19;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+html[data-style="claude"][data-mode="light"] {
+  --color-base: #efebe0;
+  --color-header-veil: rgb(239 235 224 / 0.76);
+  --color-strip-veil: rgb(239 235 224 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #e9e5d6;
+  --color-panel: #e0dbc9;
+  --color-accent: #a14427;
+  --color-accent-dim: #8a3a20;
+  --color-ink: #1f1e1b;
+  --color-ink-2: #5a574f;
+  --color-ink-3: #6b685e;
+  --color-player: #a14427;
+  --color-hot: #a63f34;
+  --color-warn: #8d5c16;
+  --color-ok: #3f622c;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(31 30 27 / 0.055);
+  --color-card-hover: rgb(31 30 27 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #d5cfbc;
+  --color-line-hover: #c0b9a4;
+  --color-field: #f1ede2;
+  --color-wp-tint: 255 250 243;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ── Material ── */
+html[data-style="material"][data-mode="dark"] {
+  --color-base: #141218;
+  --color-header-veil: rgb(20 18 24 / 0.76);
+  --color-strip-veil: rgb(20 18 24 / 0.82);
+  --color-surface: #211f26;
+  --color-elevated: #2b2930;
+  --color-panel: #36343b;
+  --color-accent: #d0bcff;
+  --color-accent-dim: #b9a4fa;
+  --color-ink: #e6e1e5;
+  --color-ink-2: #c4c5d0;
+  --color-ink-3: #928f9a;
+  --color-player: #4ecdb4;
+  --color-hot: #f2b8b4;
+  --color-warn: #f2b8b4;
+  --color-ok: #4ecdb4;
+  --color-on-accent: #141218;
+  --color-on-warn: #141218;
+  --color-on-hot: #141218;
+  --color-card: rgb(228 220 255 / 0.07);
+  --color-card-hover: rgb(228 220 255 / 0.11);
+  --color-card-sunken: rgb(228 220 255 / 0.04);
+  --color-line: rgb(228 220 255 / 0.1);
+  --color-line-hover: rgb(228 220 255 / 0.18);
+  --color-field: rgb(10 8 16 / 0.4);
+  --color-wp-tint: 18 16 22;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+html[data-style="material"][data-mode="light"] {
+  --color-base: #fefbff;
+  --color-header-veil: rgb(254 251 255 / 0.76);
+  --color-strip-veil: rgb(254 251 255 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #f5eff7;
+  --color-panel: #ece6f0;
+  --color-accent: #6750a4;
+  --color-accent-dim: #4f378b;
+  --color-ink: #1d1b20;
+  --color-ink-2: #53525c;
+  --color-ink-3: #6b6b75;
+  --color-player: #006a60;
+  --color-hot: #a01f18;
+  --color-warn: #6d4453;
+  --color-ok: #005c53;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(29 27 32 / 0.055);
+  --color-card-hover: rgb(29 27 32 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #cac4d0;
+  --color-line-hover: #b0a9b8;
+  --color-field: #f5eff7;
+  --color-wp-tint: 255 253 255;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+/* ── Nord ── */
+html[data-style="nord"][data-mode="dark"] {
+  --color-base: #2e3440;
+  --color-header-veil: rgb(46 52 64 / 0.76);
+  --color-strip-veil: rgb(46 52 64 / 0.82);
+  --color-surface: #343b4a;
+  --color-elevated: #3b4252;
+  --color-panel: #434c5e;
+  --color-accent: #88c0d0;
+  --color-accent-dim: #6d9fb0;
+  --color-ink: #eceff4;
+  --color-ink-2: #d8dee9;
+  --color-ink-3: #a3aec2;
+  --color-player: #8fbcbb;
+  --color-hot: #bf616a;
+  --color-warn: #d08770;
+  --color-ok: #a3be8c;
+  --color-on-accent: #2e3440;
+  --color-on-warn: #0b0e12;
+  --color-on-hot: #0b0e12;
+  --color-card: rgb(236 239 244 / 0.055);
+  --color-card-hover: rgb(236 239 244 / 0.09);
+  --color-card-sunken: rgb(236 239 244 / 0.03);
+  --color-line: rgb(236 239 244 / 0.08);
+  --color-line-hover: rgb(236 239 244 / 0.16);
+  --color-field: rgb(0 0 0 / 0.25);
+  --color-wp-tint: 30 35 43;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+html[data-style="nord"][data-mode="light"] {
+  --color-base: #eceff4;
+  --color-header-veil: rgb(236 239 244 / 0.76);
+  --color-strip-veil: rgb(236 239 244 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #e5e9f0;
+  --color-panel: #d8dee9;
+  --color-accent: #4c6f96;
+  --color-accent-dim: #3f5d80;
+  --color-ink: #2e3440;
+  --color-ink-2: #4c566a;
+  --color-ink-3: #5f6b7f;
+  --color-player: #3f7a86;
+  --color-hot: #a63d47;
+  --color-warn: #8a5a2b;
+  --color-ok: #4f7a3a;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(46 52 64 / 0.055);
+  --color-card-hover: rgb(46 52 64 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #cfd6e2;
+  --color-line-hover: #b9c3d5;
+  --color-field: #e5e9f0;
+  --color-wp-tint: 250 252 255;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ── Tokyo Night ── */
+html[data-style="tokyo"][data-mode="dark"] {
+  --color-base: #1a1b26;
+  --color-header-veil: rgb(26 27 38 / 0.76);
+  --color-strip-veil: rgb(26 27 38 / 0.82);
+  --color-surface: #1f2335;
+  --color-elevated: #24283b;
+  --color-panel: #292e42;
+  --color-accent: #7aa2f7;
+  --color-accent-dim: #5f7fd0;
+  --color-ink: #c0caf5;
+  --color-ink-2: #a9b1d6;
+  --color-ink-3: #7f87ad;
+  --color-player: #7dcfff;
+  --color-hot: #f7768e;
+  --color-warn: #e0af68;
+  --color-ok: #9ece6a;
+  --color-on-accent: #15161e;
+  --color-on-warn: #15161e;
+  --color-on-hot: #15161e;
+  --color-card: rgb(192 202 245 / 0.06);
+  --color-card-hover: rgb(192 202 245 / 0.095);
+  --color-card-sunken: rgb(192 202 245 / 0.035);
+  --color-line: rgb(192 202 245 / 0.09);
+  --color-line-hover: rgb(192 202 245 / 0.17);
+  --color-field: rgb(0 0 0 / 0.3);
+  --color-wp-tint: 20 21 32;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+html[data-style="tokyo"][data-mode="light"] {
+  --color-base: #eef0f7;
+  --color-header-veil: rgb(238 240 247 / 0.76);
+  --color-strip-veil: rgb(238 240 247 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #e6e9f4;
+  --color-panel: #dbe0ef;
+  --color-accent: #2e5fbf;
+  --color-accent-dim: #244c9a;
+  --color-ink: #1a1b26;
+  --color-ink-2: #3d4360;
+  --color-ink-3: #5c6480;
+  --color-player: #1f6f8b;
+  --color-hot: #c0395a;
+  --color-warn: #a06a00;
+  --color-ok: #3f7d2c;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(26 27 38 / 0.055);
+  --color-card-hover: rgb(26 27 38 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #ccd3e4;
+  --color-line-hover: #b4bdd3;
+  --color-field: #e6e9f4;
+  --color-wp-tint: 253 254 255;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+/* ── Catppuccin ── */
+html[data-style="catppuccin"][data-mode="dark"] {
+  --color-base: #181825;
+  --color-header-veil: rgb(24 24 37 / 0.76);
+  --color-strip-veil: rgb(24 24 37 / 0.82);
+  --color-surface: #1e1e2e;
+  --color-elevated: #313244;
+  --color-panel: #45475a;
+  --color-accent: #cba6f7;
+  --color-accent-dim: #a98bd1;
+  --color-ink: #cdd6f4;
+  --color-ink-2: #bac2de;
+  --color-ink-3: #9399b2;
+  --color-player: #94e2d5;
+  --color-hot: #f38ba8;
+  --color-warn: #fab387;
+  --color-ok: #a6e3a1;
+  --color-on-accent: #1e1e2e;
+  --color-on-warn: #1e1e2e;
+  --color-on-hot: #1e1e2e;
+  --color-card: rgb(205 214 244 / 0.06);
+  --color-card-hover: rgb(205 214 244 / 0.1);
+  --color-card-sunken: rgb(205 214 244 / 0.035);
+  --color-line: rgb(205 214 244 / 0.09);
+  --color-line-hover: rgb(205 214 244 / 0.17);
+  --color-field: rgb(0 0 0 / 0.3);
+  --color-wp-tint: 24 24 37;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+html[data-style="catppuccin"][data-mode="light"] {
+  --color-base: #eff1f5;
+  --color-header-veil: rgb(239 241 245 / 0.76);
+  --color-strip-veil: rgb(239 241 245 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #e6e9ef;
+  --color-panel: #dce0e8;
+  --color-accent: #8839ef;
+  --color-accent-dim: #6f2bc4;
+  --color-ink: #4c4f69;
+  --color-ink-2: #5c5f77;
+  --color-ink-3: #666a80;
+  --color-player: #179299;
+  --color-hot: #d20f39;
+  --color-warn: #fe640b;
+  --color-ok: #40a02b;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #1e1e2e;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(76 79 105 / 0.055);
+  --color-card-hover: rgb(76 79 105 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #ccd0da;
+  --color-line-hover: #b5bac8;
+  --color-field: #e6e9ef;
+  --color-wp-tint: 255 255 255;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+/* ── OLED ── */
+html[data-style="oled"][data-mode="dark"] {
+  --color-base: #000000;
+  --color-header-veil: rgb(0 0 0 / 0.76);
+  --color-strip-veil: rgb(0 0 0 / 0.82);
+  --color-surface: #0a0a0a;
+  --color-elevated: #141414;
+  --color-panel: #1e1e1e;
+  --color-accent: #ffb300;
+  --color-accent-dim: #d99a00;
+  --color-ink: #ffffff;
+  --color-ink-2: #d4d4d4;
+  --color-ink-3: #a3a3a3;
+  --color-player: #ffd166;
+  --color-hot: #ff453a;
+  --color-warn: #ff9f0a;
+  --color-ok: #30d158;
+  --color-on-accent: #000000;
+  --color-on-warn: #000000;
+  --color-on-hot: #000000;
+  --color-card: rgb(255 255 255 / 0.06);
+  --color-card-hover: rgb(255 255 255 / 0.1);
+  --color-card-sunken: rgb(255 255 255 / 0.03);
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-line-hover: rgb(255 255 255 / 0.2);
+  --color-field: rgb(255 255 255 / 0.07);
+  --color-wp-tint: 0 0 0;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+html[data-style="oled"][data-mode="light"] {
+  --color-base: #ffffff;
+  --color-header-veil: rgb(255 255 255 / 0.76);
+  --color-strip-veil: rgb(255 255 255 / 0.82);
+  --color-surface: #f7f7f7;
+  --color-elevated: #efefef;
+  --color-panel: #e5e5e5;
+  --color-accent: #a34a00;
+  --color-accent-dim: #8a3d00;
+  --color-ink: #000000;
+  --color-ink-2: #333333;
+  --color-ink-3: #595959;
+  --color-player: #a34a00;
+  --color-hot: #b3261e;
+  --color-warn: #8a4b00;
+  --color-ok: #1b6b2f;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(0 0 0 / 0.055);
+  --color-card-hover: rgb(0 0 0 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #d4d4d4;
+  --color-line-hover: #b8b8b8;
+  --color-field: #efefef;
+  --color-wp-tint: 255 255 255;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+/* ── Everforest ── */
+html[data-style="everforest"][data-mode="dark"] {
+  --color-base: #2b3339;
+  --color-header-veil: rgb(43 51 57 / 0.76);
+  --color-strip-veil: rgb(43 51 57 / 0.82);
+  --color-surface: #323c41;
+  --color-elevated: #3a454a;
+  --color-panel: #475258;
+  --color-accent: #a7c080;
+  --color-accent-dim: #8ba368;
+  --color-ink: #d3c6aa;
+  --color-ink-2: #b8b5a0;
+  --color-ink-3: #a5a394;
+  --color-player: #83c092;
+  --color-hot: #e67e80;
+  --color-warn: #dbbc7f;
+  --color-ok: #a7c080;
+  --color-on-accent: #2b3339;
+  --color-on-warn: #2b3339;
+  --color-on-hot: #2b3339;
+  --color-card: rgb(211 198 170 / 0.055);
+  --color-card-hover: rgb(211 198 170 / 0.09);
+  --color-card-sunken: rgb(211 198 170 / 0.03);
+  --color-line: rgb(211 198 170 / 0.08);
+  --color-line-hover: rgb(211 198 170 / 0.16);
+  --color-field: rgb(0 0 0 / 0.25);
+  --color-wp-tint: 40 48 54;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+html[data-style="everforest"][data-mode="light"] {
+  --color-base: #fdf6e3;
+  --color-header-veil: rgb(253 246 227 / 0.76);
+  --color-strip-veil: rgb(253 246 227 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #f4eeda;
+  --color-panel: #efebd4;
+  --color-accent: #667a00;
+  --color-accent-dim: #556600;
+  --color-ink: #43525a;
+  --color-ink-2: #52626a;
+  --color-ink-3: #5f6e76;
+  --color-player: #3f7a5c;
+  --color-hot: #b34a4a;
+  --color-warn: #8a6a00;
+  --color-ok: #4f7a00;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(74 90 96 / 0.055);
+  --color-card-hover: rgb(74 90 96 / 0.095);
+  --color-card-sunken: #ffffff;
+  --color-line: #e2dcc6;
+  --color-line-hover: #cdc6ad;
+  --color-field: #f4eeda;
+  --color-wp-tint: 255 252 242;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ── Graphite（macOS 中性灰 + 系统蓝，2026-11-18） ──
+ *
+ * 用户要的「mac 风」：底色走 macOS 窗口灰（#1c1c1e / #2c2c2e 一族），
+ * 强调色换成系统蓝。**只新增这一套，不改品牌青** —— 换默认色板会把
+ * 「猫窝青」的识别度洗掉，也会波及另外 18 个主题块的对比度。
+ *
+ * 对比度按 theme-tokens.test.ts 的门槛算过：
+ *   dark  ink/base 17.0 · ink-2 6.6 · ink-3 5.2 · on-accent/accent 4.7
+ *   light ink/base 15.1 · ink-2 8.2 · ink-3 4.5 · on-accent/accent 5.6
+ * 改值前先跑那条测试，别凭眼睛调。
+ */
+html[data-style="graphite"][data-mode="dark"] {
+  --color-base: #1c1c1e;
+  --color-header-veil: rgb(28 28 30 / 0.76);
+  --color-strip-veil: rgb(28 28 30 / 0.82);
+  --color-surface: #242426;
+  --color-elevated: #2c2c2e;
+  --color-panel: #3a3a3c;
+  --color-accent: #0a84ff;
+  --color-accent-dim: #0060df;
+  --color-ink: #ffffff;
+  --color-ink-2: #a1a1a6;
+  --color-ink-3: #8e8e93;
+  --color-player: #4da3ff;
+  --color-hot: #ff453a;
+  --color-warn: #ff9f0a;
+  --color-ok: #32d74b;
+  --color-on-accent: #1c1c1e;
+  --color-on-warn: #1c1c1e;
+  --color-on-hot: #1c1c1e;
+  --color-card: rgb(255 255 255 / 0.06);
+  --color-card-hover: rgb(255 255 255 / 0.09);
+  --color-card-sunken: rgb(255 255 255 / 0.03);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-hover: rgb(255 255 255 / 0.14);
+  --color-field: rgb(0 0 0 / 0.25);
+  --color-wp-tint: 28 28 30;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+html[data-style="graphite"][data-mode="light"] {
+  --color-base: #f2f2f4;
+  --color-header-veil: rgb(242 242 244 / 0.76);
+  --color-strip-veil: rgb(242 242 244 / 0.82);
+  --color-surface: #ffffff;
+  --color-elevated: #ececef;
+  --color-panel: #e3e3e8;
+  --color-accent: #0066cc;
+  --color-accent-dim: #0052a3;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #48484a;
+  --color-ink-3: #6e6e73;
+  --color-player: #0066cc;
+  --color-hot: #d70015;
+  --color-warn: #b25000;
+  --color-ok: #248a3d;
+  --color-on-accent: #ffffff;
+  --color-on-warn: #ffffff;
+  --color-on-hot: #ffffff;
+  --color-card: rgb(0 0 0 / 0.04);
+  --color-card-hover: rgb(0 0 0 / 0.07);
+  --color-card-sunken: #ffffff;
+  --color-line: #d8d8dc;
+  --color-line-hover: #c2c2c8;
+  --color-field: #ececef;
+  --color-wp-tint: 255 255 255;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+/* ── color-scheme 跟随明暗模式 ──────────────────────────────────
+ *
+ * 原生控件（<select> 弹层、滚动条、数字输入框箭头、日期选择器）
+ * 由浏览器按这个值画，不跟我们的 CSS 变量走。
+ *
+ * 踩过（2026-10-30 用户截图）：`:root` 里写死 dark，light 主题下
+ * 页面是浅色但点开下拉还是深色系统菜单 —— 每个主题块都要抄一遍
+ * 太容易漏，所以在这里按 data-mode 统一覆盖。
+ */
+/* 数据可视化色板（环图/图例）。不用主题 accent：分类色要能互相区分。 */
+:root {
+  --chart-1: #5b9cf6;
+  --chart-2: #a78bfa;
+  --chart-3: #f472b6;
+  --chart-4: #fbbf24;
+  --chart-5: #34d399;
+  --chart-6: #f87171;
+  --chart-7: #94a3b8;
+}
+html[data-mode='light'] {
+  color-scheme: light;
+  /* 阴影色：浅色底上用偏蓝深灰，纯黑会发脏 */
+  --shadow-rgb: 20 26 40;
+  /* 浅色底上的分类色：同一色相压深，避免在白底上发飘 */
+  --chart-1: #2563eb;
+  --chart-2: #7c3aed;
+  --chart-3: #db2777;
+  --chart-4: #b45309;
+  --chart-5: #059669;
+  --chart-6: #dc2626;
+  --chart-7: #64748b;
+}
+html[data-mode='dark'] {
+  color-scheme: dark;
+  --shadow-rgb: 0 0 0;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   有背景图时的覆盖（html[data-wallpaper][data-wp]）
+   ──────────────────────────────────────────────────────────────
+   背景图会把「半透明玻璃」全部变成「直接看图片」，文字立刻不可读。
+   与其到每个组件里加 if，不如在变量层统一改口径。
+
+   ★ data-wp 是「壁纸可见度」四档（0/1/2/3 = 25%/45%/65%/85%）。
+     为什么不把它写成行内变量（`html { --wp: .35 }`）：
+     实测 Chromium 改根元素自定义属性时，已渲染元素的 background-color
+     不会重算（见 stores/theme.ts 顶部那段）。分档选择器没有这个问题。
+
+   ★ 卡片 alpha 必须跟着可见度走：可见度越高，卡片越透，
+     否则用户在设置里调了半天只看到"数字变了，画面没动"。
+     下限留 0.24 是保证正文始终有底 —— 「能看见壁纸」优先，
+     但不能到"看不清字"的程度。
+   ══════════════════════════════════════════════════════════════ */
+/* 浅色：卡片是白系，输入框要比卡片**更深一档**才有边界。
+   之前这里写 rgb(var(--color-wp-tint) / 0.97)，和卡片同色，输入框看不出来。 */
+html[data-wallpaper='1'][data-mode='light'][data-wp='0'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.94);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.98);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.96);
+  --color-field: rgb(20 26 40 / 0.05);
+  --color-line: rgb(20 26 40 / 0.14);
+  --color-line-hover: rgb(20 26 40 / 0.24);
+}
+html[data-wallpaper='1'][data-mode='light'][data-wp='1'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.82);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.92);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.88);
+  --color-field: rgb(20 26 40 / 0.06);
+  --color-line: rgb(20 26 40 / 0.14);
+  --color-line-hover: rgb(20 26 40 / 0.24);
+}
+html[data-wallpaper='1'][data-mode='light'][data-wp='2'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.68);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.82);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.78);
+  --color-field: rgb(20 26 40 / 0.08);
+  --color-line: rgb(20 26 40 / 0.16);
+  --color-line-hover: rgb(20 26 40 / 0.26);
+}
+html[data-wallpaper='1'][data-mode='light'][data-wp='3'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.52);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.68);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.64);
+  --color-field: rgb(20 26 40 / 0.1);
+  --color-line: rgb(20 26 40 / 0.2);
+  --color-line-hover: rgb(20 26 40 / 0.3);
+}
+
+html[data-wallpaper='1'][data-mode='dark'][data-wp='0'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.9);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.96);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.94);
+  --color-field: rgb(0 0 0 / 0.86);
+}
+html[data-wallpaper='1'][data-mode='dark'][data-wp='1'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.78);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.86);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.84);
+  --color-field: rgb(0 0 0 / 0.76);
+}
+html[data-wallpaper='1'][data-mode='dark'][data-wp='2'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.62);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.74);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.7);
+  --color-field: rgb(0 0 0 / 0.64);
+}
+html[data-wallpaper='1'][data-mode='dark'][data-wp='3'] {
+  --color-card: rgb(var(--color-wp-tint) / 0.44);
+  --color-card-hover: rgb(var(--color-wp-tint) / 0.58);
+  --color-card-sunken: rgb(var(--color-wp-tint) / 0.54);
+  --color-field: rgb(0 0 0 / 0.5);
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   顶栏
+   ──────────────────────────────────────────────────────────────
+   ★ 之前写死 `bg-base/85`：底色占 85%，壁纸基本被挡光，
+     用户看到的是「一条纯色横杠压在图片上」，等于背景图没铺到顶部。
+     改成「底色按比例混透明」：没壁纸时就是实底色，
+     有壁纸时让出 24% 并保留 backdrop-blur，壁纸能透上来，
+     同时半透明白/黑纱又保证顶栏文字始终有底。
+   ══════════════════════════════════════════════════════════════ */
+@layer components {
+  /* 这里只给底色，模糊交给模板上的 backdrop-blur-xl ——
+     手写 backdrop-filter 会被 minifier 与 -webkit- 前缀合并成一条，
+     产物里只剩前缀版本。 */
+  /*
+   * 2026-11-18：没壁纸时也走半透明纱。
+   * 原来是不透明 --color-base，滚动时海报到顶栏就被一条实心横杠硬切开；
+   * mac 的工具栏是内容从下面滚过去、玻璃把内容糊掉。
+   * 纱和底色同色：滚到顶部背后就是页面底色，看起来仍是纯色；
+   * 一旦有内容经过才露出模糊 —— 这正是要的效果。
+   */
+  /*
+   * ★ 玻璃放在伪元素上，不要写在 .app-header 自身（2026-12-02 实测）：
+   *   Chromium 下**祖先一旦有 backdrop-filter，后代的 backdrop-filter 会
+   *   静默失效** —— 站点菜单是 header 的子节点，原来它自己的 blur(28px)
+   *   完全不生效（截图里海报边缘是锐的），把 header 的 filter 去掉才恢复。
+   *   伪元素与菜单是兄弟关系，菜单的玻璃才采样得到页面内容。
+   */
+  .app-header {
+    background: transparent;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-header-veil);
+    -webkit-backdrop-filter: var(--mat-regular);
+    backdrop-filter: var(--mat-regular);
+    pointer-events: none;
+  }
+  /* 老内核（Chromium 66 投影仪/电视盒子）没有 backdrop-filter：
+     0.76 的纱背后直接是海报，文字会压在海报上，这些端退回实底色。 */
+  html[data-legacy-css='1'] .app-header {
+    background: var(--color-base);
+  }
+  html[data-legacy-css='1'] .app-header::before {
+    display: none;
+  }
+}
+
+/*
+ * ── 电视根字号：让所有 rem 跟着屏幕一起长 ────────────────────
+ *
+ * ★ 这是"大屏字幕变小"的总闸。TV 上 CSS 视口并不等于屏幕分辨率：
+ *   实测 MuMu（物理 2560×1440、dpr 2.25）拿到的 CSS 视口只有 1138×640，
+ *   而真 4K 播放器 dpr=1 时是 3840×2160 —— 同一个 11px 字，
+ *   在前者占屏高 1.7%，在后者只占 0.5%，看起来就是"字变小了"。
+ *
+ * ★ 为什么先抬 html 的 font-size 而不是逐处改字号：
+ *   模板里有 343 处硬编码 px（text-[11px] 占 263 处），逐个改既慢又会漏。
+ *   根字号一变，**所有 rem 一起放大**；配合下面的"电视下压 px 类名"，
+ *   两条路合起来才覆盖得住。
+ *
+ * ★ 断点用 min-width 而不是设备类型判断：
+ *   电视、投影仪、大屏一体机都只是"视口很宽的设备"，没有可靠的 UA 特征
+ *   （Android TV 与窄屏 UA 常常一样）。按宽度给档位，谁大谁受益。
+ *
+ * 16 → 18 → 20 → 24px：
+ *   - 1280px（多数 1080p 电视的 CSS 视口，dpr≈1.5–2）
+ *   - 1920px（4K 设备但在系统里设了 200% 缩放）
+ *   - 2560px（4K dpr=1，最"字小"的那类）
+ *
+ * ★ 2026-12-17：旧 TV 壳随平台收口移除，这份阶梯的规则已删（只剩本注释）。
+ *   2026-12-18：桌面壳的 min-height 自动阶梯也已删除——它把 1080p@100%
+ *   抬到 18px，且分数缩放下与 dpr 同向叠加，补偿方向是反的。
+ *   现在只有手工 data-ui-scale（见下面），基准恒为 16px。
+ */
+
+/*
+ * ── 桌面壳根字号：基准 16px，不按视口自动抬档 ──────────────────
+ *
+ * 踩过（2026-12-18 评审）：旧实现用 @media (min-height) 把桌面壳根字号
+ * 抬到 17/18px，声称是"分数缩放密度补偿"。实际两个方向都错：
+ * ① 1080p@100% 就落 18px，rem 间距变大而模板里大量 px 字号不跟随，
+ *    只剩"字小间距大"；
+ * ② 分数缩放下物理字号 = root × dpr，抬 root 与系统缩放同向叠加，
+ *    补偿方向是反的。
+ * 所以这里没有任何自动阶梯：根字号保持 UA 默认 16px（1080p@100% 也是
+ * 16px），缩放只走下面用户手工选的 data-ui-scale。
+ *
+ * devicePixelRatio 在 compat/deviceProfile.ts 里只当"档位变化信号"
+ * （重武装 resolution 监听 + 补派 resize），不参与字号/布局判据。
+ */
+
+/*
+ * ── 界面缩放偏好（设置页「外观 → 界面缩放」，prefs.uiScale）──────
+ *
+ * 纯手工倍率：0.9 / 1.1 / 1.25 乘在基准 16px 上。每台机器的观看距离
+ * 与口味不同，自动补偿既不普适也会和 dpr 叠加，所以只给一个口子。
+ * 100% 不写属性（stores/uiScale.ts 删属性），缺省就是 16px 基准。
+ *
+ * ★ 为什么是选择器矩阵而不是 calc(var(--ui-scale))：换肤三坑的第一条
+ *   （Chromium 只改根元素自定义属性时，已渲染元素的依赖样式不重算）
+ *   对 font-size: calc(... * var(...)) 同样是风险；data 属性 + 选择器
+ *   匹配变化会正规触发样式失效，与 theme.ts 切 data-style 同一套可靠路径。
+ *   代价是 3 条显式规则（档位白名单在 prefs.ts 的 UI_SCALES）。
+ */
+html[data-ui-scale='0.9'] {
+  font-size: calc(16px * 0.9);
+}
+html[data-ui-scale='1.1'] {
+  font-size: calc(16px * 1.1);
+}
+html[data-ui-scale='1.25'] {
+  font-size: calc(16px * 1.25);
+}
+
+/*
+ * iOS 壳（WKWebView）：输入控件字号不得低于 16px。
+ *
+ * 踩过（2026-11-24 真机）：WebKit 在聚焦 input/textarea/select 时，若字号
+ * < 16px 会把整页自动放大（键盘收起后不还原），搜索框、配置地址、片库路径
+ * 一碰就错位。index.html 首帧脚本里同时锁了 maximum-scale=1 —— 两道一起上，
+ * 因为部分内核对 maximum-scale 不买账。
+ *
+ * 只抬字号，不动高度：输入框尺寸仍由各自的 padding/height 类决定。
+ * 选择器特异性 (0,1,2) 高于 Tailwind 的单类工具类，不需要 !important。
+ */
+html[data-shell='ios'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html[data-shell='ios'] textarea,
+html[data-shell='ios'] select {
+  font-size: 16px;
+}
+
+/*
+ * iOS 壳：安全区变量无条件生效（不受 639px 断点限制）。
+ *
+ * 壳侧 `RootView` 让 WKWebView 铺满全屏（进刘海区），页面用 env() 把**内容**
+ * 推开 —— 这是主流 App 的做法：背景与顶部渐层铺满，顶栏/底栏各自让开刘海和
+ * Home 条。下面 639px 断点里那组只覆盖窄屏竖屏；iPad / 横屏时 CSS 宽度 >639，
+ * 但刘海（横屏在左右）与 Home 条仍然占位，所以这里再按壳身份补一份。
+ *
+ * ★ 算式必须与断点里那份逐字一致，否则转屏时顶栏高度会跳一截。
+ */
+html[data-shell='ios'] {
+  --header-h: calc(3.5rem + env(safe-area-inset-top));
+  --tabbar-h: calc(6rem + env(safe-area-inset-bottom));
+  --tabbar-clear: calc(4.5rem + env(safe-area-inset-bottom));
+}
+html[data-shell='ios'] .app-header {
+  height: calc(3.5rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  /* 与下面吸顶的分类/分区条拼成一块面板：中间那条 hairline 会把它切成两段 */
+  border-bottom-color: transparent;
+}
+html[data-shell='ios'] .has-tabbar {
+  padding-bottom: var(--tabbar-h);
+}
+
+/*
+ * 弹层避让安全区（窄屏通用，不只 iOS）。
+ *
+ * 用户 2026-11-24 指出：弹框有的还是压在刘海/Home 条上，而且 Android 挖孔屏、
+ * 窄屏浏览器同样会遇到 —— 所以按**宽度**给，不按壳身份。
+ *
+ * 为什么能一条规则覆盖：所有弹框都 Teleport 到 body，遮罩根节点就是
+ * `body > .fixed`（播放器伪全屏在 #app 里，不会命中；底部标签栏也是 #app 内）。
+ * 用 `max()` 而不是直接覆盖：遮罩原来靠 `px-5 py-8` 留白，非刘海设备上
+ * env() 是 0，直接覆盖会把留白清零。
+ *
+ * 只到 767px：TV / PC 的宽度在 768 以上，弹层按原样（且 Chromium 66 不支持 max()）。
+ *
+ * ★ 贴底的 bottom sheet 要自己把这层 padding 置 0（否则面板离屏幕底悬空 32px，
+ *   实测 wrap padding-bottom=32px、面板底边 812 而视口 844），安全区改由面板
+ *   内部 pb-[env(safe-area-inset-bottom)] 处理。加在遮罩根的 class 里写
+ *   `@media (max-width: 767px) { .your-sheet { padding-block: 0 } }` 即可。
+ */
+@media (max-width: 767px) {
+  body > .fixed {
+    padding-top: max(env(safe-area-inset-top), 2rem);
+    padding-right: max(env(safe-area-inset-right), 1.25rem);
+    padding-bottom: max(env(safe-area-inset-bottom), 2rem);
+    padding-left: max(env(safe-area-inset-left), 1.25rem);
+  }
+}
+
+/*
+ * TV 上隐藏某控件（遥控器用不到它，留着只会让焦点多走一格）。
+ *
+ * 目前只有播放器音量条：TV 的音量由遥控器独立的音量键交给系统处理，
+ * 页面里再放一根滑块既选不动（得靠焦点+左右，与"左右=进度"冲突），
+ * 也容易被误当成"改了音量但其实只改了 video.volume，与系统音量叠加"。
+ */
+
+/*
+ * 触屏小屏（窄屏竖屏/横屏）隐藏低频按钮 —— 这些入口都在「更多」菜单里。
+ *
+ * 2026-11-17 用户报：窄屏横屏时底栏的重播/刷新把最右侧的「更多」挤出可视区。
+ * 平板横屏（≥1024）放得下，保留；TV 保持底栏直达（touch-hide 对它无效）。
+ */
+@media (pointer: coarse) and (max-width: 1024px) {
+  .touch-hide {
+    display: none !important;
+  }
+}
+
+/*
+ * 「更多」菜单里的重播/刷新：与 .touch-hide **正好互补** ——
+ * 只在底栏那对按钮被收走的环境（触屏小屏）显示，TV/PC 底栏常驻时
+ * 不重复（菜单与底栏重复是实测过的负面体验）。菜单项本身是 flex。
+ */
+.menu-replay {
+  display: none !important;
+}
+
+@media (pointer: coarse) and (max-width: 1024px) {
+  .menu-replay {
+    display: flex !important;
+  }
+}
+
+/*
+ * 顶栏导航文字：触屏窄宽度下只留图标（2026-11-17 用户报「窄屏横屏顶栏
+ * 源分类下拉看不到」——852px 宽要塞下 logo/源下拉/5 个导航/搜索/设置，
+ * 文字把源下拉挤没了）。图标化后约省 240px，源下拉完整可见。
+ * 判据与 .touch-hide **完全相同**：触屏 ≤1024（`device-adaptive.md` B 阶段
+ * 收口掉的 899 是第三套阈值）；iPad Air 4 横屏 1180 保留文字，竖屏 820 图标化。
+ * TV 排除（TV 视口 ≥1138 且有自己的适配），PC 是 fine pointer 不命中。
+ */
+@media (pointer: coarse) and (max-width: 1024px) {
+  .nav-label {
+    display: none !important;
+  }
+}
+
+/*
+ * TV 顶栏（2026-11-18，投影仪 960×540 报「源下拉框折叠了」）：
+ * 真电视/投影的 CSS 视口常是 960×540，顶栏放不下时 `[data-site-menu]`
+ * 的 min-w-0 会被压到只剩省略号。TV 上源下拉是最重要的入口，禁止收缩；
+ * 搜索/设置按钮已浮动到右侧（AppHeader md:absolute），不参与 flex 挤压。
+ */
+
+/* 窄视口（≤1024）：导航项只留图标，给右浮的搜索/设置和源下拉让宽度。
+ * ★ 必须排除 TV：电视/投影的 CSS 视口常是 960×540，但顶栏的搜索/设置
+ *   是 absolute 浮在右侧、源下拉已 flex-shrink:0，文字放得下。
+ *   不排除的话投影仪会把「直播/片库/收藏/历史/AI」全变成图标
+ *   （2026-11-18 用户实测：MuMu 1138 有字、投影仪 960 没字）。
+ *   PC 窄窗（800–1024、精确指针）仍按这里收掉文字。 */
+@media (max-width: 1024px) {
+  .app-header .nav-label {
+    display: none !important;
+  }
+}
+/*
+ * TV 上取消吸附（2026-11-04，修「搜索页左右键进不去左侧源列表」）。
+ *
+ * tv-nav 的 pinned() 把任何 position:sticky 祖先都当成顶栏，套用一维左右规则：
+ * 焦点在右侧内容时它被 skipPinned 跳过，焦点在它里面时左右又只在它内部找。
+ * 结果侧栏在遥控器上两头都不可达 —— TV 上直接让它跟页面一起滚。
+ */
+@media (min-width: 1280px) {
+}
+@media (min-width: 1920px) {
+}
+@media (min-width: 2400px) {
+}
+
+/*
+ * ── 电视顶栏放大 ──────────────────────────────────────────────
+ *
+ * ★ 必须写在 `@layer` **外面**。
+ *   Tailwind v4 把工具类放进 utilities 层，而层与层的优先级是固定的
+ *   （utilities > components），跟选择器特异性无关 —— 一开始把这段放进
+ *   明明更高，实测仍然被 `.text-sm` 盖住（顶栏 14px 纹丝不动）。
+ *   层外声明的规则一律胜过任何 @layer 内的规则，放外面才生效。
+ *
+ * 电视是 10-foot UI：14px 的导航文字在 3 米外基本看不出是字。
+ * 顶栏里的可点元素写的是 `text-sm`(14px) 与少量 `text-[13px]` / `text-xs`，
+ * 直接压这些类名最可靠 —— 它们就是模板里真实写的，不依赖元素层级
+ * （按 `> a` / `> div > button` 选会漏掉「设置」这种嵌在多层的项）。
+ */
+/* 顶栏变高，占满剩余视口的页面要跟着减 */
+
+/*
+ * 投影仪（960×540 一类）专用压缩档（2026-11-18 用户口径）：
+ * 目标是「有续播卡时第一行海报**连同片名**完整可见」。
+ * 540 高、6 列（卡高 307）时原来底边到 591，片名被切；这里省 4 处：
+ *   顶栏 72→56（-16）· 分类条 py 12→6（-12）· hero 下边距 20→12（-8）
+ *   · 卡片年份行隐藏（-20）
+ * 省出来的 56px 刚好够片名（标题 20 + 上边距 8）。
+ */
+@media (max-height: 600px) {
+  /* 年份是次要信息，540 高时优先保片名 */
+}
+/* 图标跟着文字一起长，否则 17px 字配 16px 图标显得头重脚轻 */
+
+/*
+ * ── 电视上的合成/滚动优化（"WebView 尽量接近原生"）───────────────
+ *
+ * 这些不是"美化"，是直接针对电视硬件弱、且输入只有遥控器（离散跳转）
+ * 这两个前提。每一条都对应一个可观察的症状：
+ *
+ * ① `scroll-behavior: auto`
+ *    前端有几处写了 `scroll-behavior: smooth`（锚点跳转）。在盒子上平滑
+ *    滚动是 JS/CSS 合成动画，60fps 保不住，观感是"卡着挪"。遥控器翻页
+ *    本来就是离散的，不需要动画。
+ *
+ * ② `-webkit-tap-highlight-color: transparent`
+ *    焦点移动时部分固件会画一层蓝色 tap 高亮，跟我们的 focus 环叠加。
+ *
+ * ③ `overscroll-behavior: none`
+ *    列表滚到底时不让内核触发"橡皮筋"，那层效果在电视上是纯粹的掉帧源。
+ *
+ * ④ `text-rendering: optimizeSpeed`
+ *    电视盒子的字形栅格化很慢，默认的 optimizeLegibility 会开连字与
+ *    精细 kerning。中文没有连字，收益为负。
+ *
+ * ⑤ 图片解码提示（见 `img` 规则）
+ *    `decoding: async` 让图片解码离开主线程。海报墙一次铺 24 张图，
+ *    同步解码时首屏会出现"先白后闪"。
+ */
+/* 电视没有鼠标，"悬停才显示"的动效可以直接关掉（省一次重绘判定） */
+
+/*
+ * ── 电视下压硬编码 px 字号（★ 11px 那 263 处的止血措施）────────
+ *
+ * 模板里大量 `text-[11px]` / `text-[10px]` 是给桌面鼠标距离设计的，
+ * 在电视上（3 米外）视觉上只有实际的一半。抬了根字号也救不了它们 ——
+ * px 是绝对单位，不参与 rem 缩放。
+ *
+ * 全部改成 rem 是正解，但 343 处一次改完风险太大（每一处都可能挤破布局）。
+ * 这里先按"类名 → 档位"统一抬一档，模板一行不用动：
+ *
+ *   text-[9px]  → 0.75rem (12px)   角标
+ *   text-[10px] → 0.8125rem (13px) 次要数字
+ *   text-[11px] → 0.875rem (14px)  ★ 主力，也是"字小"的主要来源
+ *   text-[12px] → 0.9375rem (15px)
+ *   text-[13px] → 1rem (16px)
+ *
+ * ★ 必须用属性选择器而不是 `.text-\[11px\]`：
+ *   Tailwind 生成的是转义过的类名，手写反斜杠在不同构建产物里不稳定；
+ *   `[class~="text-[11px]"]` 按"完整类名精确匹配"工作，与其转义形式无关。
+ *
+ * ★ 类名里的方括号要转义成 `\[` `\]`，否则 CSS 解析器把方括号当属性选择器语法。
+ */
+
+/*
+ * `text-xs` 也是 12px 基准，但上面的 px 类名规则覆盖不到它。
+ *
+ * 踩过（2026-11-11 设置页）：`text-[11px]` 的“测试/编辑/删除”被抬到 14px，
+ * 而 `text-xs` 的“添加/保存”仍是 12px —— 次要按钮反而比主按钮大。
+ * 只作用于设置分区，避免影响首页/播放页已经调好的布局。
+ */
+
+/*
+ * 走 @layer components 的那几个类（.set-title / .set-hint）不在上面的
+ * px 类名覆盖范围内 —— 它们本来就是 rem，会跟着根字号放大，
+ * 但 12px/11px 的基准在电视上仍偏小。单独提到 10-foot UI 的下限。
+ */
+/*
+ * 分组小标题也必须抬到正文之上。
+ *
+ * 踩过（2026-11-11 TV）：`.set-sub` 固定 11px，而正文里的 `text-[11px]`
+ * 被上面的规则抬到 14px、`text-[12px]` 抬到 15px —— 结果分组小标题
+ * 比它下面的正文还小，层级完全倒过来。
+ */
+
+/*
+ * ── 电视上不显示鼠标指针 ──────────────────────────────────────
+ *
+ * 电视只有遥控器，出现箭头鼠标说明是 CSS 的 `cursor: pointer` 被 WebView
+ * 画出来了：Chromium 在没有触摸/鼠标输入时仍会渲染 hover 光标，部分机型
+ * （尤其开了"鼠标模拟"或接了 HDMI-CEC 的设备）会把它显示在屏幕上，
+ * 位置还停在页面默认点，看起来像"屏幕上有个乱飘的鼠标"。
+ *
+ * 全局压成 none：电视是纯方向键操作，指针没有任何信息量。
+ * 放在层外同样是为了压过模板里写的 Tailwind `cursor-pointer`。
+ */
+
+/*
+ * ── 全屏播放空闲时隐藏光标（Web / PC） ────────────────────────
+ *
+ * 由 VideoPlayer 的 idleCursor 逻辑在「全屏 + 鼠标空闲 3 秒」时挂到 <html>，
+ * 任何 pointermove/pointerdown 立刻摘掉。桌面端同时调 Tauri 的
+ * setCursorVisible —— WebView2 的全屏合成里样式层 cursor 不一定生效。
+ */
+html.meow-cursor-none,
+html.meow-cursor-none * {
+  cursor: none !important;
+}
+
+/*
+ * ── 非电视环境不画 :focus-visible 轮廓 ────────────────────────
+ *
+ * 那圈轮廓是键盘可达性的标准做法，但在鼠标操作的环境里很碍眼：
+ * 鼠标点过的元素也会带一圈（截图里那个青色细框），看起来像"已经选中了
+ * 某个东西"。用户反馈过这个。
+ *
+ * 电视必须保留（遥控器是唯一输入，焦点框就是"现在选到哪"的唯一提示），
+ * 导航项等）已经单独加了前缀，这里用 :not 兜住其余所有元素。
+ *
+ * ★ 用 outline-color:transparent 而不是 outline:none：
+ *   保留轮廓占位，避免某些浏览器在 none 时改变布局计算（尤其老内核）。
+ */
+*:focus-visible {
+  outline-color: transparent !important;
+}
+
+/*
+ * 电视上同样不要**浏览器自带**的焦点轮廓。
+ *
+ * ★ 2026-11-11 用户报「第一个国家一直有边框，已经聚焦到别处了」：
+ *   那个白灰色小方框不是 tv-nav 的环（.meow-tv-focus 是 accent 色 +
+ *   外发光），而是元素的 **DOM 焦点**触发的 UA :focus-visible 轮廓。
+ *   电视上 tv-nav 只搬 `.meow-tv-focus` 类、几乎不 focus() 元素，
+ *   但个别路径（点击、页面自己的 focus()、WebView 的无障碍焦点）仍会给
+ *   某个按钮真实焦点 —— 于是它的 UA 环一直留在那儿，和真正的焦点环
+ *   同时出现，看起来像"残留框"。
+ *
+ * 表单控件不在名单里：电视上打字要有焦点反馈（与 legacy-css 里那条一致）。
+ */
+
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+/*
+ * 页面底色也要画到 html 上（2026-12-06）。
+ *
+ * 只给 body 设背景时，越界/回弹露出来的是壳的底色（iOS WKWebView 设的是黑），
+ * 与主题色不一致；html 有背景后，WebKit 把画布背景延伸到回弹区。
+ * （壳侧已顺手关纵向回弹，这条是浅色主题/浏览器场景的兜底。）
+ */
+html {
+  background: var(--color-base);
+  /* 桌面/安卓 Chrome 的越界链条截断；iOS 不认此属性，不冲突 */
+  overscroll-behavior-y: none;
+}
+
+/**
+ * Inter 的本地优先声明（A8，2026-11-18）。
+ *
+ * ★ 原来字体栈第一项写了 'Inter'，但仓库里从来没有 @font-face，
+ *   public/ 下也没有 woff2 —— 等于声明了一个永远不存在的字体，
+ *   实际渲染一直是 Segoe UI / 雅黑。
+ * ★ 这里用 local() 优先：装了 Inter 的机器用 Inter，没装的直接落到
+ *   系统字体（零字节、零 404）。要真正随包分发，把 Inter 的 latin
+ *   子集（约 50KB）放到 public/fonts/ 再补一条 url() 即可。
+ */
+@font-face {
+  font-family: 'InterLocal';
+  src: local('Inter'), local('Inter Variable'), local('InterVariable');
+  font-display: swap;
+}
+
+body {
+  margin: 0;
+  background: var(--color-base);
+  color: var(--color-ink);
+  font-family:
+    'InterLocal', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', system-ui,
+    -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-hover) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line-hover);
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 隐藏横向滚动的滚动条（分类 Tab 用） */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * 分类胶囊条（首页）：TV 的焦点环改成**内嵌**。
+ *
+ * 踩过（2026-11-06 投影仪实测）：胶囊条是横向滚动容器（overflow-x-auto
+ * + overflow-y-hidden，overflow 会按 padding box 裁切），而 tv-nav 的
+ * 焦点环是**外扩**的（outline-offset:2px + 3px outline + 6px 光晕）——
+ * 首尾两端的胶囊一聚焦，外扩的那圈就被容器裁掉一半，看起来像"边框被裁了"。
+ * 内嵌 box-shadow 画在元素内部，不越过父级裁切区，是滚动容器里唯一稳的画法
+ */
+
+/*
+ * 分类胶囊的横向渐隐（2026-11-18）。
+ *
+ * 桌面/平板上这一类横条会被硬切在容器边缘，看不出"右边还有分类"。
+ * 用 mask 做 28px 渐隐，data-fade 只虚真的有内容那一侧（滚到最右就不虚）。
+ * 窄屏端不虚：那一条是贴顶的玻璃横带（sticky + veil），虚边会把蒙层切断。
+ */
+.cat-chips[data-fade='right'] {
+  --chips-mask: linear-gradient(to right, #000 0, #000 calc(100% - 1.75rem), transparent 100%);
+}
+.cat-chips[data-fade='left'] {
+  --chips-mask: linear-gradient(to right, transparent 0, #000 1.75rem, #000 100%);
+}
+.cat-chips[data-fade='both'] {
+  --chips-mask: linear-gradient(
+    to right,
+    transparent 0,
+    #000 1.75rem,
+    #000 calc(100% - 1.75rem),
+    transparent 100%
+  );
+}
+.cat-chips[data-fade] {
+  -webkit-mask-image: var(--chips-mask);
+  mask-image: var(--chips-mask);
+}
+
+/*
+ * iOS 壳（含 iPad 竖屏，宽度 >639）：分类胶囊也吸顶。
+ *
+ * <p>原来的吸顶只在 `max-sm`（<640）里写；iPad 竖屏/横屏 CSS 宽度都超过
+ * 639 → 胶囊条是普通流内元素。从横屏（滚动过）转竖屏后，胶囊条留在上方
+ * 视口外，看起来就是「首页胶囊不见了」（2026-11-26 用户复现）。
+ * TV 不在此列（tv-nav 把 sticky 祖先当钉住层，会影响左右键进内容区）。
+ */
+html[data-shell='ios'] .cat-chips {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 20;
+  /* 与顶栏同一层纱：两条带子贴在一起时要看起来是**一块**面板，
+     0.82 vs 0.76 的差会在海报上显出一道分界线（2026-12-02 用户截图） */
+  background: var(--color-header-veil);
+  -webkit-backdrop-filter: var(--mat-regular);
+  backdrop-filter: var(--mat-regular);
+}
+@media (max-width: 639px) {
+  .cat-chips[data-fade] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/*
+ * 分段控件（设置页「追加/替换」「保留/覆盖」这类）。
+ *
+ * ★ 2026-11-13 用户口径：这里的焦点环要和「确认导入」那种普通按钮**一致**
+ *   （外扩 accent 环 + 辉光），不要内嵌的细环。
+ *
+ *   原来这里是内嵌环，起因是容器 `flex overflow-hidden rounded-md` 会把
+ *   外扩环裁掉。但那套内嵌环在视觉上只是一圈贴着文字框的细线，和实心
+ *   accent 的选中段紧挨着时完全不像"这个控件被选中了"。
+ *
+ *   解法不是把环画小，而是**别裁它**：容器去掉 overflow-hidden，圆角改由
+ *   首尾按钮自己承担（下面两条）。掉 overflow-hidden 之后子元素的方角会
+ *   顶出容器圆角，所以这两条是配套的，不能只删一半。
+ */
+.seg-group > button:first-child {
+  border-top-left-radius: calc(var(--radius-md) - 1px);
+  border-bottom-left-radius: calc(var(--radius-md) - 1px);
+}
+.seg-group > button:last-child {
+  border-top-right-radius: calc(var(--radius-md) - 1px);
+  border-bottom-right-radius: calc(var(--radius-md) - 1px);
+}
+
+/* 海报卡片 hover 上浮（对应影仓 clipChildren + 焦点放大） */
+.poster-card {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
+  will-change: transform;
+}
+/*
+ * 位移/缩放类 hover 一律只给精确指针（2026-12-02）。
+ *
+ * <p>`@media (hover: hover)` 在窄屏上不成立，但 iOS/Android WebView 仍会在
+ * tap 后**保留 :hover 直到点别处** —— 海报卡会一直悬在半空、海报图一直
+ * 放大，看起来像"卡住了"。触摸端的反馈改用 :active（按下即出、松手即回）。
+ *
+ * <p>只包位移/阴影/缩放，不包纯颜色变化：颜色 sticky 只是色偏，不会让
+ * 布局看起来错位，为它加一层媒体查询不值得。
+ */
+@media (hover: hover) and (pointer: fine) {
+  .poster-card:hover {
+    /* 2026-11-18：-6px/1.03 + 强调色描边偏「游戏启动器」手感，
+       收到 3px/1.015，阴影也退一档；保留一点上浮，不然网格像静态图。 */
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+      0 14px 30px -14px rgb(0 0 0 / 0.62),
+      0 0 0 1px rgb(var(--color-accent-rgb) / 0.22);
+  }
+}
+
+/*
+ * 海报图 hover 放大（替代模板里的 group-hover:scale-105）。
+ *
+ * <p>Tailwind 的 `group-hover:` 没有指针能力判断，触摸端同样会焊住。
+ * 统一收到这里：父级带 `group` 即可生效，且只在精确指针下放大。
+ */
+.zoom-media {
+  transition: transform 0.3s var(--ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .zoom-media {
+    transform: scale(1.05);
+  }
+}
+
+/*
+ * 悬停才显形的遮罩（播放按钮底、底部渐变）。
+ *
+ * <p>触摸端没有"移开"这个动作，:hover 会一直挂着 —— 卡片看起来像被选中。
+ * 触摸端干脆不显：点击本身就会打开/播放，这层只是鼠标端的可发现性提示。
+ */
+.zoom-fade {
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .zoom-fade {
+    opacity: 1;
+  }
+}
+
+/* 可按压的圆形控件（AI 球 / 播放按钮）：hover 放大，按下回弹 */
+.press-lift {
+  transition: transform 160ms var(--ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .press-lift:hover {
+    transform: scale(1.05);
+  }
+}
+.press-lift:active {
+  transform: scale(0.96);
+}
+
+/*
+ * 播放器控制栏按压反馈（2026-12-02）：iOS 播放器里点控件要有即时回应。
+ * 只动按钮、只动 transform；进度条拖动区（div）不受影响。
+ */
+.meow-ctrl-bar button {
+  transition: transform 160ms var(--ease-spring);
+}
+.meow-ctrl-bar button:active {
+  transform: scale(0.9);
+}
+
+/*
+ * 弹层离场（2026-12-02）：入场走 @starting-style（.dialog-enter / .menu-enter），
+ * 离场只有 Vue <Transition> 能感知「元素即将卸载」。玻璃层只动 opacity
+ * （transform 会破坏 backdrop 采样根）；非玻璃 sheet 可小幅位移。
+ * reduced-motion / legacy 的全局守卫会把时长压到 0.01ms，自动瞬切。
+ */
+.dlg-fade-leave-active {
+  transition: opacity 140ms var(--ease-spring);
+}
+.dlg-fade-leave-to {
+  opacity: 0;
+}
+.sheet-fade-leave-active {
+  transition:
+    opacity 160ms var(--ease-spring),
+    transform 180ms var(--ease-spring);
+}
+.sheet-fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+/*
+ * 路由切换淡入（2026-12-02）：只做入场、不做离场 —— 双页并存或 out-in
+ * 延迟挂载都会和 useReturnRestore 的滚动恢复抢时序。140ms 纯 opacity
+ * 足够把硬切变软，且不产生 containing block（只动 opacity）。
+ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-fade {
+  animation: page-in 140ms var(--ease-spring) both;
+}
+
+/* 骨架屏微光 */
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-elevated) 0%,
+    var(--color-panel) 50%,
+    var(--color-elevated) 100%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* 淡入 */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up 0.35s ease both;
+}
+
+/*
+ * 「可撤回」胶囊的入场（2026-12-07）：备份刚产生的那一次轻弹一下，
+ * 平时是静止胶囊 —— 不做常亮告警（裸黄点曾被读成"有更新"）。
+ * transform/opacity 都是可合成属性，不触发重排（§4.8 三条坑的同族约束）。
+ */
+@keyframes undo-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.undo-pop {
+  animation: undo-pop 0.45s var(--ease-spring) 1 both;
+}
+
+/*
+ * 列表错峰（A7）：相邻三列各差 35ms。
+ *
+ * 只做 3 档而不是逐项递增：60 张卡逐项递增会让最后一张等 1 秒，
+ * 反而像卡住。legacy / reduced-motion 下动画时长已被压到 0.01ms，
+ * 这 35–70ms 的延迟只剩观感上的错峰，不会真的等。
+ */
+.poster-grid > .fade-up:nth-child(3n + 2) {
+  animation-delay: 35ms;
+}
+.poster-grid > .fade-up:nth-child(3n + 3) {
+  animation-delay: 70ms;
+}
+
+/* 按下反馈：只动 transform，低端 GPU 也安全。
+   2026-11-18：原来 -2px/1.01 与 hover 几乎同幅，按下去像"弹回"；
+   改成轻微下沉，手感更像按在实物上。 */
+.poster-card:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   磁贴（tile）—— 全站唯一定义
+   ──────────────────────────────────────────────────────────────
+   之前 SettingsView / TileSelect / TilePanel 各写了一份完全相同的
+   .tile 样式，任何微调都得改 3 处，漏一处就出现"同一屏两种磁贴"。
+   统一到这里后，组件里只保留布局相关的差异（如 flex 方向）。
+
+   宽度用容器查询而非断点：磁贴会被放进 2 列、4 列、8 列等不同密度
+   的网格里，同一个视口下宽度差异很大，只有按自身宽度自适应才稳定。
+   ══════════════════════════════════════════════════════════════ */
+@layer components {
+  .tile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+    text-align: left;
+    cursor: pointer;
+    /* 背景/边框用较长缓动，位移用短缓动 —— 悬停时"浮起"要跟手
+       ★ 必须写 background-color 而不是 background 简写：
+         简写会让浏览器持有整条 background 的过渡状态，切换主题（改 --color-card）
+         时属性值变化被过渡逻辑吞掉，元素永远停在初始色 —— 实测踩过：
+         规则改成 !important 都不生效，只有换掉简写才能重算。 */
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.18s ease;
+  }
+  /* 触摸端不认 hover：位移/阴影只给精确指针，触摸反馈交给 :active */
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover {
+      background: var(--color-card-hover);
+      border-color: rgb(var(--color-accent-rgb) / 0.35);
+      box-shadow: 0 6px 18px -8px rgb(var(--color-accent-rgb) / 0.28);
+      transform: translateY(-1px);
+    }
+  }
+  .tile:active {
+    background: var(--color-card-hover);
+    border-color: rgb(var(--color-accent-rgb) / 0.35);
+    transform: translateY(0);
+    transition-duration: 0.05s;
+  }
+  /* 焦点态只在电视上给。
+     Web/PC 用鼠标时那圈青色细框与设计语言不一致，而且鼠标点过的元素也会带一圈，
+     看起来像"选中了某个东西"（用户截图反馈过）。
+     电视没有别的输入方式，焦点框是唯一的"现在选到哪"提示，必须留。 */
+  .tile:disabled,
+  .tile[aria-disabled='true'] {
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  /* TilePanel（设置页维护区那组磁贴）的轻磨砂。
+     只给这个组件，不动设置页其它 .tile：磁贴是内容层，大面积模糊
+     既伤对比度也吃 GPU；这里的模糊只在有壁纸时可见，效果是"浮在纸上"。 */
+  .tile--panel {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  html[data-legacy-css='1'] .tile--panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* ── 设置页的分区卡与标题栏 ──
+     这几个类是设置页 8 个区块的统一样式来源。
+     之前每个 <section> 手写一长串 class，padding/margin 出现了
+     12px 与 12px 16px、mb-2 与 mb-2.5、gap 8px 与 10px 三种混用。
+
+     ★ 底色必须单独用 --color-card-sunken 而不是 --color-card：
+       深色档要"面板比磁贴更淡"，浅色档要"面板实心白、磁贴压灰"，
+       两档层次方向相反，共用一个变量就必然有一档糊掉。
+       浅色此前走 card 的 55% 混色，实测不透明度只有 2.8%，
+       卡片和底色几乎看不出边界 —— 这正是"整页糊成一片"的根因。 */
+  .set-card {
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-line);
+    background: var(--color-card-sunken);
+    padding: 0.875rem; /* 14px，比 p-3 略宽，配合 20px 圆角更舒展 */
+    /*
+     * 长串（URL / 路径 / 令牌 / 源地址）不许把整页撑宽。
+     * 实测（2026-11-26）：插件源里一条 200+ 字符的 URL 让页面可横向拖动，
+     * 窄屏上整页跟着手指左右晃。overflow-wrap 可继承，写在这里覆盖整张卡片；
+     * 只在行内确实放不下时才断，正常文案不受影响。
+     */
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  /*
+   * 点左侧导航后，目标分区闪几下 —— 给落点一个明确确认。
+   *
+   * ★ 不用 CSS animation，由 JS 逐个加/removing .is-flashing。
+   *   实测：动画对象注册成功（playState=running、duration 420ms），
+   *   但 currentTime 恒为 0、计算值不推进。原因是
+   *   `prefers-reduced-motion: reduce` 会让动画时间轴不推进
+   *   （本机和很多 Windows 默认就是 reduce）。
+   *   而 @media 里的 `animation: none` 又因为同在 @layer components
+   *   里、与基础规则同特异性，没能可靠覆盖 —— 于是"看着有动画、实际不动"。
+   *   改成纯样式切换后，不管系统怎么设动效都一定有可见反馈。
+   *
+   * 亮的是 outline（不是 border/box-shadow）：
+   *   outline 不占布局、不影响圆角内的内容，且能和主题色一起走。
+   */
+  .set-card.is-flashing {
+    /* ★ 主题色直接给不透明值：color-mix 的 alpha 在 outline 上解析不可靠。
+     * ★ 环的形态保持最初的"双层"：边框变 accent（内层）+ 外扩 outline
+     *   （外层）。2026-12-04 曾两次试图把环画进卡片内来避免首/尾被裁，
+     *   但内缩环/内阴影都和边框糊成一条粗带，观感变了 —— 用户要求还原。
+     *   被裁的问题改由滚动容器留白解决（contentRef 容器加 py-1，
+     *   见 SettingsView；和当初左侧 pr-1/pl-1 是同一类修法）。 */
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-color: var(--color-accent);
+  }
+  .set-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    min-height: 1.25rem; /* 标题行等高：有无右侧控件都不跳动 */
+  }
+  /* 标题行的统一语义（2026-11-11）：
+     左侧 = 分区标题 + 说明（set-hint 紧跟标题），右侧 = 状态/统计/操作
+     （set-actions 靠右）。原来说明也用 ml-auto 靠右，于是「标题 + 说明 +
+     状态」三元素时两个 auto 边距把说明顶到中间，标题行读起来像错位。
+     用 ml-auto 而不是 justify-between —— 后者在三个子元素时同样会推歪。 */
+  .set-head > .set-actions {
+    margin-left: auto;
+  }
+  .set-title {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    letter-spacing: 0.01em;
+  }
+  /* 标题右侧的说明/状态统一用这档 */
+  .set-hint {
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    color: var(--color-ink-3);
+  }
+  /* 海报网格：列数由 useCardCols 按可用宽度算并写内联 style，
+     这里只管行距 —— 矮屏（窄屏横屏）收紧一档，否则一行都装不下。 */
+  .poster-grid {
+    display: grid;
+    column-gap: 1rem;
+    /* 2026-11-18：28 → 32px。标题+年份两行压在 28px 里太挤，加大一档 */
+    row-gap: 2rem;
+  }
+  @media (max-height: 520px) {
+    .poster-grid {
+      row-gap: 1.125rem;
+    }
+  }
+  /* 卡片标题字号统一在这里给：模板里若再写 text-[13px]，
+     Tailwind 的 utilities 层会盖掉下面的电视覆盖。 */
+  .poster-title {
+    font-size: 0.8125rem;
+  }
+  /* 电视是 10-foot UI：标题放大一档，否则 3 米外看不清 */
+
+  /* 分区内的磁贴网格：全部 2 列起，md 起 4 列，间距 10px */
+  .set-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+  @media (min-width: 768px) {
+    .set-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  /* 磁贴少（如「网络」只有 2 个）时收窄，避免被拉成两个巨型方块 */
+  .set-grid-narrow {
+    max-width: 34rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 数字输入框：隐藏原生 spinner。
+     ★ 踩过：Chromium 的上下箭头要吃掉 ~17px，`w-14` 里只剩 40px，
+       三位数（200）被右对齐后顶出可视区，看着像"数字显示不全"。
+       TV 遥控器本来也用不到 spinner，统一隐藏；键盘上下键仍然有效。 */
+  .num-field {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .num-field::-webkit-outer-spin-button,
+  .num-field::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* 设置页的一级分组标题（磁贴格上方的「显示」「来源」等小标签） */
+  .set-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.6875rem;
+    /* ink-2 而不是 ink-3：一轮重构后每个分区有 3-5 个分组，
+       11px + 最浅色在 TV 上远看几乎消失，分组等于没有 */
+    color: var(--color-ink-2);
+  }
+}
+
+/*
+ * ═══ 大屏电视 / 投影：AI 悬浮球收起 ═════════════════════════════════
+ *
+ * 不是尺寸 —— 投影/电视跑的就是 TV APK，MuMu 里调试的也是同一个壳；
+ * 反过来浏览器拉宽到 4K 也不该收起（那里鼠标能拖、悬浮球不挡焦点框）。
+ *
+ * 为什么收起：10-foot UI 全靠遥控器焦点框导航，悬浮球既不在焦点流里
+ * ★ 收起不等于不能开：菜单键（KEYCODE_MENU → tvMenu 兜底）仍会调
+ *   `__meowAiOpen` 打开面板，顶栏入口也还在。
+ */
+html[data-shell='tv'] .ai-fab,
+
+/*
+ * ═══ 窄屏（< 640px = Tailwind 的 sm 断点）══════════════════════════
+ *
+ * 这里只放"窄屏专属"的覆盖，统一用 `@media (max-width: 639px)`。
+ * ★ 桌面与电视完全不受影响：TV 的 CSS 视口实测 1138×640（docs/27 §4.1），
+ *   永远落在 >639 这一侧；PC 浏览器同理。
+ *
+ * ★ 为什么不用 Tailwind 的 max-sm: 变体写在这里：
+ *   这两条要读 env(safe-area-inset-top)，class 里写不了 calc+env 的组合，
+ *   而且 .app-header / .set-card 是组件类，覆盖集中在 tokens 更不容易漏。
+ */
+@media (max-width: 639px) {
+  /* 顶栏高度：基础 3.5rem，刘海屏再加安全区 —— 自定义变量与真实高度同一份算式，
+     AI 独立页（减 --header-h）才不会差一截。 */
+  :root {
+    --header-h: calc(3.5rem + env(safe-area-inset-top));
+    --tabbar-h: calc(6rem + env(safe-area-inset-bottom));
+    /* 只让开标签栏本体（3.75rem + 离底 0.75rem = 4.5rem）的高度。
+       满屏画面里（直播页）不需要 6rem —— 那是给页面内容留白用的，
+       多出来的 1.5rem 是中间 AI 球向上顶出的部分。 */
+    --tabbar-clear: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  /* 底部标签栏是 fixed 的，页面内容要自己让位。
+     ★ 让位用 --tabbar-clear（标签栏本体 4.5rem）而不是 --tabbar-h（6rem）：
+       那多出的 1.5rem 是给中间 AI 球向上顶出预留的，而 AI 球在本查询里已经
+       display:none —— 让位恒多 1.5rem，滚动到底就是一大块背景空白
+  /* 有了「首页 / AI / 设置」标签，右下角悬浮球就是重复入口，而且会压住
+     历史/收藏最后一行（小屏上尤其明显）。窄屏上收起（对话状态在
+     stores/aiChat.ts 是模块级单例，走 /ai 整页不丢上下文）。 */
+  .ai-fab {
+    display: none;
+  }
+  .app-header {
+    height: calc(3.5rem + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* 设置页：卡片内边距收一档；标题行的说明/操作独立成行。
+     窄屏上「连接 已连接 270 源·240 带 ext·250 搜索时跳过」挤一行会互相顶掉。 */
+  .set-card {
+    padding: 0.75rem;
+    border-radius: var(--radius-lg);
+  }
+  .set-title {
+    font-size: 0.8125rem;
+  }
+  .set-head > .set-hint,
+  .set-head > .set-actions {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  /* 长路径必须能断行。实测：缓存目录 C:\Users\... 一行 369px，
+     把 390px 的文档撑到 412px（整页可横向拖动）。 */
+  .set-card code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* 悬浮 AI 按钮避开 iPhone 底部横条 */
+  .ai-fab {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* 磁贴：窄屏两列时可用宽度只有 ~160px，15px 标题 + 值 + 箭头必被截断
+     （实测「广告分片过滤」正好差 1px 出省略号）。收字号与内边距，
+     保证「标题完整 + 值可见」。 */
+  .tile {
+    min-height: 3rem;
+    padding: 0.625rem 0.75rem;
+    gap: 0.5rem;
+  }
+  .tile > .truncate {
+    font-size: 0.8125rem;
+  }
+
+  /* 分组小标题 + 说明：窄屏上说明独立成行，别和标题挤一条
+     （「运行时与过滤 drpy 站需要外部 Node；…」挤在一起很难扫） */
+  .set-sub {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+}
+
+/* 320px（iPhone SE 一代这类）：两列磁贴只剩 ~105px，「广告分片过滤」彻底放不下，
+   改单列。360 及以上仍是两列 —— 别把这档提到 639，否则整页会被拉长一倍。 */
+@media (max-width: 359px) {
+  .set-grid,
+  .set-grid-narrow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * 电视焦点环的"内线"颜色（2026-11-06）。
+ *
+ * 内外两层环的设计：最里面一条 1px 内线 + 外面 accent 环 + 辉光。
+ * 内线的作用是**在实心 accent 元素上把边界压出来**（选中胶囊、实心按钮）——
+ * 单靠 accent 环和同色底完全重合，等于没有焦点提示（2026-11-04 踩过）。
+ *
+ * ★ 为什么按 data-mode 换色：深色主题里白线对比最好；浅色主题里白线
+ *   落在浅底/浅 accent 上几乎看不见，反而要用深线。写死白色在浅色下会
+ *   退化成"只有 accent 环"，实心元素上再次不可见。
+ */
+html {
+  --tv-focus-inner: rgba(255, 255, 255, 0.65);
+}
+html[data-mode='light'] {
+  --tv-focus-inner: rgba(0, 0, 0, 0.42);
+}
+
+/*
+ * ── 触屏设备默认不画焦点环（2026-11-12 用户要求）───────────────────
+ *
+ * 「聚焦圆环 竖屏设备默认不要显示（除非接入键盘 方向键控制后显示）」
+ *
+ * 焦点环是遥控器/键盘的定位光标。窄屏上手指点哪儿哪儿就动，环只会一直
+ * 糊在屏幕上（播放页左上角那个返回键最明显，看着像按钮被选中了）。
+ *
+ * 判据是 `html[data-input]`（见 compat/inputModality.ts）：
+ *   有触摸点 → 默认 touch（不画）；按方向键 → key（画）；再触摸 → touch。
+ *   真电视的 WebView 没有触摸点 → 默认 key，行为与以前一致。
+ *
+ * ★ 必须 `!important` 且把三处上下文都列出来：tv-nav 注入的规则本身带
+ *   `!important`，tokens.css 里 .cat-chips / .seg-group 两条内嵌环也是
+ *   `!important` 且特异度 (0,3,1) 更高 —— 只写一条会漏掉胶囊条和分段控件。
+ */
+html[data-input='touch'] .meow-tv-focus,
+html[data-input='touch'] .cat-chips .meow-tv-focus,
+html[data-input='touch'] .seg-group .meow-tv-focus,
+
+/*
+ * ── 播放器底部控制栏的遮罩（2026-11-24 改：影视 app 式的"薄纱"）───────
+ *
+ * 2026-11-12 那版是"越黑越安全"：底部 0.96、按钮行 0.86。代价是整条栏
+ * 变成一块**实心黑板**——亮画面被切掉一大块，看着像播放器套了个黑框，
+ * 而不是爱奇艺/腾讯视频那种"薄薄一层纱"的底栏（用户 2026-11-24 实报
+ * 「底栏太不透明，不像影视 app 的透明效果」）。
+ *
+ * 现在改成影视 app 的做法：
+ *   · **峰值只到 0.72**（原 0.96）——画面能透过来；
+ *   · 空白区快速衰减，不再是一整块死黑；
+ *   · 顶部完全透明，不能有硬边。
+ *
+ * ★ 2026-11-24 第二轮：控制栏 `pt` 从 16/20 压到 10/12（栏高 178 → ~141），
+ *   渐变轮廓按**新的高度重算**（原来那套百分比是按 178px 标的）。
+ *   末段加了 0.05@93% 一档：白画面上原本 0.07@86→0@100 只用了 25px，
+ *   能看出一条灰带的下边缘（用户实报「上沿过渡偏硬」）。
+ *
+ * ★ 峰谷热图跟这段 padding **无关**：它占的是进度条组里的 `pt-5`(20px)
+ *   （`absolute top-0 h-5`），压 `pt-*` 压不到它。
+ *
+ * ★ 可读性靠文字投影（下面 .meow-ctrl-bar 那条），不靠加深遮罩。
+ * ★ 不用 backdrop-filter：播放中每帧都要重算一次全宽模糊，Chromium 66
+ *   （投影仪/Android 9）上会掉帧，得不偿失。
+ */
+.meow-ctrl-mask {
+  background-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.7) 12%,
+    rgba(0, 0, 0, 0.64) 30%,
+    rgba(0, 0, 0, 0.52) 46%,
+    rgba(0, 0, 0, 0.36) 60%,
+    rgba(0, 0, 0, 0.22) 73%,
+    rgba(0, 0, 0, 0.12) 84%,
+    rgba(0, 0, 0, 0.05) 93%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/*
+ * 顶栏遮罩（2026-11-24 新增）。
+ *
+ * 原来顶栏是 Tailwind 的 `from-black/75 to-transparent`：0.75 只出现在**最顶一行**，
+ * 往下线性衰减；而「弹幕 0 条」这行字正好落在衰减到 ≈0.39 的位置。
+ * 压在近白画面上算出来对比度只有 ≈1.9:1（WCAG 要 3:1），截图里几乎看不见。
+ *
+ * 所以这里改成**带平台段**的渐变：前 1/3 基本不掉（文字行仍在暗区），
+ * 之后才开始衰减。这是顶栏与底栏的关键区别——底栏的文字贴在最暗的底部，
+ * 顶栏的文字在**中间**，用线性渐变必然踩空。
+ */
+.meow-ctrl-mask-top {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.64) 0%,
+    rgba(0, 0, 0, 0.62) 34%,
+    rgba(0, 0, 0, 0.52) 54%,
+    rgba(0, 0, 0, 0.36) 70%,
+    rgba(0, 0, 0, 0.2) 83%,
+    rgba(0, 0, 0, 0.08) 92%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/*
+ * 底栏可读性靠文字投影，不靠垫黑板。
+ *
+ * 遮罩变薄之后，亮画面会透到按钮背后，所以给文字加一层很轻的投影
+ * （爱奇艺/腾讯视频底栏同款做法）。
+ *
+ * ★ 只用 `text-shadow`，**不用 filter: drop-shadow / backdrop-filter**：
+ *   - 两者在 Chromium 66（投影仪 Android 9）上都会给元素开独立
+ *     render surface，播放中进度条每帧动一次就重算一次 → 掉帧；
+ *     `text-shadow` 是文字绘制期的属性，不开层、不重算。
+ *   - 实测（2026-11-24，1280×720 近纯白画面定格）给按钮里的 svg 加
+ *     drop-shadow 与不加**肉眼无差别**：按钮行落在渐变 0.70~0.63 那一段，
+ *     纯白底透下来是 #4e4e4e 左右，白图标对比度 ≈7:1，本来就够。
+ *   所以那层 filter 是纯成本，删掉。
+ *
+ * ★ 浅色卡片（倍速弹层）自带底色，深色投影叠上去会发灰 → 单独清掉。
+ */
+.meow-ctrl-bar {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.meow-ctrl-bar .meow-light-card {
+  text-shadow: none;
+}
+
+/*
+ * 播放器控制栏的文字/图标**不能跟随主题**（2026-11-12 用户报「播放栏看不清」）。
+ *
+ * 根因不在遮罩：控制栏原来用的是 `text-ink` / `text-ink-2` / `text-ink-3`，
+ * 浅色主题下这些是**深色**。整条栏压在深色遮罩（≈90% 黑）上，深字 + 深底
+ * = 图标和文字直接消失；遮罩调浓之后更彻底看不见。
+ *
+ * 视频画面永远是"深色背景"，所以这里把这一族颜色钉死成白色系，
+ * 与直播页底栏（text-white/xx）保持一致。桌面端用 !important 之外的
+ * 高特异性选择器即可：未分层的规则天然压过 @layer utilities。
+ */
+.meow-player-root,
+.meow-ctrl-bar {
+  color: rgba(255, 255, 255, 0.92);
+}
+.meow-player-root .text-ink,
+.meow-ctrl-bar .text-ink {
+  color: rgba(255, 255, 255, 0.92);
+}
+.meow-player-root .text-ink-2,
+.meow-ctrl-bar .text-ink-2 {
+  color: rgba(255, 255, 255, 0.72);
+}
+.meow-player-root .text-ink-3,
+.meow-ctrl-bar .text-ink-3 {
+  color: rgba(255, 255, 255, 0.55);
+}
+.meow-player-root .hover\:text-ink:hover,
+.meow-ctrl-bar .hover\:text-ink:hover {
+  color: #fff;
+}
+/*
+ * 浅色卡片（bg-elevated 这类跟随主题的面板）：恢复主题色文字。
+ *
+ * 播放器根节点里默认把 text-ink 钉成白色（视频底是深色），但「倍速菜单」和
+ * 「搜索弹幕」这两块是**浅色卡片**（bg-elevated，浅色主题下接近白），
+ * 白字压白底 = 全都看不见（2026-11-12 用户截图）。给它们挂
+ * `.meow-light-card` 把文字颜色还给主题。
+ */
+.meow-player-root .meow-light-card,
+.meow-player-root .meow-light-card .text-ink,
+.meow-player-root .meow-light-card .hover\:text-ink:hover {
+  color: var(--color-ink);
+}
+.meow-player-root .meow-light-card .text-ink-2 {
+  color: var(--color-ink-2);
+}
+.meow-player-root .meow-light-card .text-ink-3 {
+  color: var(--color-ink-3);
+}
+
+/*
+ * 视频画面上的深色胶囊/面板（bg-black/* 那种绝对黑底）：统一白字。
+ *
+ * 用于播放器根节点之外的浮层（例如 PlayView 的「已从 xx:xx 继续播放」
+ * 提示条）——它们同样压在画面上，主题色在浅色模式下是深色，会糊在黑底里。
+ */
+.meow-on-dark,
+.meow-on-dark .text-ink {
+  color: rgba(255, 255, 255, 0.92);
+}
+.meow-on-dark .text-ink-2 {
+  color: rgba(255, 255, 255, 0.72);
+}
+.meow-on-dark .text-ink-3 {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/*
+ * 海报角标（集数 / 备注）。
+ *
+ * ★ 为什么文字固定白色、不用主题色（2026-11-12 用户报「首页集数看不清」）：
+ *   角标压在**海报画面**上，而画面是任意图片 —— 主题 accent 是和页面底色
+ *   一起调的，没有义务在照片上可见。实测暖色主题的 accent（#a14427）落在
+ *   `bg-black/70` 上，和深色海报糊成一片。
+ * ★ 为什么统一在**左下角**：首页（PosterCard）、历史、收藏、搜索四处原来
+ *   一个左上三个左下，用户一眼就看出不齐。左上角在收藏页被「有更新」红标
+ *   占着，右上角是移除 ×，所以唯一四面都不冲突的角是左下；海报卡底部还有
+ *   `from-black/80` 的渐变压底，白字读起来最稳。
+ * ★ 不用 backdrop-blur：40 张卡每张一层全宽模糊，投影仪（Chromium 66）掉帧；
+ *   改成把黑底压到 78% + 纯白字 + 加粗，清晰度靠对比度而不是模糊。
+ *   字号用 rem（0.8125rem = 13px）：TV 的根字号阶梯会一起放大，不再写死 px。
+ *   用户 2026-11-12 二次反馈"再放大一点"，从 12px 提到 13px。
+ */
+.poster-badge {
+  position: absolute;
+  left: 0.375rem;
+  bottom: 0.375rem;
+  max-width: calc(100% - 0.75rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 0.3125rem;
+  background: rgba(0, 0, 0, 0.78);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+}
+
+/*
+ * ── 表单控件跟随主题（2026-11-12 用户报「复选框还是系统蓝」）──────────────
+ *
+ * 原生勾选框/单选/滑块的颜色由 `accent-color` 决定，不给就落到浏览器默认蓝，
+ * 和九套主题完全无关。`--color-accent` 每套都有对比度足够的 on-accent，
+ * 所以勾选态用实心 accent + on-accent 勾是安全的。
+ */
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'],
+progress {
+  accent-color: var(--color-accent);
+}
+
+/*
+ * ── 设置页控件：只有三档（2026-11-12 用户报「好几套按钮/胶囊，过于凌乱」）──
+ *
+ * 现状盘点（改前）：次要按钮有的 `bg-card`、有的 `bg-field`、有的纯文字；
+ * 「内置」标签用 accent 淡底、地区快捷按钮用灰胶囊、主按钮时而是实心 accent
+ * 时而只是淡 accent——同一页能数出五套外观，而且浅色主题下 `bg-card`
+ * （5.5% 墨色）几乎看不见，按钮像禁用态。
+ *
+ * 收敛成三档，全部共用同一套圆角/字号/过渡：
+ *   .set-btn            次要：描边 + 卡底，hover 提亮    ← 「测试」「编辑」
+ *   .set-btn--primary   主操作：实心 accent + on-accent  ← 「添加」「保存」
+ *   .set-btn--ghost     辅助：纯文字，hover 才出底        ← 「取消」「更多」
+ * 外加两种非交互标记：
+ *   .set-chip           可点的胶囊（地区快捷添加）
+ *   .set-tag            纯标记（内置 / 扩展），中性描边，不抢眼也不像按钮
+ */
+.set-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  padding: 0.375rem 0.625rem;
+  font-size: var(--fs-mini);
+  line-height: 1.4;
+  color: var(--color-ink);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.set-btn:hover {
+  background: var(--color-card-hover);
+  border-color: var(--color-line-hover);
+}
+.set-btn:disabled {
+  opacity: 0.45;
+}
+.set-btn--primary {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+.set-btn--primary:hover {
+  background: var(--color-accent-dim);
+  border-color: transparent;
+}
+.set-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink-3);
+}
+.set-btn--ghost:hover {
+  background: var(--color-card-hover);
+  color: var(--color-ink);
+}
+.set-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: var(--color-card);
+  padding: 0.1875rem 0.5625rem;
+  font-size: var(--fs-mini);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.set-chip:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.set-chip:disabled {
+  opacity: 0.45;
+}
+.set-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  padding: 0 0.3125rem;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--color-ink-3);
+}
+/* 危险操作（删除/清空）：只有 hover 变 hot 色，平时仍是最低存在感的一档 */
+.set-btn--danger:hover {
+  border-color: var(--color-hot);
+  color: var(--color-hot);
+}
+.set-btn--ghost.set-btn--danger:hover {
+  border-color: transparent;
+  color: var(--color-hot);
+}
+
+/*
+ * 评分角标：海报右上角（2026-11-12 用户口径「评分右上、集数左下」）。
+ * 位置换到右上，其余观感与 .poster-badge 完全一致，保证两种角标是一套东西。
+ */
+.poster-badge--score {
+  left: auto;
+  bottom: auto;
+  right: 0.375rem;
+  top: 0.375rem;
+}
+/*
+ * 历史 / 收藏这类"右上角有移除 ×"的卡片：评分要往左让开 ×，
+ * 否则两个角标叠在一起。× 是 28px + 6px 边距，这里留到 2.5rem 起始。
+ */
+.poster-badge--score.poster-badge--after-action {
+  right: 2.5rem;
+}
+
+/*
+ * Web / PC：点过的磁贴不要留浏览器默认焦点框（2026-11-12 用户报
+ * 「选下拉值时边框是青色」——那是 Chromium 的 -webkit-focus-ring-color，
+ * 不是我们的 ring-accent，和主题完全无关）。
+ * 具体规则统一放在文件末尾（带 !important，且覆盖下拉选项按钮）；
+ * 电视保留焦点框：遥控器只能靠它看"选到哪"。
+ */
+/* 图标型小按钮（↑ / ↓ 这类只占一格的） */
+.set-btn--icon {
+  padding: 0.25rem 0.4375rem;
+}
+
+/*
+ * 电视上表单控件的焦点框改成**主题色**（2026-11-12 用户报「AI 输入框聚焦是青色」）。
+ *
+ * 不能像按钮那样直接 `outline: none`：电视上打字必须有焦点反馈
+ * （门禁 tests/tv-focus-ring.test.ts 锁着这一条）。Android WebView 的 UA 焦点框
+ * 是青蓝色、和主题无关，所以这里把它**替换**成 accent 色描边，
+ * 与 `focus:border-accent` 一起构成主题化的焦点反馈。
+ */
+
+/*
+ * 打开中的下拉磁贴：边框用**实心** accent（2026-11-12 用户报「展开时出现青色边框」）。
+ *
+ * 原来用 `ring-1 ring-accent/40`：半透明 accent 叠在浅底上会先跟底色混，
+ * 在暖色/壁纸主题里肉眼看起来发青灰，和顶栏下拉的实心选中态不一致。
+ * 现在再补一条同色外扩：把 Android WebView / Chromium 自带的青色焦点环
+ * （-webkit-focus-ring-color）整圈盖掉，展开态只剩我们的主题色框。
+ */
+.tile--open {
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/*
+ * 非电视环境：磁贴与下拉选项一律不要 UA 焦点轮廓。
+ * （遥控器靠它看焦点），所以这里只对非电视生效。
+ */
+.tile:focus,
+.tile:focus-visible,
+.tile-menu button:focus,
+.tile-menu button:focus-visible {
+  outline: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   触屏热区
+   ──────────────────────────────────────────────────────────────
+   播放器底栏是密排布局（按钮 36px、倍速/弹幕只有 26px），把视觉尺寸
+   直接放大到 44px 会把底栏撑爆、把视频画面压掉一条。所以**视觉不变、
+   命中区外扩**：伪元素向外多出 4~9px，拇指能点中，布局不抖。
+
+   ★ 只加在触屏相关的地方（播放器、列表角上的删除钮），不要全局套给
+     所有按钮 —— 相邻 32px 的图标按钮外扩后会互相抢点击。
+   ══════════════════════════════════════════════════════════════ */
+.hit-44 {
+  position: relative;
+}
+.hit-44::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+/*
+ * ── accent 的 RGB 三元组（构建期兜底用，2026-11-12）──────────────────
+ *
+ * Tailwind v4 给每个 `*-accent/NN` 生成的静态兜底是 `#03dac5NN`
+ * （写死 meow 青），只有支持 `color-mix` 的内核才走 `@supports` 里的主题变量。
+ * Chromium 66 的 WebView（投影仪/TV 壳）不支持 color-mix → 所有半透明 accent
+ * 都变成青色，与当前主题无关。
+ *
+ * 构建插件 vite-plugins/themeAccentFallback.ts 把产物里的 `#03dac5NN`
+ * 重写成 `rgb(var(--color-accent-rgb) / 0.NN)`，所以每个主题必须给出三元组。
+ */
+html[data-style='meow'][data-mode='dark'] { --color-accent-rgb: 3 218 197; }
+html[data-style='meow'][data-mode='light'] { --color-accent-rgb: 0 168 150; }
+html[data-style='claude'][data-mode='dark'] { --color-accent-rgb: 232 138 104; }
+html[data-style='claude'][data-mode='light'] { --color-accent-rgb: 161 68 39; }
+html[data-style='material'][data-mode='dark'] { --color-accent-rgb: 208 188 255; }
+html[data-style='material'][data-mode='light'] { --color-accent-rgb: 103 80 164; }
+html[data-style='nord'][data-mode='dark'] { --color-accent-rgb: 136 192 208; }
+html[data-style='nord'][data-mode='light'] { --color-accent-rgb: 76 111 150; }
+html[data-style='tokyo'][data-mode='dark'] { --color-accent-rgb: 122 162 247; }
+html[data-style='tokyo'][data-mode='light'] { --color-accent-rgb: 46 95 191; }
+html[data-style='catppuccin'][data-mode='dark'] { --color-accent-rgb: 203 166 247; }
+html[data-style='catppuccin'][data-mode='light'] { --color-accent-rgb: 136 57 239; }
+html[data-style='oled'][data-mode='dark'] { --color-accent-rgb: 255 179 0; }
+html[data-style='oled'][data-mode='light'] { --color-accent-rgb: 163 74 0; }
+html[data-style='everforest'][data-mode='dark'] { --color-accent-rgb: 167 192 128; }
+html[data-style='everforest'][data-mode='light'] { --color-accent-rgb: 102 122 0; }
+html[data-style='graphite'][data-mode='dark'] { --color-accent-rgb: 10 132 255; }
+html[data-style='graphite'][data-mode='light'] { --color-accent-rgb: 0 102 204; }
+
+/* ══════════════════════════════════════════════════════════════
+   2026-11-18 视觉升级：表面 / 视口上限 / 动效兜底
+   ──────────────────────────────────────────────────────────────
+   这一节刻意放在所有 @layer 之外：它要压过 Tailwind utilities，
+   且不参与 @layer components 的优先级竞争。
+   ══════════════════════════════════════════════════════════════ */
+
+/*
+ * L1 内容块：实底 + 1px 描边 + 一档阴影。
+ *
+ * ★ 只给卡片容器用。按钮 / chip / 移动底栏继续走 --color-card：
+ *   那个 token 同时驱动 169 个 bg-card 和控件，改它会外溢。
+ */
+.surface-1 {
+  background: var(--color-elevated);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-1);
+}
+
+/*
+ * L2 浮层玻璃。
+ *
+ * 底色用 --color-strip-veil（每个主题都给常量，0.82 不透明），
+ * 下面再垫 backdrop-filter 做真实模糊。Chromium 66 没有 backdrop-filter，
+ * 但 0.82 的底色本身就够遮住内容 —— 降级只丢"模糊感"，不会糊。
+ *
+ * ★ 玻璃层只允许 opacity 动效：祖先一旦有 transform，
+ *   backdrop-filter 的采样根会被破坏（见 A7 约束）。
+ */
+.glass-panel {
+  background: var(--color-strip-veil);
+  border: 1px solid var(--color-line-hover);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: var(--mat-thick);
+  -webkit-backdrop-filter: var(--mat-thick);
+}
+
+/* 老内核：没有 backdrop-filter，底色再压实一档 */
+/*
+ * 老内核：保留 0.82 透明，只丢模糊（用户 2026-12-06 明确要求，勿再改回实底）。
+ *
+ * 已知代价：菜单浮在文字上时会透出背景文字（幽灵文字）。用户接受这个观感，
+ * 换取与现代一致的"玻璃底"。若某天要压掉幽灵文字，先问维护者再动。
+ */
+html[data-legacy-css='1'] .glass-panel {
+  background: var(--color-strip-veil);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+/*
+ * 内容弹层的「厚玻璃」（2026-12-04）：0.92 底 + 14px 模糊。
+ *
+ * <p>和 .glass-panel（0.82，给菜单/轻浮层）分开：弹窗面积大、下面常是
+ * 海报或视频帧，0.82 会让文字对比度明显下降；0.92 仍能看出透光，又不糊字。
+ *
+ * <p>为什么用 ::before + opacity 而不是 rgba/color-mix：
+ *  - color-mix 切主题会保留上一次算出的值（本文件 header-veil 段记过这个坑）；
+ *  - 伪元素里用 var(--color-elevated)，主题切换实时重算，透明度只由 opacity 控制。
+ *
+ * <p>父级必须 isolation:isolate，否则 z-index:-1 的伪元素会跑到页面背景后面。
+ */
+.glass-dialog {
+  position: relative;
+  isolation: isolate;
+}
+.glass-dialog::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-elevated);
+  opacity: 0.92;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+/*
+ * 弹层：保留 ::before 的 0.92 底色 + 只丢 blur（用户 2026-12-06 明确要求）。
+ * 代价同 glass-panel：无模糊时 8% 的背景文字会透出来。不要再擅自改回实底。
+ */
+html[data-legacy-css='1'] .glass-dialog {
+  background: transparent;
+}
+html[data-legacy-css='1'] .glass-dialog::before {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  /* 0.92 在投影仪上仍偏透（背景大字透出来）；压到 0.97，留一点玻璃感 */
+  opacity: 0.97;
+}
+
+/*
+ * 系统「降低透明度」与「增强对比度」（2026-12-02）。
+ *
+ * <p>Apple 的三信号此前只做了一半：有 prefers-reduced-motion 与
+ * data-legacy-css（能力有无），缺「用户主动要求别透明」。做法不是把
+ * blur 调小（照样糊字），而是**退回实底 + 去掉 blur**，让文字对比度
+ * 不再取决于背后是什么画面。
+ *
+ * <p>`prefers-reduced-transparency` 目前只有 Safari/iOS 认，
+ * `prefers-contrast` Chrome 96+ / iOS 14.1+ 认；Chromium 66 两个都不认，
+ * 整块被忽略 —— 所以不需要 @supports 包，也不会伤到老端。
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  .app-header,
+  .cat-chips {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-panel {
+    background: var(--color-elevated);
+  }
+  .glass-dialog::before {
+    opacity: 1;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .app-header,
+  .cat-chips {
+    background: var(--color-base);
+  }
+  .app-header::before {
+    display: none;
+  }
+  /* 模板里的 bg-*/95 + backdrop-blur-xl 也一并收掉，否则底栏/操作条还是玻璃 */
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-3xl {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-panel,
+  .app-header,
+  .cat-chips {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--color-base);
+    border-color: var(--color-ink-3);
+  }
+  .glass-panel {
+    background: var(--color-elevated);
+  }
+  .app-header::before {
+    display: none;
+  }
+}
+
+/*
+ * 弹层入场（2026-12-02）。
+ *
+ * <p>用 @starting-style 而不是 keyframes：keyframes 每次重放都从 0 开始，
+ * 快速连开两个弹层时第二下会看到"闪一下再出现"；starting-style 只在
+ * 元素第一次进入渲染时生效，重复打开是干净的。
+ *
+ * <p>只动 opacity，不动 transform：玻璃层的 backdrop-filter 采样根对
+ * 祖先 transform 敏感（见 .glass-panel 的 A7 约束），自身缩放也会让
+ * 模糊范围跟着抖。非玻璃的 sheet 才给位移。
+ *
+ * <p>Chrome 117+ / iOS 17.5+ 生效；老内核不认这个 at-rule，直接呈现
+ * 终态 —— 降级是"没有入场动画"，不是"不显示"。
+ */
+.dialog-enter {
+  transition: opacity 160ms var(--ease-spring);
+}
+.menu-enter {
+  transition: opacity 140ms var(--ease-spring);
+}
+.sheet-enter {
+  transition:
+    opacity 200ms var(--ease-spring),
+    transform 240ms var(--ease-spring);
+}
+@starting-style {
+  .dialog-enter,
+  .menu-enter {
+    opacity: 0;
+  }
+  .sheet-enter {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/*
+ * 主按钮渐变。
+ *
+ * ★ 不要用 Tailwind 的 bg-gradient-to-r：v4 会生成
+ *   `linear-gradient(in oklab, ...)`，Chromium 66 不认这个插值语法，
+ *   整条 background-image 失效。这里写最普通的 135deg 线性渐变。
+ * ★ 先给 background-color 兜底：万一渐变不可用，仍是实心 accent。
+ */
+.btn-primary-gradient {
+  background-color: var(--color-accent);
+  background-image: linear-gradient(135deg, var(--color-accent), var(--color-accent-dim));
+}
+.btn-primary-gradient:hover {
+  filter: brightness(1.06);
+}
+
+/*
+ * 详情页片名。
+ *
+ * 用 rem 档（--fs-display），随 TV 根字号一起放大；
+ * 430px 以下收到 1.375rem，避免长片名换三行。
+ */
+.detail-title {
+  font-size: var(--fs-display);
+  /* 28px 属于 display 档：负 tracking 让字距收紧，行高同步压到 1.1
+     （apple-design §15：大字号要负 tracking + 紧 leading，body 才放宽） */
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (max-width: 430px) {
+  .detail-title {
+    font-size: 1.375rem;
+  }
+}
+
+/* TV 上大字档收一档：根字号已经是 18–24px，再乘 1.75rem 会过大 */
+
+/*
+ * 首页 hero（A6）。
+ *
+ * 数据侧只有竖版海报（2:3），所以 hero 不再把海报硬拉成 21:9：
+ * 左边放完整的竖版海报，右边放文字，背景用同一张图模糊放大做氛围。
+ * 这样既不裁掉主体，也不会把 17KB 的小图放大到糊。
+ */
+
+/*
+ * hero 是「压在图上」的一块内容，不能用普通 ink 变量：
+ * 深色主题白字 + 压暗纱；浅色主题必须翻成深字 + 亮纱，
+ * 否则浅色页面中间会杵着一块黑砖（2026-11-18 用户截图）。
+ * 这些值不进 28 变量门禁（不是主题块），按 data-mode 覆盖即可。
+ */
+:root {
+  /* ★ 全是 rgba() 老写法：hero 的文字/遮罩必须压在海报上可读，
+     而 rgb(r g b / a) 的空格+斜杠语法要 Chrome 65+，投影仪(66)擦边。
+     这里不值得赌，用全内核都认的逗号写法。 */
+  --hero-ink: #ffffff;
+  --hero-ink-2: rgba(255, 255, 255, 0.78);
+  --hero-ink-3: rgba(255, 255, 255, 0.55);
+  --hero-line: rgba(255, 255, 255, 0.12);
+  --hero-chip: rgba(255, 255, 255, 0.1);
+  --hero-track: rgba(255, 255, 255, 0.2);
+  --hero-star: #fcd34d;
+  --hero-scrim: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.7),
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.6)
+  );
+}
+html[data-mode='light'] {
+  --hero-ink: #1d1d1f;
+  --hero-ink-2: rgba(29, 29, 31, 0.78);
+  --hero-ink-3: rgba(29, 29, 31, 0.55);
+  --hero-line: rgba(0, 0, 0, 0.12);
+  --hero-chip: rgba(0, 0, 0, 0.06);
+  --hero-track: rgba(0, 0, 0, 0.12);
+  --hero-star: #b45309;
+  /* 亮纱要够实：底下是任意海报的模糊版，0.84 才压得住深字对比度 */
+  --hero-scrim: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.84) 55%,
+    rgba(255, 255, 255, 0.93)
+  );
+}
+
+/* hero 内部文字/分隔/胶囊。用类名而不是一长串 text-[color:var(...)]：
+   老内核与 minifier 都更稳。 */
+.hero-ink {
+  color: var(--hero-ink);
+}
+.hero-ink-2 {
+  color: var(--hero-ink-2);
+}
+.hero-ink-3 {
+  color: var(--hero-ink-3);
+}
+.hero-chip {
+  background: var(--hero-chip);
+  color: var(--hero-ink-2);
+}
+.hero-track {
+  background: var(--hero-track);
+}
+.hero-divider {
+  border-color: var(--hero-line);
+}
+.hero-star {
+  color: var(--hero-star);
+}
+
+.hero-bg {
+  background-size: cover;
+  background-position: center;
+  opacity: 0.72;
+  /* 28 → 20：顶栏也开了 backdrop-blur，两层 24/28 叠在一起滚动时会发灰 */
+  filter: blur(20px) saturate(1.15);
+  transform: scale(1.12);
+  transition: opacity 0.3s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero-card:hover .hero-bg {
+    opacity: 0.85;
+  }
+}
+/* 浅色主题下亮纱已经压住背景，图只做淡淡一层底 */
+html[data-mode='light'] .hero-bg {
+  opacity: 0.5;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-mode='light'] .hero-card:hover .hero-bg {
+    opacity: 0.62;
+  }
+}
+.hero-poster {
+  box-shadow: var(--shadow-2);
+}
+
+/* 老内核：关掉大面模糊（Chromium 66 上单张大图也偏贵），只留压暗的背景图 */
+html[data-legacy-css='1'] .hero-bg {
+  filter: none;
+  transform: none;
+  opacity: 0.3;
+}
+
+/*
+ * 详情类页面「氛围层」的底部渐隐（2026-12-02 用户截图：横竖屏填色区
+ * 都是一条硬边，宽屏下海报/简介被拦腰切断尤其突兀）。
+ *
+ * <p>用 mask 渐隐而不是再叠一层渐变遮罩：ambientStyle 本身已是径向渐变，
+ * 再叠一层会互相干扰；mask 直接把容器边缘羽化掉，横竖屏过渡一致。
+ *
+ * <p>min-h 跟着横屏海报走：竖屏海报 144px 高，46vh(~388px) 足够；
+ * 横屏海报 w-56(224px) → 2:3 高 336px，46vh(~331px) 盖不住 ——
+ * 加 26rem(416px) 下限，海报永远落在填色区内。
+ *
+ * <p>老内核 / TV 走 ambientStyle=null 的不渲染分支（useAmbient 内挡掉），
+ * 所以这里只需 -webkit- 前缀（Chromium 47+ 认）。
+ */
+.ambient-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+}
+
+/*
+ * hero 的遮罩层。
+ * Tailwind 的 bg-gradient-to-r 在 v4 里是 `linear-gradient(in oklab, ...)`，
+ * Chromium 66 不认 oklab → 整条失效，文字会直接压在图上。
+ * 现在统一由 --hero-scrim 给普通 rgb 渐变，老内核同样能解析。
+ */
+.hero-scrim {
+  background: var(--hero-scrim);
+}
+
+/*
+ * TV / 投影仪：hero 让位给首行海报（2026-11-18 用户口径）。
+ *
+ * 10-foot UI 的首屏必须先保证「第一行海报完整可见」：
+ * MuMu(1138×640) 原 hero 274px，第一张卡底部到 752 —— 被切掉 112px。
+ * TV 上把右栏简介压到 2 行、去掉导演/主演、收小海报与内边距；
+ * 投影仪(960×540) 再降一档：只留标题 + 进度条 + 按钮。
+ * 数值是量出来的，不是拍脑袋：见 docs 的 §13.6。
+ */
+/* 片名本身是焦点位：环要留白，否则贴在字上 */
+
+/*
+ * 右栏（剧情简介）在 TV 上原本是 `hidden lg:flex` —— 投影仪视口 <1024
+ * 永远看不到元数据。用户口径（2026-11-20）：hero 右侧的元数据也要显示。
+ *
+ * 收窄到 18rem 而不是 26rem：投影仪 902px 宽的卡片里，左栏要留够
+ * 标题/进度/按钮的宽度。staff（导演/主演）仍是 display:none，高度不变。
+ */
+@media (max-height: 600px) {
+}
+
+@media (max-height: 600px) {
+}
+
+/* TV/老内核不给卡片阴影：一屏 60 张卡的 box-shadow 在低端 GPU 上掉帧 */
+
+/*
+ * 对话框的视口上限。
+ *
+ * ★ 先写 vh 再写 dvh：Chrome 108+ 取 dvh（跟地址栏收缩），
+ *   Chromium 66 整条丢弃 dvh、退回上面的 vh。
+ *   不要写成 Tailwind 的 max-h-[calc(100dvh-…)] —— 老内核没有兜底。
+ */
+.max-h-dialog {
+  max-height: calc(100vh - 4rem);
+  max-height: calc(100dvh - 4rem);
+}
+.max-h-dialog-lg {
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+}
+
+/* 老内核：卡片不加阴影（60 张卡的 box-shadow 在 Chromium 66 上掉帧） */
+html[data-legacy-css='1'] .surface-1 {
+  box-shadow: none;
+}
+
+/*
+ * 动效守卫。
+ *
+ * ★ 只关装饰性过渡/动画，保留加载转圈与骨架微光：
+ *   全关会让加载中的界面看起来"卡死"（Q1）。
+ * ★ 用 0.01ms 而不是 animation:none：仍会触发 animationend，
+ *   不会卡住等事件回调的逻辑。
+ */
+@media (prefers-reduced-motion: reduce) {
+  html * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  html .animate-spin,
+  html .skeleton {
+    animation-duration: 900ms !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+html[data-legacy-css='1'] * {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+html[data-legacy-css='1'] .animate-spin {
+  animation-duration: 900ms !important;
+  animation-iteration-count: infinite !important;
+}
+
+/* 高对比度：阴影与半透明描边会消失，给实边框兜底 */
+@media (forced-colors: active) {
+  .surface-1 {
+    border: 1px solid CanvasText;
+  }
+}
+
+/*
+ * 横向 overscroll 交给页面自己处理（2026-11-30）。
+ *
+ * 窄屏 Chrome 的横向 overscroll 会触发「后退」——整页导航回上一个文档：
+ * 片库页右滑想切到「我的收藏」时，浏览器抢先把 href 从 `?f=2#/library`
+ * 退回 `?f=1#/`（navType=navigate），页签手势根本没机会执行。
+ * 只禁 x 轴：纵向的下拉刷新/橡皮筋照旧。
+ *
+ * ★ 边界情况：iOS Safari < 16 不支持这条，且它的整屏右滑返回是系统手势，
+ *   CSS 拦不住 —— 但 iOS 端用 WKWebView 壳（没有浏览器返回手势），不受影响。
+ */
+html,
+body {
+  overscroll-behavior-x: none;
+}

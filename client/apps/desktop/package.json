@@ -1,0 +1,18 @@
+{
+  "name": "@meow/desktop",
+  "private": true,
+  "version": "0.0.4",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}

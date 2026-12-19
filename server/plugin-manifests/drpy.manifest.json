@@ -1,0 +1,38 @@
+{
+  "id": "drpy",
+  "name": "drpy 运行时",
+  "capability": "runtime",
+  "required": false,
+  "fatal": false,
+  "version": "0.1.13",
+  "pluginApi": 1,
+  "compatId": "meow.drpy.v1",
+  "capabilities": ["js", "park", "hgx"],
+  "exec": "node",
+  "execFallback": ["../node/node.exe", "../node/node", "node.exe"],
+  "args": ["server.js"],
+  "cwd": ".",
+  "port": 9330,
+  "portFallback": [9331, 9332, 9333, 9334],
+  "health": "/health",
+  "healthExpect": "\"ok\":true",
+  "healthTimeoutMs": 20000,
+  "healthIntervalMs": 500,
+  "autostart": true,
+  "env": {
+    "DRPY_PORT": "{port}",
+    "DRPY_STRIP_REMOTE": "1",
+    "_parkrt_why": "Park 源脚本目录：导入源包时 ApiServer.syncParkSources 下到 {dataDir}/park-sources（{dataDir} = {appData}/data）。不传这个环境变量时 park-engine 只能去远程 PARKRT_SOURCE_BASE 拉，PC/fpk 插件会静默报「源脚本找不到」。",
+    "PARKRT_SOURCES": "{appData}/data/park-sources",
+    "_hgxrt_why": "HGhubX 源包目录与 storage 状态目录：包由 ApiServer.syncHgxSources 下到 {dataDir}/hgx-sources；状态必须持久（源自己写 KV），放 {appData}/data/hgx-state。",
+    "HGXRT_SOURCES": "{appData}/data/hgx-sources",
+    "HGXRT_STATE": "{appData}/data/hgx-state"
+  },
+  "inject": {
+    "target": "{appData}/data/policy.json",
+    "key": "jsRuntime",
+    "value": "http://127.0.0.1:{port}",
+    "force": true,
+    "_why": "2026-11-28 中期分层：jsRuntime 归 drpy 独占。pyrt 不再写这个键（改写 pyRuntimeAddr）。force 只覆盖另一个本机插件留下的地址（例如旧版 pyrt 写的 127.0.0.1:19331），用户手配的局域网地址仍保留。"
+  }
+}

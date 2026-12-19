@@ -1,0 +1,85 @@
+name: 客户端 Bug
+description: 白屏、崩溃、播放 / 弹幕 / 片库行为不对，且不是源站失效
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先做两件事，能省一轮来回：
+
+        1. 按 [常见问题](https://ibrance.github.io/TV/guide/faq.html) 的症状索引查一遍；
+        2. 确认不是源站失效——同一站点在 TVBox / Fongmi / 影视仓里也打不开，就是上游问题，
+           请改用「源与站点」模板。
+
+        **不要贴源包、站点配置、token 或带域名的完整日志。**
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: 哪个端
+      options:
+        - Linux 桌面版
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置页底部或安装包名里的版本；插件问题写插件版本。不知道可以留空
+      placeholder: "当前版本"
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从哪个页面开始、点了什么、稳定复现还是偶发。不会写也别卡住，把现象说清楚就行
+      placeholder: |
+        1. 打开「片库」
+        2. 点「添加片库」，选 SMB
+        3. 填完地址点「测试连接」
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 复现频率
+      description: 排查时最想知道的一条——每次都出现，还是偶发
+      options:
+        - 必现（每次都出现）
+        - 偶发（时好时坏）
+        - 只出现过一次
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期与实际
+      placeholder: |
+        预期：测试连接通过
+        实际：弹「连接失败」，后端日志见下
+
+  - type: textarea
+    id: health
+    attributes:
+      label: /api/health 返回（后端相关问题方便的话贴上，拿不到可跳过）
+      description: 桌面版用 `curl -s http://127.0.0.1:9979/api/health`；端口可能顺延到 9980/9981，见诊断手册
+      render: json
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志片段（脱敏后）
+      description: "桌面版：设置 → 本机插件 → 对应插件详情里的日志（后端是 apiserver）。删掉域名、token、源包地址。"
+      render: text
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前自查（可选，不强制勾选）
+      options:
+        - label: 我已按「常见问题」的症状索引查过，没找到答案
+        - label: 我已搜索现有 issue，确认不是重复问题
+        - label: 我用的是最新版本，且问题在最新版仍存在
+        - label: 这不是纯网络 / 源站问题（同一站点在其它客户端也失效请改用「源与站点」模板）
+        - label: 内容已脱敏，不含源包 / 站点配置 / token / 真实域名

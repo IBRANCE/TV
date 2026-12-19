@@ -1,0 +1,13 @@
+占位文件：让 `server/build/dist/` 在任何干净检出里都存在。
+
+这里是 ConfigFetch.findDexSpiderJar() 的本地 jar 投放点：把 dex 形态的
+spider-*.jar（build_tv_jar.py 产出、不入库）放进来，宿主就能把它下发给客户端
+（findSpiderJarForClient → /config.json 的 spider 字段）；没有 jar 时该函数返回 null，
+由用户在应用内导入源包恢复。
+
+为什么目录必须常驻（踩过 2026-10-29）：干净检出里没有这个目录时，按名字直接找
+jar 的候选路径全落空，兜底扫目录也扫不到（listFiles 返回 null），而按整目录
+拷贝的构建步骤报的是 `lstat /server/build/dist: no such file or directory` ——
+构建直接失败，且没有 if-not-exists 可用。
+
+所以目录常驻：有 jar 就带、没有就只有这个文件。

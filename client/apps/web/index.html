@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#12141D" />
+    <meta name="description" content="TV · 自建影视聚合客户端 — 多源搜索、弹幕播放、WebDAV 同步" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>TV · 影视</title>
+    <!--
+      主题防闪烁：必须在模块脚本执行前同步跑。
+
+      Vite 的 <script type="module"> 是 defer 的，等它跑完首帧已经画出来了，
+      会先闪一下默认配色再跳到用户选的组合。这段内联脚本在 DOM 解析期间执行，
+      首帧就是对的。
+
+      只设属性不写变量值 —— 配色变量全部在
+      src/styles/tokens.css 的 `html[data-style][data-mode]` 选择器里，
+      运行时切换也走同一套，保证「首帧」与「切主题后」用的是同一份值。
+
+      data-wallpaper / data-wp 也要在这里设：它们决定「有壁纸时玻璃层转不透」
+      以及透多少，晚一步设的话顶栏和卡片会先按半透明画一帧再跳变。
+    -->
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('meow.prefs')
+          var p = raw ? JSON.parse(raw) || {} : {}
+          var style = p.themeStyle
+          var mode = p.themeMode
+
+          var STYLES = {
+            meow: 1,
+            claude: 1,
+            material: 1,
+            nord: 1,
+            tokyo: 1,
+            catppuccin: 1,
+            oled: 1,
+            everforest: 1,
+            graphite: 1,
+          }
+          // 已移除的风格在这里就地迁移，和 prefs.ts 的 getPrefs() 保持一致。
+          // 不迁移的话首帧会先按 meow 画一帧，Vue 起来后才跳 Claude。
+          if (style === 'miuix') style = 'claude'
+          var s = STYLES[style] ? style : 'meow'
+          // 默认深色（与 prefs.ts 的 DEFAULTS.themeMode 一致）。
+          // 只有用户显式选了「跟随系统」才去问系统偏好 ——
+          // 否则首次访问会跟着系统亮色，和默认值对不上，刷新时闪一下。
+          var resolved =
+            mode === 'light' || mode === 'dark'
+              ? mode
+              : mode === 'system' &&
+                  window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: dark)').matches === false
+                ? 'light'
+                : 'dark'
+
+          // 可见度 0~1 → 四档；老用户的 wallpaperDim 按 1-d 换算（与 prefs.ts 一致）
+          var op = typeof p.wallpaperOpacity === 'number' ? p.wallpaperOpacity : NaN
+          if (!isFinite(op) && typeof p.wallpaperDim === 'number') op = 1 - p.wallpaperDim
+          if (!isFinite(op)) op = 0.2
+          var wp = op < 0.25 ? '0' : op < 0.5 ? '1' : op < 0.75 ? '2' : '3'
+
+          var root = document.documentElement
+          root.setAttribute('data-style', s)
+          root.setAttribute('data-mode', resolved)
+          root.setAttribute('data-wallpaper', p.wallpaper ? '1' : '0')
+          root.setAttribute('data-wp', wp)
+          root.style.colorScheme = resolved
+
+          // 壳身份 / 形态 / 输入 / 方向先落到 <html>，首帧样式就不用等 Vue。
+          var w = window.innerWidth || 0
+          var h = window.innerHeight || 0
+          var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches
+          var form = (w >= h)
+            ? (Math.min(w, h) < 480 ? 'compact' : 'desktop')
+            : (Math.min(w, h) < 640 ? 'narrow' : 'compact')
+          root.setAttribute('data-shell', ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) ? 'tauri' : 'web')
+          root.setAttribute('data-form', form)
+          root.setAttribute('data-input', (fine ? 'key' : 'touch'))
+          root.setAttribute('data-orient', w >= h ? 'landscape' : 'portrait')
+
+          // 界面缩放偏好：根字号变了会整页重排，必须赶在首帧前写好，
+          // 否则 Vue 挂载时会先按基准字号画一帧再跳档。白名单与
+          // prefs.ts 的 UI_SCALES / getPrefs() 保持一致；1 不写属性。
+          // 手改 JSON 可能是数字字符串，先 Number() 再过白名单（与 getPrefs 同口径）。
+          var UI_SCALES = [0.9, 1, 1.1, 1.25]
+          var us = Number(p.uiScale)
+          if (us !== 1 && UI_SCALES.indexOf(us) !== -1) {
+            root.setAttribute('data-ui-scale', String(us))
+          }
+
+        } catch (e) {
+          /* 首帧脚本绝不抛错，否则整页白屏 */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

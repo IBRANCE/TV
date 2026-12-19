@@ -1,0 +1,124 @@
+# 最小 CI：三块互不依赖的检查，任何一块红了都不该发版。
+#
+# 为什么只跑这些：仓库里没有可用的端到端环境（需要真实源站 / WebKitGTK 运行态），
+# 所以 CI 只保证"能编译 + 类型检查 + 单测绿 + 分层不串"，端到端仍靠
+# site/docs/dev/testing.md 的验收清单。
+#
+# ## 为什么不监听 push 到 main
+#
+# 这几块在本地是同一组命令（`pnpm build` 本身就是 `vue-tsc --noEmit && vite build`、
+# `npx vitest run`、`node deploy/scripts/check-deps.mjs`、后端是 `javac`、
+# `server/drpy` 的 `npm test`），推 main 时本地
+# 必然已经跑过一遍，云端重放拿不到新信息。实测 2026-10-26 一天 push 触发 28 次、
+# 28/28 全绿、0 次拦下问题 —— 红了也已经推上去了，起不到门禁作用。
+#
+# 所以改成按需：有 PR 时自动跑（走 PR 流程即自动成为门禁），
+# 或者要单独验时在 Actions 页面手动 dispatch。发布门禁见 release.yml。
+name: ci
+
+on:
+  # ★ 限制到 main：不写 branches 时任何向任何分支开的 PR 都会跑（含 fork 来的）。
+  #   当前没有多分支 PR 流程，收紧只影响将来，对现状零副作用。
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  version:
+    name: 版本一致性（7 处）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ★ 这条原来只在 release.yml 的 plan 里跑，等于「打 tag 那一刻才发现版本没对齐」——
+      #   而版本号要同步 7 处，最容易漏的是 Cargo.lock（v0.9.16 就栽在这，
+      #   0.1 分钟就失败）。ci 现在很便宜且按需触发，提前跑一遍几乎零成本。
+      #   ubuntu 上能跑 pwsh（GitHub 托管 runner 自带），不需要 windows-latest。
+      - name: 校验
+        shell: bash
+        run: ./deploy/scripts/bump-version.sh --check
+
+  web:
+    name: 前端（构建 + 类型 + 单测）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 启用 pnpm
+        run: corepack enable
+      - name: 安装依赖
+        working-directory: client
+        run: pnpm install --frozen-lockfile
+      - name: 构建
+        working-directory: client
+        run: pnpm --filter @meow/web build
+      - name: 类型检查
+        working-directory: client/apps/web
+        run: npx vue-tsc --noEmit
+      # ★ 单测原来只在本地手跑（全量 *.test.ts），CI 不跑等于
+      #   这道门禁取决于"有没有人记得"。挂载冒烟（tests/views/）也在这一批里：
+      #   它对未知后端端点回 404、并按 method 匹配桩，页面「POST 改 GET」会当场红。
+      #   已安装依赖直接复用（vitest 是 @meow/web 的 devDependency），无需额外装包。
+      - name: 单元测试（vitest 全量）
+        working-directory: client/apps/web
+        run: npx vitest run
+      # ★ 分层依赖门禁（architecture.md 第九章）：routes/ 不 import ApiServer、
+      #   core/ 不 import routes、前端 api/ 不下依赖 stores/views/components 等。
+      #   纯 Node 零依赖；0=干净 1=有违规 2=脚本环境错误（0 个文件也算错，防空转假绿）。
+      #   --strict：stale 白名单同样按失败处理，防止修完违规后白名单继续静默放行。
+      - name: 分层依赖门禁
+        run: node deploy/scripts/check-deps.mjs --strict
+
+  backend:
+    name: 后端（javac）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 编译宿主
+        working-directory: server/host
+        run: |
+          mkdir -p classes
+          javac -encoding UTF-8 -cp 'libs/*' -d classes $(find src -name '*.java')
+      - name: 空壳站点表门禁
+        working-directory: server/host
+        run: python3 test_empty_shell_sites.py
+
+  # dex2jar 被裁到 13 个 jar（见 deploy/scripts/fetch-dex2jar.sh 的注释）。裁剪判据是
+  # "Dex2jarCmd 可达性"，静态判断可能漏；这里用真实 dex 夹具真跑一次转换：
+  # 少一个运行期需要的 jar 时症状是 ClassNotFoundException，只会在用户导入源包时炸。
+  dex2jar:
+    name: dex2jar 裁剪冒烟
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 缓存已裁剪的 dex2jar
+        uses: actions/cache@v4
+        with:
+          path: server/tools/dex2jar
+          key: dex2jar-${{ hashFiles('deploy/scripts/fetch-dex2jar.sh') }}
+      - name: 转换夹具
+        run: bash deploy/scripts/smoke-dex2jar.sh
+
+  drpy:
+    name: drpy 运行时（npm test）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 安装依赖
+        working-directory: server/drpy
+        run: npm ci --no-audit --no-fund
+      - name: 宿主契约测试（离线）
+        working-directory: server/drpy
+        run: npm test

@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "drpy 载荷契约。真源只有 server/drpy 一份；各端打包脚本都按本文件取文件集。",
+    "include/exclude 用 PowerShell 通配符语义：* 可以跨目录，所以 include 用 '*' 表示整棵树。",
+    "新增文件如果既没被 include 命中、也没被 exclude 明确排除，verify-payloads.sh 会 FAIL。"
+  ],
+  "id": "drpy",
+  "source": "server/drpy",
+  "include": [
+    "*"
+  ],
+  "exclude": [
+    "tests/*",
+    "node_modules/*",
+    "*__pycache__*",
+    ".git/*",
+    "*.log"
+  ],
+  "required": [
+    "server.js",
+    "worker.js",
+    "host.js",
+    "sync-http.js",
+    "sync-http-worker.js",
+    "park-engine.js",
+    "park-host.js",
+    "hgx-engine.js",
+    "hgx-host.js",
+    "drpy3-engine.js",
+    "lib/drpy3/drpy3.esm.min.js",
+    "lib/drpy3/drpy3-peer.js",
+    "lib/drpy3/drpy3-globals-capture.js",
+    "lib/drpy3/drpy-core-lite.min.js",
+    "lib/drpy3/package.json",
+    "package.json",
+    "package-lock.json",
+    "manifest.json"
+  ],
+  "compareExclude": [
+    "package-lock.json"
+  ],
+  "artifact": [
+    "drpy-*.zip",
+    "*_drpy_*.zip"
+  ]
+}

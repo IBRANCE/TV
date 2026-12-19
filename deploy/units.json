@@ -1,0 +1,86 @@
+{
+  "_comment": [
+    "构建单元的唯一真源。本地脚本与 .github/workflows 都读这个文件。",
+    "加一个构建单元 = 改这一个文件，不要再去改脚本数组、workflow 步骤、文档枚举。",
+    "当前目标平台只有 Linux x86_64 桌面版；脚本一律是 Linux .sh。",
+    "改完跑 ./deploy/scripts/verify.sh --fast 自检（纯 bash，不需要 PowerShell）。"
+  ],
+  "chains": {
+    "_comment": "Linux 单链：唯一目标。CI 与本地 release-linux.sh 按这里调用。",
+    "pc_linux": {
+      "script": "client/apps/desktop/build-linux.sh",
+      "args": [],
+      "runner": "ubuntu",
+      "why_ubuntu": "Tauri + WebKitGTK；出 Linux 原生 deb。运行时依赖系统 java（不打包 jre），插件由 build-plugin-*.sh 产出"
+    }
+  },
+  "plugins": [
+    {
+      "id": "apiserver",
+      "chain": "plugins",
+      "script": "server/build-plugin-linux.sh",
+      "required": true,
+      "payload": "",
+      "payloadWhy": "Java 全量编译；dist 资源由构建脚本按资源类型复制",
+      "why": "后端插件（fat jar + VERSION），缺了桌面端没有后端"
+    },
+    {
+      "id": "node",
+      "chain": "plugins",
+      "script": "server/build-plugin-node-linux.sh",
+      "required": true,
+      "payload": "",
+      "payloadWhy": "单文件工具（node 可执行文件）+ 生成的 manifest.json，无源码文件集",
+      "why": "drpy / 弹幕插件所需的 Node 运行时；构建机需要 Node 22+"
+    },
+    {
+      "id": "danmu",
+      "chain": "plugins",
+      "script": "server/build-plugin-danmu-linux.sh",
+      "required": false,
+      "payload": "danmu",
+      "needs": "",
+      "requiresPlugins": [
+        "node"
+      ],
+      "why": "上游源码不随公开库分发；公开构建跳过，不阻断其它插件",
+      "note": "AGPL-3.0 上游源码不随公开库分发；未安装时应用用内置爱奇艺/腾讯直连（播放不受影响）。需要本机增强时按 server/plugin-manifests/README-danmu-api.md 自行构建。"
+    },
+    {
+      "id": "drpy",
+      "chain": "plugins",
+      "script": "server/build-plugin-drpy-linux.sh",
+      "required": true,
+      "payload": "drpy",
+      "requiresPlugins": [
+        "node"
+      ],
+      "why": "drpy/Node 运行时，200+ 个 .js 源依赖它"
+    },
+    {
+      "id": "pyrt",
+      "chain": "plugins",
+      "script": "server/build-plugin-pyrt-linux.sh",
+      "required": false,
+      "payload": "pyrt",
+      "why": "Python 源运行时（.py 本地执行 + .js 转发 drpy）；构建机没有 python 时跳过，不影响 .js/.jar 源"
+    },
+    {
+      "id": "ffmpeg",
+      "chain": "plugins",
+      "script": "server/build-plugin-ffmpeg-linux.sh",
+      "required": false,
+      "payload": "",
+      "payloadWhy": "单文件工具（ffmpeg），无源码文件集",
+      "why": "需联网下载 Linux 静态版 ffmpeg（约 80MB）；失败不阻断"
+    }
+  ],
+  "index": {
+    "script": "server/build-release-linux.sh",
+    "why": "把 build/plugins/ 打成 zip 并生成 packages.json（含 sha256）"
+  },
+  "version": {
+    "script": "deploy/scripts/bump-version.sh",
+    "why": "版本号 7 处一次改齐（纯 bash，不需要 PowerShell）"
+  }
+}

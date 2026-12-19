@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "pyrt 载荷契约。scripts/py 是私有源内容，按设计不进任何分发包；",
+    "新增运行期模块放在 server/pyrt 根目录或 scripts/base 下会被自动带入。",
+    "manifest.json 由构建脚本生成，只校验存在，不比较内容。"
+  ],
+  "id": "pyrt",
+  "optionalArtifact": true,
+  "source": "server/pyrt",
+  "include": [
+    "*"
+  ],
+  "exclude": [
+    "tests/*",
+    "scripts/py/*",
+    "*__pycache__*",
+    "*.pyc",
+    "*.log"
+  ],
+  "required": [
+    "pyrt.py",
+    "scripts/base/__init__.py",
+    "scripts/base/spider.py",
+    "manifest.json"
+  ],
+  "artifact": [
+    "pyrt-*.zip",
+    "*_pyrt_*.zip"
+  ]
+}

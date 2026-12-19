@@ -1,0 +1,396 @@
+/**
+ * 品牌配色取自 client/apps/web/src/styles/tokens.css 的 Material 主题：
+ * 主色 #03DAC5，浅色模式压暗到 #00897B 保证正文对比度。
+ *
+ * 首页（HomePage.vue 及其子组件）使用 --mw-* 这一组变量；
+ * 文档页继续沿用 VitePress 的 --vp-* 变量，两套在下面的 :root/.dark 里各配一次。
+ */
+
+:root {
+  /* ── VitePress 品牌色（浅色） ───────────────── */
+  --vp-c-brand-1: #00897b;
+  --vp-c-brand-2: #00a896;
+  --vp-c-brand-3: #03dac5;
+  --vp-c-brand-soft: rgba(3, 218, 197, 0.14);
+
+  --vp-nav-bg-color: rgba(247, 250, 251, 0.78);
+  --vp-sidebar-bg-color: var(--vp-c-bg);
+
+  /* ── 首页视觉变量（浅色） ──────────────────── */
+  --mw-bg: #f7fafb;
+  --mw-panel: rgba(8, 30, 34, 0.035);
+  --mw-panel-flat: rgba(255, 255, 255, 0.62);
+  --mw-panel-hover: rgba(8, 30, 34, 0.06);
+  --mw-line: rgba(8, 30, 34, 0.1);
+  --mw-line-strong: rgba(0, 137, 123, 0.42);
+  --mw-text: #0c1a1e;
+  --mw-text-2: #4a5c63;
+  --mw-text-3: #7b8b91;
+  --mw-cyan: #00897b;
+  --mw-violet: #6d4aff;
+  --mw-glow-a: rgba(3, 218, 197, 0.2);
+  --mw-glow-b: rgba(124, 92, 255, 0.14);
+  --mw-grid-line: rgba(8, 30, 34, 0.055);
+  --mw-icon-bg: rgba(0, 137, 123, 0.08);
+  --mw-code-bg: rgba(8, 30, 34, 0.05);
+  --mw-chrome-bg: rgba(8, 30, 34, 0.04);
+  --mw-section-alt-bg: rgba(8, 30, 34, 0.038);
+  --mw-grad-1: #10232a;
+  --mw-grad-2: #00897b;
+  --mw-grad-3: #5b3df5;
+  --mw-cursor-glow: rgba(0, 137, 123, 0.055);
+  --mw-cursor-blend: normal;
+  --mw-noise-opacity: 0.05;
+  --mw-spot: rgba(0, 137, 123, 0.09);
+}
+
+.dark {
+  --vp-c-brand-1: #4ff0dd;
+  --vp-c-brand-2: #03dac5;
+  --vp-c-brand-3: #02b3a2;
+  --vp-c-brand-soft: rgba(3, 218, 197, 0.18);
+
+  --vp-nav-bg-color: rgba(5, 8, 12, 0.72);
+  --vp-sidebar-bg-color: var(--vp-c-bg);
+
+  --mw-bg: #05080c;
+  --mw-panel: rgba(255, 255, 255, 0.035);
+  --mw-panel-flat: rgba(255, 255, 255, 0.018);
+  --mw-panel-hover: rgba(255, 255, 255, 0.06);
+  --mw-line: rgba(255, 255, 255, 0.09);
+  --mw-line-strong: rgba(3, 218, 197, 0.42);
+  --mw-text: #e9f2f4;
+  --mw-text-2: #98a8b0;
+  --mw-text-3: #6b7c84;
+  --mw-cyan: #03dac5;
+  --mw-violet: #8b6dff;
+  --mw-glow-a: rgba(3, 218, 197, 0.16);
+  --mw-glow-b: rgba(124, 92, 255, 0.15);
+  --mw-grid-line: rgba(255, 255, 255, 0.05);
+  --mw-icon-bg: rgba(3, 218, 197, 0.09);
+  --mw-code-bg: rgba(0, 0, 0, 0.35);
+  --mw-chrome-bg: rgba(255, 255, 255, 0.025);
+  --mw-section-alt-bg: rgba(255, 255, 255, 0.032);
+  --mw-grad-1: #eafffb;
+  --mw-grad-2: #03dac5;
+  --mw-grad-3: #9d8bff;
+  --mw-cursor-glow: rgba(3, 218, 197, 0.075);
+  --mw-cursor-blend: screen;
+  --mw-noise-opacity: 0.035;
+  --mw-spot: rgba(3, 218, 197, 0.13);
+}
+
+/* ── 首页容器：layout: page 默认收窄到文档宽度，这里放开 ───── */
+.VPPage .vp-doc,
+.VPPage .container,
+.VPPage .content {
+  max-width: none !important;
+  padding: 0 !important;
+}
+
+.VPPage {
+  padding-bottom: 0 !important;
+}
+
+/* ── 全局观感 ───────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--vp-c-bg);
+}
+
+/* 导航栏玻璃效果（VitePress 自己处理滚动后的背景，这里只加模糊） */
+.VPNavBar {
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+/*
+ * 文档页（has-sidebar）的深色底默认只画在 content-body 上：VitePress 把
+ * content 从 sidebar 宽度处起算，于是深色底只出现在"中间一段"，左侧栏和
+ * 右留白露底（实测 1600 宽时底从 x=352 才开始）。滚动前(.top)也一样。
+ * 这里改成整行铺满、content-body 透明，底部分隔线也拉通到左边缘。
+ * 注：VitePress 自身规则是 scoped 的（含 [data-v] 属性，特异度到 0,5,0），
+ * 普通类名覆盖不动，用 #app 前缀提权。
+ */
+@media (min-width: 960px) {
+  #app .VPNavBar.has-sidebar {
+    background-color: var(--vp-nav-bg-color);
+  }
+
+  #app .VPNavBar.has-sidebar .content-body {
+    background-color: transparent;
+  }
+
+  #app .VPNavBar.has-sidebar .divider {
+    padding-left: 0;
+  }
+}
+
+.VPNavBar .divider {
+  background-color: var(--mw-line);
+}
+
+/* GitHub 入口已合并进 NavGithub 的「星标」胶囊；默认图标让位，
+   竖屏抽屉里的社交图标也由底部星标行替代（只保留一个 GitHub 入口） */
+.VPNavBar .VPNavBarSocialLinks,
+.VPNavScreen .VPNavScreenSocialLinks {
+  display: none;
+}
+
+/*
+ * 平板竖屏（768–1023）：VitePress 默认 768 起就摊开整排菜单，
+ * 实测 834 宽时「菜单 + 星标胶囊 + 版本 + 主题开关」会溢出到视口外
+ * （胶囊右缘 835 > 834）。这一段沿用手机布局：汉堡 + 抽屉，
+ * 星标数在抽屉底部（NavGithub 的 menu 变体，替代社交图标）。
+ */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .VPNavBar .VPNavBarHamburger {
+    display: flex;
+  }
+
+  .VPNavBar .VPNavBarMenu {
+    display: none;
+  }
+
+  /* VitePress 在 ≥768 给抽屉根节点写了 display:none（scoped，特异度 0,2,0），
+     单类选择器压不住；用 id 提权，否则汉堡能点开但抽屉是空的（实测宽度 0）。 */
+  #VPNavScreen {
+    display: block;
+  }
+
+  /* 抽屉内容列默认 max-width:288px（按手机宽度设计的），平板整屏时偏窄，
+     居中留白过多；这一段是自定义布局，放宽到 480。 */
+  #VPNavScreen .container {
+    max-width: 480px;
+  }
+}
+
+/* 正文里的表格与代码块圆角化 */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.vp-doc tr:nth-child(2n) {
+  background-color: var(--mw-panel);
+}
+
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--mw-line);
+  border-radius: 12px;
+}
+
+.vp-doc div[class*='language-'] > span.lang {
+  color: var(--mw-text-3);
+}
+
+.vp-doc img {
+  border-radius: 10px;
+  /* 截图都带 width/height 属性预留版面；收缩时高度按比例重算，防变形 */
+  height: auto;
+  /* 点击放大（ImageZoom.vue）；被链接包住或太小的图不接管 */
+  cursor: zoom-in;
+}
+
+/* 竖屏手机截图：限制宽度并居中，避免按内容宽度铺满 */
+.vp-doc img.mw-phone {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  margin: 12px auto;
+}
+
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+
+/* 侧边栏与正文的分隔更轻 */
+.VPSidebar {
+  border-right: 1px solid var(--mw-line);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: var(--mw-line-strong);
+}
+
+::selection {
+  background: rgba(3, 218, 197, 0.26);
+}
+
+/* 文档页内容淡入 */
+.VPDoc .content-container {
+  animation: mw-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mw-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .VPDoc .content-container {
+    animation: none;
+  }
+}
+
+/* 资产清单表：文件列最长，等宽文件名按内容比例分配必然挤成「>.apk」孤行，
+   这里按角色固定列宽（下载页下载与版本）。 */
+.mw-assets table {
+  table-layout: fixed;
+}
+
+.mw-assets th:nth-child(1),
+.mw-assets td:nth-child(1) {
+  width: 58%;
+}
+
+/* 窄屏表格可横向滚动 */
+@media (max-width: 640px) {
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* 版本徽标在标题行里不要撑高行距 */
+.vp-doc h1 .meow-version,
+.vp-doc h2 .meow-version {
+  transform: translateY(-2px);
+}
+
+
+/* 架构图的悬停聚焦、配色、流光都已收在 KernelDiagram.vue 的 scoped 样式里。
+   这里不要再写 :has() 全局规则——旧的 kw-wire-web/pc/tv 类已不存在，
+   且那条 `.kw-diagram:has(.kw-node:hover) .kw-wire { opacity:.12 }` 会把
+   当前聚焦链路的底虚线也一起压暗，与新组件的 is-dim 逻辑打架。 */
+
+
+/* 公开站不再挂背景音乐播放器，VitePress 自带「返回顶部」贴右下角即可 */
+.VPBackToTop {
+  bottom: 24px !important;
+}
+
+
+/* ───────────────────────────────────────────────────────────────
+   更新日志：时间轴
+   版本号仍用 ## 标题（右侧「本页目录」靠它），日期是标题下方的小字；
+   左侧轨道的「节点 + 竖线」全部由下面这些伪元素画出来。
+   ─────────────────────────────────────────────────────────────── */
+.changelog-page .vp-doc h2 {
+  position: relative;
+  margin: 2.2rem 0 0.15rem;
+  padding: 0 0 0 2.05rem;
+  border-top: none;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.changelog-page .vp-doc h2::before {
+  content: '';
+  position: absolute;
+  left: 0.24rem;
+  top: 50%;
+  width: 0.68rem;
+  height: 0.68rem;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 4px var(--vp-c-bg), 0 0 0 5px var(--vp-c-divider);
+}
+
+.changelog-page .cl-date {
+  position: relative;
+  margin: 0 0 0.55rem;
+  padding-left: 2.05rem;
+  font-size: 0.8rem;
+  color: var(--vp-c-text-2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.changelog-page .cl-date::before {
+  content: '';
+  position: absolute;
+  left: 0.57rem;
+  top: -0.15rem;
+  bottom: -0.8rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--vp-c-divider);
+}
+
+.changelog-page .vp-doc h2 + p.cl-date + ol,
+.changelog-page .vp-doc h2 + ol {
+  position: relative;
+  margin: 0 0 0.3rem;
+  padding-left: 2.05rem;
+}
+
+.changelog-page .vp-doc h2 + p.cl-date + ol::before,
+.changelog-page .vp-doc h2 + ol::before {
+  content: '';
+  position: absolute;
+  left: 0.57rem;
+  top: -0.2rem;
+  bottom: 0.55rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--vp-c-divider);
+}
+
+.changelog-page .vp-doc h2 + p.cl-date + ol > li,
+.changelog-page .vp-doc h2 + ol > li {
+  margin: 0.3rem 0;
+}
+
+.changelog-page .vp-doc h2 > a:not(.header-anchor) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.changelog-page .vp-doc h2 > a:not(.header-anchor):hover {
+  color: var(--vp-c-brand-1);
+}
+
+.changelog-page .vp-doc h2 > a:not(.header-anchor)::after {
+  content: '↗';
+  margin-left: 0.35rem;
+  font-size: 0.72em;
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 640px) {
+  .changelog-page .vp-doc h2 {
+    margin-top: 1.8rem;
+    font-size: 1.18rem;
+  }
+}

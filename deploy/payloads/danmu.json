@@ -1,0 +1,48 @@
+{
+  "_comment": [
+    "danmu 插件来自不入库的上游源码（research/upstream/danmu_api）。",
+    "源码不存在时 verify-payloads.sh 只提示跳过，不阻断公开构建；存在时才做覆盖与产物对账。",
+    "上游的服务代码在 danmu_api/ 子目录；上游源码不入库，公开构建跳过；不要用旧载荷逐字节比对。"
+  ],
+  "id": "danmu",
+  "optionalSource": true,
+  "source": "research/upstream/danmu_api",
+  "include": [
+    "*"
+  ],
+  "exclude": [
+    "node_modules/*",
+    "node-functions",
+    "node-functions/*",
+    "netlify",
+    "netlify/*",
+    "forward",
+    "forward/*",
+    "test",
+    "test/*",
+    "tests",
+    "tests/*",
+    "vercel.json",
+    "netlify.toml",
+    "wrangler.toml",
+    "edgeone.json",
+    ".git/*",
+    ".*",
+    ".*/*",
+    "*__pycache__*",
+    "*.log"
+  ],
+  "required": [
+    "danmu_api/server.js",
+    "danmu_api/utils/server-listen-util.js",
+    "package.json",
+    "manifest.json"
+  ],
+  "artifact": [
+    "danmu-api-*.zip",
+    "*_danmu_api_*.zip"
+  ],
+  "compareExclude": [
+    "danmu_api/utils/server-listen-util.js"
+  ]
+}

@@ -1,0 +1,281 @@
+/* 自动生成，勿手改。生成器：scripts/gen-legacy-css.mjs
+ *
+ * 来源：构建产物里所有用逻辑属性 / gap / aspect-ratio 的类
+ * （对应的 Chrome 版本依次是 87 / 84 / 88）。
+ * 手写清单会漏档位——这份是从产物里抠出来的，产物有的一定覆盖。
+ *
+ * ★ 响应式变体（.sm:px-6）的兜底必须包在**同样的 @media** 里。
+ *   展开到全局会让窄屏上拿到宽屏的间距，方向反着错。
+ */
+
+/* ── 逻辑属性 → 物理属性 ── */
+html[data-legacy-css='1'] .narrow-tabbar[data-v-a8c2e3aa]:before { top: 0; right: 0; }
+html[data-legacy-css='1'] .app-header:before { top: 0; right: 0; }
+html[data-legacy-css='1'] .inset-0 { top: 0; right: 0; }
+html[data-legacy-css='1'] .inset-x-0 { left: 0; right: 0; }
+html[data-legacy-css='1'] .inset-x-1 { left: 0.25rem; right: 0.25rem; }
+html[data-legacy-css='1'] .inset-y-0 { top: 0; bottom: 0; }
+html[data-legacy-css='1'] .-mx-1:not([class*="ml-"]) { margin-left: -0.25rem; }
+html[data-legacy-css='1'] .-mx-1:not([class*="mr-"]) { margin-right: -0.25rem; }
+html[data-legacy-css='1'] .-mx-2:not([class*="ml-"]) { margin-left: -0.5rem; }
+html[data-legacy-css='1'] .-mx-2:not([class*="mr-"]) { margin-right: -0.5rem; }
+html[data-legacy-css='1'] .-mx-3:not([class*="ml-"]) { margin-left: -0.75rem; }
+html[data-legacy-css='1'] .-mx-3:not([class*="mr-"]) { margin-right: -0.75rem; }
+html[data-legacy-css='1'] .-mx-4:not([class*="ml-"]) { margin-left: -1rem; }
+html[data-legacy-css='1'] .-mx-4:not([class*="mr-"]) { margin-right: -1rem; }
+html[data-legacy-css='1'] .-mx-6:not([class*="ml-"]) { margin-left: -1.5rem; }
+html[data-legacy-css='1'] .-mx-6:not([class*="mr-"]) { margin-right: -1.5rem; }
+html[data-legacy-css='1'] .mx-0\.5:not([class*="ml-"]) { margin-left: 0.125rem; }
+html[data-legacy-css='1'] .mx-0\.5:not([class*="mr-"]) { margin-right: 0.125rem; }
+html[data-legacy-css='1'] .mx-1:not([class*="ml-"]) { margin-left: 0.25rem; }
+html[data-legacy-css='1'] .mx-1:not([class*="mr-"]) { margin-right: 0.25rem; }
+html[data-legacy-css='1'] .mx-2:not([class*="ml-"]) { margin-left: 0.5rem; }
+html[data-legacy-css='1'] .mx-2:not([class*="mr-"]) { margin-right: 0.5rem; }
+html[data-legacy-css='1'] .mx-auto:not([class*="ml-"]) { margin-left: auto; }
+html[data-legacy-css='1'] .mx-auto:not([class*="mr-"]) { margin-right: auto; }
+html[data-legacy-css='1'] .-my-3:not([class*="mt-"]) { margin-top: -0.75rem; }
+html[data-legacy-css='1'] .-my-3:not([class*="mb-"]) { margin-bottom: -0.75rem; }
+html[data-legacy-css='1'] .my-1:not([class*="mt-"]) { margin-top: 0.25rem; }
+html[data-legacy-css='1'] .my-1:not([class*="mb-"]) { margin-bottom: 0.25rem; }
+html[data-legacy-css='1'] .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+html[data-legacy-css='1'] .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+html[data-legacy-css='1'] .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+html[data-legacy-css='1'] .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+html[data-legacy-css='1'] .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+html[data-legacy-css='1'] .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+html[data-legacy-css='1'] .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+html[data-legacy-css='1'] .px-4 { padding-left: 1rem; padding-right: 1rem; }
+html[data-legacy-css='1'] .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+html[data-legacy-css='1'] .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+html[data-legacy-css='1'] .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+html[data-legacy-css='1'] .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+html[data-legacy-css='1'] .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+html[data-legacy-css='1'] .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+html[data-legacy-css='1'] .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+html[data-legacy-css='1'] .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+html[data-legacy-css='1'] .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+html[data-legacy-css='1'] .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+html[data-legacy-css='1'] .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+html[data-legacy-css='1'] .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+html[data-legacy-css='1'] .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+html[data-legacy-css='1'] .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+html[data-legacy-css='1'] .py-20 { padding-top: 5rem; padding-bottom: 5rem; }
+html[data-legacy-css='1'] .py-24 { padding-top: 6rem; padding-bottom: 6rem; }
+html[data-legacy-css='1'] .py-\[7px\] { padding-top: 7px; padding-bottom: 7px; }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:-mx-3:not([class*="ml-"]) { margin-left: -0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:-mx-3:not([class*="mr-"]) { margin-right: -0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:my-0:not([class*="mt-"]) { margin-top: 0; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:my-0:not([class*="mb-"]) { margin-bottom: 0; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:px-1 { padding-left: 0.25rem; padding-right: 0.25rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:px-4 { padding-left: 1rem; padding-right: 1rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-4 { padding-top: 1rem; padding-bottom: 1rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] .max-sm\:py-16 { padding-top: 4rem; padding-bottom: 4rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] .sm\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] .sm\:px-4 { padding-left: 1rem; padding-right: 1rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] .sm\:py-4 { padding-top: 1rem; padding-bottom: 1rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] .md\:inset-y-0 { top: 0; bottom: 0; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] .md\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] .md\:py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; } }
+@media (min-width:1024px) { html[data-legacy-css='1'] .wide\:px-1 { padding-left: 0.25rem; padding-right: 0.25rem; } }
+@media (pointer:coarse) and (orientation:landscape) { html[data-legacy-css='1'] .wide\:px-1 { padding-left: 0.25rem; padding-right: 0.25rem; } }
+@media (min-width:1024px) { html[data-legacy-css='1'] .wide\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; } }
+@media (pointer:coarse) and (orientation:landscape) { html[data-legacy-css='1'] .wide\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; } }
+html[data-legacy-css='1'] .poster-badge--score { top: .375rem .375rem auto auto; right: .375rem .375rem auto auto; }
+html[data-legacy-css='1'] .glass-dialog:before { top: 0; right: 0; }
+
+/* ── flex gap → 后代 margin ──
+ * ★ 容器判定用属性选择器（[class*="flex"] 等），不能用 .flex 工具类：
+ *   2026-11-12 投影仪实测——详情页容器是 `sm:flex sm:flex-row lg:gap-5`，
+ *   display 来自**带断点前缀的** sm:flex，`.flex` 根本不在 class 里，
+ *   所以 `.flex.gap-*` 的选择器一条都不匹配 → 间距照样是 0。
+ *   改成 [class*="flex"] 后，sm:flex / md:flex / flex-col / flex-wrap 全覆盖。
+ * 排除 grid：grid 的 gap 在 Chromium 66 是支持的，加 margin 会叠加双倍间距。
+ * flex-wrap 容器：换行后相邻兄弟会把每行首元素顶偏，改为"每子项都带 margin"。
+ */
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).menu-item[data-v-234093ad] > * + * { margin-left: .5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).menu-item[data-v-234093ad] > * + * { margin-top: .5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).menu-item[data-v-234093ad] > * { margin-right: .5rem; margin-bottom: .5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).mtb-item[data-v-a8c2e3aa] > * + * { margin-left: 3px; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).mtb-item[data-v-a8c2e3aa] > * + * { margin-top: 3px; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).mtb-item[data-v-a8c2e3aa] > * { margin-right: 3px; margin-bottom: 3px; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).tile > * + * { margin-left: .75rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).tile > * + * { margin-top: .75rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).tile > * { margin-right: .75rem; margin-bottom: .75rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).set-head > * + * { margin-left: .5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).set-head > * + * { margin-top: .5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).set-head > * { margin-right: .5rem; margin-bottom: .5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).poster-grid > * + * { margin-left: 2rem 1rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).poster-grid > * + * { margin-top: 2rem 1rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).poster-grid > * { margin-right: 2rem 1rem; margin-bottom: 2rem 1rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).set-grid > * + * { margin-left: .625rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).set-grid > * + * { margin-top: .625rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).set-grid > * { margin-right: .625rem; margin-bottom: .625rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).set-sub > * + * { margin-left: .5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).set-sub > * + * { margin-top: .5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).set-sub > * { margin-right: .5rem; margin-bottom: .5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-0\.5 > * + * { margin-left: 0.125rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-0\.5 > * + * { margin-top: 0.125rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-0\.5 > * { margin-right: 0.125rem; margin-bottom: 0.125rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-1 > * + * { margin-left: 0.25rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-1 > * + * { margin-top: 0.25rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-1 > * { margin-right: 0.25rem; margin-bottom: 0.25rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-1\.5 > * + * { margin-left: 0.375rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-1\.5 > * + * { margin-top: 0.375rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-1\.5 > * { margin-right: 0.375rem; margin-bottom: 0.375rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-2 > * + * { margin-left: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-2 > * + * { margin-top: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-2 > * { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-2\.5 > * + * { margin-left: 0.625rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-2\.5 > * + * { margin-top: 0.625rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-2\.5 > * { margin-right: 0.625rem; margin-bottom: 0.625rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-3 > * + * { margin-left: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-3 > * + * { margin-top: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-3 > * { margin-right: 0.75rem; margin-bottom: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-4 > * + * { margin-left: 1rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-4 > * + * { margin-top: 1rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-4 > * { margin-right: 1rem; margin-bottom: 1rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-5 > * + * { margin-left: 1.25rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-5 > * + * { margin-top: 1.25rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-5 > * { margin-right: 1.25rem; margin-bottom: 1.25rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-6 > * + * { margin-left: 1.5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-6 > * + * { margin-top: 1.5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-6 > * { margin-right: 1.5rem; margin-bottom: 1.5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-8 > * + * { margin-left: 2rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-8 > * + * { margin-top: 2rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-8 > * { margin-right: 2rem; margin-bottom: 2rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-\[3px\] > * + * { margin-left: 3px; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-\[3px\] > * + * { margin-top: 3px; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-\[3px\] > * { margin-right: 3px; margin-bottom: 3px; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-px > * + * { margin-left: 1px; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-px > * + * { margin-top: 1px; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-px > * { margin-right: 1px; margin-bottom: 1px; }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-1\.5 > * + * { margin-left: 0.375rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-1\.5 > * + * { margin-top: 0.375rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-1\.5 > * { margin-right: 0.375rem; margin-bottom: 0.375rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-2 > * + * { margin-left: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-2 > * + * { margin-top: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-2 > * { margin-right: 0.5rem; margin-bottom: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-2\.5 > * + * { margin-left: 0.625rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-2\.5 > * + * { margin-top: 0.625rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-2\.5 > * { margin-right: 0.625rem; margin-bottom: 0.625rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-4 > * + * { margin-left: 1rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-4 > * + * { margin-top: 1rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-4 > * { margin-right: 1rem; margin-bottom: 1rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-6 > * + * { margin-left: 1.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-6 > * + * { margin-top: 1.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-6 > * { margin-right: 1.5rem; margin-bottom: 1.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).sm\:gap-2 > * + * { margin-left: 0.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).sm\:gap-2 > * + * { margin-top: 0.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).sm\:gap-2 > * { margin-right: 0.5rem; margin-bottom: 0.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).sm\:gap-3 > * + * { margin-left: 0.75rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).sm\:gap-3 > * + * { margin-top: 0.75rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).sm\:gap-3 > * { margin-right: 0.75rem; margin-bottom: 0.75rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).sm\:gap-6 > * + * { margin-left: 1.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).sm\:gap-6 > * + * { margin-top: 1.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).sm\:gap-6 > * { margin-right: 1.5rem; margin-bottom: 1.5rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).sm\:gap-8 > * + * { margin-left: 2rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).sm\:gap-8 > * + * { margin-top: 2rem; } }
+@media (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).sm\:gap-8 > * { margin-right: 2rem; margin-bottom: 2rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).md\:gap-1 > * + * { margin-left: 0.25rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).md\:gap-1 > * + * { margin-top: 0.25rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).md\:gap-1 > * { margin-right: 0.25rem; margin-bottom: 0.25rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).md\:gap-2 > * + * { margin-left: 0.5rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).md\:gap-2 > * + * { margin-top: 0.5rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).md\:gap-2 > * { margin-right: 0.5rem; margin-bottom: 0.5rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).md\:gap-5 > * + * { margin-left: 1.25rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).md\:gap-5 > * + * { margin-top: 1.25rem; } }
+@media (min-width:48rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).md\:gap-5 > * { margin-right: 1.25rem; margin-bottom: 1.25rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).lg\:gap-5 > * + * { margin-left: 1.25rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).lg\:gap-5 > * + * { margin-top: 1.25rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).lg\:gap-5 > * { margin-right: 1.25rem; margin-bottom: 1.25rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).lg\:gap-10 > * + * { margin-left: 2.5rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).lg\:gap-10 > * + * { margin-top: 2.5rem; } }
+@media (min-width:64rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).lg\:gap-10 > * { margin-right: 2.5rem; margin-bottom: 2.5rem; } }
+@media (min-width:1024px) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).wide\:gap-6 > * + * { margin-left: 1.5rem; } }
+@media (min-width:1024px) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).wide\:gap-6 > * + * { margin-top: 1.5rem; } }
+@media (min-width:1024px) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).wide\:gap-6 > * { margin-right: 1.5rem; margin-bottom: 1.5rem; } }
+@media (pointer:coarse) and (orientation:landscape) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).wide\:gap-6 > * + * { margin-left: 1.5rem; } }
+@media (pointer:coarse) and (orientation:landscape) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).wide\:gap-6 > * + * { margin-top: 1.5rem; } }
+@media (pointer:coarse) and (orientation:landscape) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).wide\:gap-6 > * { margin-right: 1.5rem; margin-bottom: 1.5rem; } }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).set-btn > * + * { margin-left: .375rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).set-btn > * + * { margin-top: .375rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).set-btn > * { margin-right: .375rem; margin-bottom: .375rem; }
+
+/* ── gap-x / gap-y（产物是 column-gap / row-gap）──
+ * ★ 只按主轴补：gap-x 只给 flex-row 的 margin-left，gap-y 只给 flex-col 的 margin-top。
+ *   交叉轴（flex-col 的横向 gap）与换行后的行间距用 margin 表达不了，跳过。
+ */
+@media (max-height:520px) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).poster-grid > * + * { margin-top: 1.125rem; } }
+@media (max-height:520px) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).poster-grid > * { margin-bottom: 1.125rem; } }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-x-2 > * + * { margin-left: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-x-2 > * { margin-right: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-x-3 > * + * { margin-left: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-x-3 > * { margin-right: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-x-4 > * + * { margin-left: 1rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-x-4 > * { margin-right: 1rem; }
+html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).gap-x-6 > * + * { margin-left: 1.5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-x-6 > * { margin-right: 1.5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-0\.5 > * + * { margin-top: 0.125rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-0\.5 > * { margin-bottom: 0.125rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-1 > * + * { margin-top: 0.25rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-1 > * { margin-bottom: 0.25rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-1\.5 > * + * { margin-top: 0.375rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-1\.5 > * { margin-bottom: 0.375rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-2 > * + * { margin-top: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-2 > * { margin-bottom: 0.5rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-3 > * + * { margin-top: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-3 > * { margin-bottom: 0.75rem; }
+html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).gap-y-5 > * + * { margin-top: 1.25rem; }
+html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).gap-y-5 > * { margin-bottom: 1.25rem; }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-x-2 > * + * { margin-left: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-x-2 > * { margin-right: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex"]:not([class*="flex-col"]):not([class*="flex-wrap"]):not([class*="grid"]).max-sm\:gap-x-3 > * + * { margin-left: 0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-x-3 > * { margin-right: 0.75rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-y-1 > * + * { margin-top: 0.25rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-y-1 > * { margin-bottom: 0.25rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-col"]:not([class*="grid"]).max-sm\:gap-y-2 > * + * { margin-top: 0.5rem; } }
+@media not all and (min-width:40rem) { html[data-legacy-css='1'] [class*="flex-wrap"]:not([class*="grid"]).max-sm\:gap-y-2 > * { margin-bottom: 0.5rem; } }
+
+/* ── space-y / space-x（margin-block/inline-start，需 Chrome 87）── */
+
+/* ── aspect-ratio → padding-top 占位 ──
+ * 只给"未定位"的子元素补，避免把底部渐变（h-16）拉满整图 ——
+ * 那样会让所有海报发暗（实测踩过）。
+ *
+ * ★★ 这条降级对「固定宽的 flex 子项」是错的，必须另给固定高度。
+ *   `padding-top: 56.25%` 的百分比相对**父容器宽度**算，不是自身宽度。
+ *   实测（2026-10-30 投影仪 Chrome 66）：壁纸卡片是 `w-[8.5rem]` 的
+ *   flex 子项、父容器宽 900px+ → padding-top 算出 510px，
+ *   卡片被拉成 153×511（应 153×86），底部文字被推出屏幕。
+ *   判据：元素若带 `w-[Nrem]` 这类固定宽，直接在模板里补
+ *   `h-[N×比例]`，不要只依赖本文件的 padding-top 占位。
+ */
+html[data-legacy-css='1'] .aspect-\[2\/3\]:not([class*="h-["]) { position: relative; height: 0; padding-top: 150%; }
+html[data-legacy-css='1'] .aspect-\[2\/3\]:not([class*="h-["]) > :not(.absolute):not(.fixed):not(.poster-badge) { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+html[data-legacy-css='1'] .aspect-square:not([class*="h-["]) { position: relative; height: 0; padding-top: 100%; }
+html[data-legacy-css='1'] .aspect-square:not([class*="h-["]) > :not(.absolute):not(.fixed):not(.poster-badge) { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+html[data-legacy-css='1'] .aspect-video:not([class*="h-["]) { position: relative; height: 0; padding-top: 56.25%; }
+html[data-legacy-css='1'] .aspect-video:not([class*="h-["]) > :not(.absolute):not(.fixed):not(.poster-badge) { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+/* ── rotate 独立属性 → transform（Chrome 104 才有 rotate）──
+ * ★ 用 transform 而不是重写 rotate：老内核只认 transform。
+ *   只对"纯 rotate 类"生成——若元素还带 translate / scale，
+ *   它们也走 transform，这里的兜底会把位移/缩放一起覆盖掉。
+ */
+html[data-legacy-css='1'] .-rotate-90 { transform: rotate(-90deg); }
+html[data-legacy-css='1'] .rotate-90 { transform: rotate(90deg); }
+html[data-legacy-css='1'] .rotate-180 { transform: rotate(180deg); }
+
+/* ── inset 简写 ── */
+html[data-legacy-css='1'] .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }

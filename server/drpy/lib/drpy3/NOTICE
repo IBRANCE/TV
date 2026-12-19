@@ -1,0 +1,18 @@
+drpy3 —— 第三代 drpy 源规则引擎（MIT）
+
+来源：https://github.com/hjdhnx/drpy3
+版本：0.1.0
+提交：0d6ca01ddd4efad80a9983ac6e8d74397d4fa258（2026-12-17）
+许可：MIT（见同目录 LICENSE）
+
+本目录只保留 MIT 运行期产物，未修改引擎源码：
+  drpy3.esm.min.js           引擎单文件（ESM 压缩版）
+  drpy3-peer.js              peer 装载链（原生全局守卫 → 库包 → 恢复）
+  drpy3-globals-capture.js   原生全局快照 / Uint8Array.fromBase64 垫片
+  drpy-core-lite.min.js      库全局包（CryptoJS/jinja/模板/pako/gbkTool 等）
+
+package.json 只声明 "type": "module"，让 Node 按 ESM 解析上面四个 .js；
+不要删——删了 import 会把它们当 CJS，报 "Unexpected token 'export'"。
+
+升级步骤：从上游 dist/ 原样覆盖四个文件，更新本 NOTICE 的版本/提交，
+再跑 `cd server/drpy && npm test`。

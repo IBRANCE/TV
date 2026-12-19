@@ -1,0 +1,93 @@
+'use strict'
+
+/**
+ * 同步 HTTP 的 worker 通道（iOS / nodejs-mobile 专用）。
+ *
+ * <p>为什么需要它：drpy 脚本是**同步**写法（`var r = req(url)`），宿主只能
+ * 用"阻塞调用线程 + 另一条线程去取"来实现。桌面靠 `sync-fetch`，它的实现是
+ * `execFileSync(process.execPath, ...)`；而 nodejs-mobile 的 `process.execPath`
+ * 指向 `libnode.so`，不可执行，iOS 沙箱也不允许 fork/exec —— 每次请求都抛
+ * spawn 失败（`park-engine.js` 里也记过这一点）。
+ *
+ * <p>这里改成 `worker_threads`：worker 用 http/https 异步取，结果落临时文件，
+ * 主线程用 `Atomics.wait` 阻塞等信号。drpy 的 server.js 本来就用 Worker 池，
+ * 说明 nodejs-mobile 的 worker_threads 可用。
+ */
+
+const { workerData } = require('worker_threads')
+const fs = require('fs')
+const http = require('http')
+const https = require('https')
+const zlib = require('zlib')
+
+const { url, init, outFile, sab } = workerData
+const ctl = new Int32Array(sab)
+
+function done(state, payload) {
+  try {
+    fs.writeFileSync(outFile, JSON.stringify(payload))
+  } catch (e) {
+    // 写不进去时主线程读不到文件，会按失败处理；至少把信号放出去别让它干等
+  }
+  Atomics.store(ctl, 0, state)
+  Atomics.notify(ctl, 0)
+}
+
+function request(target, opts, left) {
+  return new Promise((resolve) => {
+    let u
+    try {
+      u = new URL(target)
+    } catch (e) {
+      return resolve({ error: 'bad url: ' + target })
+    }
+    const lib = u.protocol === 'https:' ? https : http
+    const req = lib.request(
+      {
+        protocol: u.protocol,
+        hostname: u.hostname,
+        port: u.port || (u.protocol === 'https:' ? 443 : 80),
+        path: u.pathname + u.search,
+        method: opts.method || 'GET',
+        headers: opts.headers || {},
+        timeout: opts.timeout || 20000,
+      },
+      (res) => {
+        const status = res.statusCode || 0
+        if (status >= 300 && status < 400 && res.headers.location && opts.redirect !== 'manual' && left > 0) {
+          res.resume()
+          let next
+          try {
+            next = new URL(res.headers.location, u).toString()
+          } catch (e) {
+            return resolve({ error: 'bad redirect: ' + res.headers.location })
+          }
+          return resolve(request(next, opts, left - 1))
+        }
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => {
+          let buf = Buffer.concat(chunks)
+          const enc = String(res.headers['content-encoding'] || '').toLowerCase()
+          try {
+            if (enc === 'gzip') buf = zlib.gunzipSync(buf)
+            else if (enc === 'deflate') buf = zlib.inflateSync(buf)
+            else if (enc === 'br') buf = zlib.brotliDecompressSync(buf)
+          } catch (e) {
+            // 解压失败按原文返回：宁可给乱码也别让脚本拿不到响应
+          }
+          resolve({ status, headers: res.headers, body: buf.toString('base64') })
+        })
+      },
+    )
+    req.on('timeout', () => req.destroy(new Error('timeout')))
+    req.on('error', (e) => resolve({ error: (e && e.message) || String(e) }))
+    if (opts.body) req.write(opts.body)
+    req.end()
+  })
+}
+
+request(url, init || {}, 5).then((r) => {
+  if (r.error) done(2, r)
+  else done(1, r)
+})

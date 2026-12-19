@@ -1,0 +1,382 @@
+/*
+ * 老内核降级层（Chrome < 88）
+ * ══════════════════════════════════════════════════════════════
+ *
+ * 为什么需要：实测一台极米投影仪（XGIMI TV / Android 9 / Chrome 66）
+ * 上大量样式失效，根因不是"样式丢了"，而是内核缺少特性实现：
+ *
+ *   padding-inline / margin-inline  需 87   ← Tailwind v4 的 px-*/mx-* 全靠它
+ *   flex gap                        需 84   ← 全站 178 个容器
+ *   aspect-ratio                    需 88   ← 海报卡高度塌成 0
+ *   color-mix()                     需 111  ← 主题色/半透明
+ *   inset 简写                      需 87
+ *   min()/max()/clamp()             需 79
+ *
+ * ★ 为什么不用 @supports 判定
+ *   实测 Chrome 66 上 `CSS.supports('gap','1px')` 返回 **true**，但 flex gap
+ *   实际完全不生效。也就是说 @supports 只验语法、不验实现，用它做降级
+ *   会静默失效。所以改由 JS 实测后挂 `data-legacy-css` 属性，这里只在
+ *   该属性存在时生效（见 src/main.ts 的 detectLegacyCss）。
+ *
+ * ★ 为什么必须写在 @layer 之外
+ *   Tailwind v4 把工具类放进 utilities 层；层外声明一律胜过任何 @layer
+ *   内的规则，这是能覆盖 .px-6 的唯一办法（提高特异性对分层无效）。
+ *
+ * ★ 为什么不覆盖 flex-wrap 容器的横向 gap
+ *   换行后每行首元素也会拿到 margin-left，整行会右移。已实测 13 处
+ *   flex-wrap，一律跳过横向兜底（宁可有间距偏差，也不要错位）。
+ */
+
+html[data-legacy-css='1'] {
+  /* 兜底：让 ::before 之类的伪元素也拿到正常盒模型 */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── 1~2. 逻辑属性与 flex gap ──
+ * ★ 这两部分已改为**由构建产物自动生成**（scripts/gen-legacy-css.mjs →
+ *   legacy-generated.css）。原因：手写清单会漏档位。
+ *   实测漏过 -mx-6 / inset-x-2 / px-7 等，而且 Tailwind 到底生成哪些档
+ *   只有产物里才知道 —— 手写等于猜。
+ *   这里不再维护，见 legacy-generated.css。
+ */
+
+/* ── 3. aspect-ratio 降级已迁到 legacy-generated.css ──────────────
+ * ★ 2026-11-13 投影仪事故：这里和生成物各写了一份同样的规则，改一处漏一处，
+ *   结果生成物（后加载）把排除 .poster-badge 的修复盖掉了。
+ *   现在只在 scripts/gen-legacy-css.mjs 生成，唯一真源。
+ */
+
+/* ── 4. inset / inset-x / inset-y ─────────────────────────────── */
+/*
+ * ★ 打分角标必须长写（2026-11-13 投影仪复现）：产物把 tokens.css 里的
+ *   `left:auto;bottom:auto;right:.375rem;top:.375rem` 压成了
+ *   `inset:.375rem .375rem auto auto`，而 `inset` 简写要 Chrome 87 ——
+ *   Chrome 66 整条失效后角标回落到基础规则的左下，和集数角标叠在一起。
+ */
+html[data-legacy-css='1'] .poster-badge--score {
+  left: auto;
+  bottom: auto;
+  right: 0.375rem;
+  top: 0.375rem;
+}
+html[data-legacy-css='1'] .poster-badge--score.poster-badge--after-action {
+  right: 2.5rem;
+}
+html[data-legacy-css='1'] .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+html[data-legacy-css='1'] .inset-x-0 { left: 0; right: 0; }
+html[data-legacy-css='1'] .inset-y-0 { top: 0; bottom: 0; }
+html[data-legacy-css='1'] .inset-1 { top: .25rem; right: .25rem; bottom: .25rem; left: .25rem; }
+
+/* ── 5. min()/max()/clamp() 的直接使用者 ─────────────────────────
+ * 逐个类补救：产物里 max() 有 22 处、min() 有 7 处。
+ * 这些是任意值（如 max-w-[calc(...)]），无法枚举，
+ * 所以只处理最常见的几个固定形态。
+ */
+html[data-legacy-css='1'] .max-w-\[1600px\] { max-width: 1600px; }
+html[data-legacy-css='1'] .max-w-\[1500px\] { max-width: 1500px; }
+html[data-legacy-css='1'] .max-w-md { max-width: 28rem; }
+html[data-legacy-css='1'] .max-w-full { max-width: 100%; }
+
+/* ── 6. 电视焦点环：只认 tv-nav 的 .meow-tv-focus ──────────────
+ *
+ * 原来这里是 `*:focus { outline: 2px solid accent }`，本意是"遥控器操作
+ * 必须有可见焦点框"（老内核没有 :focus-visible，那条规则会整条失效）。
+ *
+ * ★ 踩过（2026-11-06 投影仪实测，用户报「圆环和四角聚焦框同时出现、
+ *   像是残留的聚焦」）：
+ *   tv-nav 只搬 `.meow-tv-focus` **类**、不搬 DOM 焦点（只有输入框才 focus()）。
+ *   而页面里有好几处主动 `focus()`：播放页面板聚焦当前集、返回页恢复焦点、
+ *   搜索页自动聚焦输入框…… 这些元素于是**长期带着 DOM 焦点**，
+ *   在 Chrome 66 上就一直画着上面那圈 outline。
+ *   更糟的是老内核的 `outline` **不跟随 border-radius**：胶囊/圆形按钮上
+ *   画出来是个直角方框 —— 用户看到的就是"正常的圆环 + 残留的四角方框"。
+ *
+ * 现在：表单控件保留默认轮廓（打字要有反馈），其余一律交给
+ * `.meow-tv-focus`（box-shadow，天然跟随圆角，且由 tv-nav 精确控制）。
+ */
+
+/* ── 7. backdrop-filter 失效时的观感兜底 ───────────────────────
+ * 老内核不渲染毛玻璃。以前这里把**所有** `.backdrop-blur*` 一律改成实色
+ * `--color-elevated`，2026-12-06 投影仪实测发现副作用很大：
+ *   · 播放器浮层本身是 bg-black/45~85（透出画面是对的，只要不模糊），
+ *     被刷成实心深蓝：右上角时间徽标、返回提示、弹幕提示、播放信息面板
+ *     全部变成一块块"navy 色卡片"，和画面完全不搭（用户实报截图）。
+ *   · 浅色主题下更明显：本该是半透明黑，变成了偏亮的主题 elevated。
+ *
+ * 现在只给**真正需要盖住滚动内容**的顶栏/吸顶条兜底：它们的底色是
+ * `header-veil`（半透明纱），blur 没了以后文字会压在滚过去的海报上。
+ * 播放器/直播浮层自己就是深色 rgba，保持半透明即可，不再统一刷实。
+ */
+html[data-legacy-css='1'] [class*='header-veil'] {
+  background-color: var(--color-base);
+}
+
+/* ── 8. grid 子项高度约束（★ 滚不动的根因）───────────────────────
+ *
+ * 现象：设置页右侧内容滚不动，按 15 次方向键都没反应。
+ *
+ * 实测（投影仪 Chrome 66）：
+ *   外层 .lg:h-[calc(100vh-6rem)] → 612px  ✓
+ *   grid 容器                     → 612px  ✓
+ *   grid 的两个子项               → 3797px ✗（应为 612）
+ *
+ * 子项上有 lg:h-full + lg:overflow-y-auto，但它们的高度被内容撑开了。
+ * 在 grid 里 `height:100%` 要按"行高"解析，而显式 grid-template-rows
+ * 缺失时，隐式行高由内容决定 —— 新内核会让 1fr 参与分配、老内核不会。
+ *
+ * 修法：给 grid 显式声明 minmax(0,1fr)（0 的下界才能压住内容）。
+ * 实测：子项从 3797px 变 612px，scrollHeight == clientHeight，滚动恢复。
+ */
+@media (min-width: 1024px) {
+  /* 用属性选择器而不是转义类名：Tailwind 的 [200px_minmax(0,1fr)] 转义形式
+     在不同产物里不稳定（踩过：手写 .lg\:grid-cols-\[...\] 没匹配上） */
+  html[data-legacy-css='1'] [class~='lg:grid-cols-[200px_minmax(0,1fr)]'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* ── 9. translate / rotate / scale 单属性 → transform ─────────────
+ *
+ * 需 Chrome 104。Tailwind v4 把它们编译成独立属性：
+ *   .-translate-y-1/2 { translate: var(--tw-translate-x) var(--tw-translate-y) }
+ * 老核心不认这个属性，元素只剩 `top:50%`，于是**向下偏半个自身高度**。
+ *
+ * 实测（投影仪 Chrome 66，CSS.supports('translate','50% 50%') === false）：
+ *   搜索框放大镜  +12px（应 0，补 transform 后归零）
+ *   设置页竖线     +9px（应 0，补 transform 后归零）
+ *
+ * ★ 为什么用属性选择器而不是转义类名
+ *   类名里的 `/` `[` `]` 在产物中会带反斜杠（.-translate-y-1\/2），
+ *   手写转义容易多写一层（踩过：`\\.` 写成双反斜杠，选择器永不匹配）。
+ *   [class~='…'] 按空格分词精确匹配未转义的字面类名，产物怎么转义都不影响。
+ *
+ * ★ 为什么不用 @supports
+ *   同 §开头：CSS.supports 与实现不一致（gap 就是反例），这里统一按 JS 探测走。
+ */
+/* 变体前缀的同类（md:-translate-y-1/2）：类名整体带前缀，
+ * 上面的 [class~=…] 匹配不到（2026-11-18 顶栏浮动按钮踩过）。 */
+@media (min-width: 768px) {
+  html[data-legacy-css='1'] [class~='md:-translate-y-1/2'] {
+    -webkit-transform: translateY(-50%);
+    transform: translateY(-50%);
+  }
+  html[data-legacy-css='1'] [class~='md:-translate-x-1/2'] {
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+  }
+}
+
+html[data-legacy-css='1'] [class~='-translate-y-1/2'] {
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+html[data-legacy-css='1'] [class~='-translate-x-1/2'] {
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+}
+html[data-legacy-css='1'] [class~='-translate-x-1/2'][class~='-translate-y-1/2'] {
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+}
+html[data-legacy-css='1'] [class~='translate-x-4'] {
+  -webkit-transform: translateX(1rem);
+  transform: translateX(1rem);
+}
+html[data-legacy-css='1'] [class~='translate-x-0.5'] {
+  -webkit-transform: translateX(.125rem);
+  transform: translateX(.125rem);
+}
+html[data-legacy-css='1'] [class~='rotate-90'] {
+  -webkit-transform: rotate(90deg);
+  transform: rotate(90deg);
+}
+html[data-legacy-css='1'] [class~='-rotate-90'] {
+  -webkit-transform: rotate(-90deg);
+  transform: rotate(-90deg);
+}
+html[data-legacy-css='1'] [class~='rotate-180'] {
+  -webkit-transform: rotate(180deg);
+  transform: rotate(180deg);
+}
+
+/* ── 10. button 上的 grid 居中只对齐纵向 ────────────────────────
+ *
+ * 实测（Chrome 66 干净环境，同一条 display:grid;place-items:center 规则）：
+ *   div / a / span / label / section / li  → 横向纵向都居中 (0,0)
+ *   button                                 → 横向偏 -28px，纵向 0
+ *
+ * 这是旧 Blink 对 button 匿名内容盒的实现缺陷：justify-items 被吞掉，
+ * 子元素贴左边缘。全仓库 18 个 button 用这套写法（AI 悬浮球、播放器
+ * 圆形按钮、收藏/历史角标、直播音量键…），在投影仪上图标全部偏左。
+ *
+ * ★ 为什么只改 button 不改全局
+ *   div 等元素已经被实测证明正常，加规则会与将来的原生实现叠加
+ *   （margin-left:auto 会给已居中的元素多推一次）。
+ *
+ * ★ 为什么用 flex 而不是给子元素 margin:auto
+ *   margin:auto 也实测有效，但它只对单子元素成立；flex 与 place-items
+ *   语义等价且多子元素时仍均匀分布，覆盖面更宽。
+ */
+html[data-legacy-css='1'] button[class~='grid'][class~='place-items-center'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 只在一端出现的变体写法：类名是 `sm:grid` / `max-sm:grid`，
+ * 上面的 [class~='grid'] 匹配不到（2026-11-18 弹幕搜索按钮踩过：
+ * 投影仪上放大镜偏左，其他端正常）。按各自断点补成 flex 居中。 */
+@media (min-width: 640px) {
+  html[data-legacy-css='1'] button[class~='sm:grid'][class~='place-items-center'] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 639px) {
+  html[data-legacy-css='1'] button[class~='max-sm:grid'][class~='max-sm:place-items-center'] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   手写 CSS 里的 flex gap（2026-11-12 补）
+   ══════════════════════════════════════════════════════════════════
+   `gen-legacy-css.mjs` 只扫**构建产物里的 utility 类**（.gap-2 之类），
+   扫不到 tokens.css / SFC `<style>` 里直接写的 `gap:`。这些容器在
+   Chromium < 84 上 gap 恒为 0 —— 设置页标题行、磁贴内部、播放器菜单
+   全部贴在一起（投影仪 WebView 66 实测）。
+
+   · 单行容器用 `> * + *`（与 utility 降级同一套思路）
+   · flex-wrap 容器（.set-head）换行后不能用相邻兄弟（每行首元素会被顶偏），
+     改给每个子项都加 margin；代价是行末多一份外边距，无背景容器看不出来
+   · 窄屏上 .tile/.set-sub 方向会变（tokens.css 的 max-width:639px 覆盖），
+     margin 方向要跟着换，否则纵向容器会被左右缩窄
+   ══════════════════════════════════════════════════════════════════ */
+html[data-legacy-css='1'] .tile > * + * {
+  margin-left: 0.75rem;
+}
+html[data-legacy-css='1'] .set-head > * {
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+html[data-legacy-css='1'] .set-sub > * + * {
+  margin-left: 0.5rem;
+}
+html[data-legacy-css='1'] .menu-item > * + * {
+  margin-left: 0.5rem;
+}
+/* 窄屏底部 Tab：纵向 flex（flex-direction: column），主轴是竖的 */
+html[data-legacy-css='1'] .mtb-item > * + * {
+  margin-top: 3px;
+}
+
+@media (max-width: 639px) {
+  html[data-legacy-css='1'] .tile > * + * {
+    margin-left: 0.5rem;
+  }
+  html[data-legacy-css='1'] .set-sub > * + * {
+    margin-left: 0;
+    margin-top: 0.125rem;
+  }
+}
+
+/* ── 10. 移动底栏的玻璃兜底 ─────────────────────────────────────
+ *
+ * NarrowTabBar 直接写 backdrop-filter（不在 .backdrop-blur 类上），
+ * §7 的类选择器匹配不到。老内核上它只剩 --color-card（5.5% 白），
+ * 底下的海报会直接透上来，字看不清。
+ *
+ * 用 --color-elevated 实色：比页面亮一档，正好承担"毛玻璃没了、
+ * 内容要盖住"的角色（与 §7 同一口径）。
+ */
+html[data-legacy-css='1'] .narrow-tabbar {
+  /* 无 blur 时透明会透出背景文字（幽灵文字），低内核用实底 */
+  background: var(--color-elevated);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── 11. aspect + 固定宽度：padding-top 兜底在这里会把高度放大十倍 ──
+ *
+ * 生成器用 `padding-top:<ratio>%` 模拟 aspect-ratio。百分比 padding 按
+ * **包含块宽度**解析，只有当元素宽度 = 父容器宽度时，它才等于
+ * 「自身宽 × 比例」。网格卡片满足；固定宽度的 flex 子项不满足。
+ *
+ * ★ 踩过（2026-11-20 投影仪真机，用户报「首页 hero 样式不对」）：
+ *   续播卡海报是 `aspect-[2/3] w-20`，放在 900px 宽的 .hero-body 里，
+ *   padding-top:150% = 1350px → 卡片从 210px 被撑成 1332px，
+ *   首屏只剩一块拉爆的模糊海报，标题/进度/按钮全被挤出屏幕。
+ *   详情页加载骨架 `aspect-[2/3] w-56` 同理（父宽 1200 → 1800px）。
+ *
+ * 纯 CSS 没有"按自身宽度算比例"的写法（这正是 aspect-ratio 存在的理由），
+ * 只能给显式高度：高度 = 该档位宽度 × 3/2。**宽度档改了这里必须跟着改**，
+ * 判据见下方注释里的 w-* 类名。
+ * 用 !important 是因为生成器那条选择器带 6 个伪类/属性，特异性压不住。
+ */
+html[data-legacy-css='1'] .hero-poster {
+  height: 7.5rem !important; /* w-20  = 5rem  × 3/2（<640px） */
+  padding-top: 0 !important;
+}
+html[data-legacy-css='1'] .skeleton.aspect-\[2\/3\] {
+  height: 21rem !important; /* DetailView 骨架 w-56 = 14rem × 3/2 */
+  padding-top: 0 !important;
+}
+@media not all and (min-width: 40rem) {
+  html[data-legacy-css='1'] .skeleton.aspect-\[2\/3\] {
+    height: 9rem !important; /* max-sm:w-24 = 6rem × 3/2 */
+  }
+}
+@media (min-width: 40rem) {
+  html[data-legacy-css='1'] .hero-poster {
+    height: 10.5rem !important; /* sm:w-28 = 7rem × 3/2 */
+  }
+}
+/* TV 档覆盖 sm 档：tokens.css 把海报宽度改成 6rem（§「TV/投影仪压缩档」） */
+@media (max-height: 600px) {
+  /* 投影仪档：tokens.css 把宽度压到 4.5rem */
+}
+
+/* hero 元信息行的 gap-x-2 / gap-y-1：flex-wrap 容器被生成器整体跳过（§2），
+   投影仪上「继续观看 7 · AppRJ 2026 更新至第10集」会粘成一串。
+   逐个子项给外边距（换行也不会顶偏，因为只加右侧/下侧）。 */
+html[data-legacy-css='1'] .hero-facts > * {
+  margin-right: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+/* ── 12. flex-col → lg:flex-row 的容器：横向 gap 一条都不命中 ─────
+ *
+ * 生成器的横向兜底选择器带 `:not([class*="flex-col"])`。详情页两栏容器的
+ * class 里**永远**带着 `flex-col`（基础纵向，lg 才变 row），于是
+ * `lg:gap-10` 的 margin-left 不会生成到它身上 —— 真机上 ≥lg 变成横向后
+ * 左右两栏贴在一起（实测 1280×720 投影仪档：左栏内 22.5px、两栏间 0）。
+ *
+ * 修法：按断点自己接管。"<lg 纵向"由生成器给 margin-top 即可；
+ * ≥lg 换成横向，并把生成器那条 margin-top 清掉（否则第二个子项下移 2rem）。
+ *
+ * ★ 数值取 1.25rem = 左栏内 `lg:gap-5`，用户口径「对齐左侧与海报间距」。
+ * ★ 生成器那条规则特异性是 (0,4,1)，这里只能 !important。
+ */
+@media (min-width: 64rem) {
+  html[data-legacy-css='1'] .detail-cols > * + * {
+    margin-top: 0 !important;
+    margin-left: 1.25rem;
+  }
+}
+
+/* ── 13. TV 压缩档在降级层里钉住（胶囊 padding）──────────────────
+ *
+ * 特异性是 (0,2,1)，而降级层展开的 `.py-3`（`html[data-legacy-css='1']
+ * .py-3`）**同样是 (0,2,1)**，且 import 在 tokens 之后 → 打平后后者赢。
+ *
+ * 结果（2026-11-20 dist 实测）：新内核 TV 胶囊 6px，投影仪（老内核）12px，
+ * hero 及以下整体多 12px —— 960×540 第一行片名 bottom=545，超出视口 5px。
+ *
+ * 钉死与 tokens 相同的值；hero-card 的 margin-bottom 档本来就赢
+ * （(0,2,1) 对 mb-5 的 (0,1,0)），不需要重复。
+ */
+@media (max-height: 600px) {
+}

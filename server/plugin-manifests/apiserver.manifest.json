@@ -1,0 +1,47 @@
+{
+  "id": "apiserver",
+  "name": "影视后端",
+  "capability": "backend",
+  "required": true,
+  "fatal": false,
+  "version": "0.0.4",
+  "pluginApi": 1,
+  "compatId": "meow.apiserver.v1",
+  "capabilities": ["backend"],
+  "exec": "java",
+  "execFallback": [
+    "java"
+  ],
+  "args": [
+    "-Xms64m",
+    "-Xmx768m",
+    "-Dfile.encoding=UTF-8",
+    "-XX:+UnlockDiagnosticVMOptions",
+    "-XX:-BytecodeVerificationRemote",
+    "-cp",
+    "apiserver.jar{pathSep}dist/spider.jar",
+    "ApiServer",
+    "--port={port}",
+    "--data-dir={dataDir}"
+  ],
+  "cwd": ".",
+  "port": 9979,
+  "portFallback": [
+    9980,
+    9981,
+    9982,
+    9983,
+    9984,
+    9985
+  ],
+  "health": "/api/health",
+  "healthExpect": "\"ok\":true",
+  "healthTimeoutMs": 45000,
+  "healthIntervalMs": 400,
+  "dataDir": "{appData}/data",
+  "distDir": "dist",
+  "autostart": true,
+  "env": {
+    "MEOW_BIND": "127.0.0.1"
+  }
+}

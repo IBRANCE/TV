@@ -1,0 +1,20 @@
+{
+  "name": "tv-docs",
+  "private": true,
+  "type": "module",
+  "description": "TV 文档站（GitHub Pages）",
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "dev": "pnpm run sync && vitepress dev",
+    "build": "pnpm run sync && vitepress build && node scripts/check-anchors.mjs",
+    "check:anchors": "node scripts/check-anchors.mjs",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "3.5.45"
+  },
+  "dependencies": {
+    "swiper": "^14.5.0"
+  }
+}

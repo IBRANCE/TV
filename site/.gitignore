@@ -1,0 +1,12 @@
+node_modules/
+.vitepress/dist/
+.vitepress/cache/
+
+# 更新日志由 scripts/sync-docs.mjs 从 CHANGELOG.md 生成
+# （技术文档已在 site/docs/dev/ 入库，不再生成）
+docs/reference/changelog.md
+
+# 背景音乐按仓库 owner 要求入库分发（site/docs/public/music/）。
+# 若要撤下，删除文件并把这两行加回忽略：
+#   docs/public/music/*.ogg
+#   docs/public/music/*.mp3

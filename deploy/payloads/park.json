@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "Park / HGhubX 载荷只从 server/drpy 取共享引擎文件，不打包整个 drpy。",
+    "include 用模式匹配：新增 *-engine.js / *-host.js 会自动进包；",
+    "新增其它共享模块不会被静默漏掉——它既没命中 include、也没被 exclude，verify-payloads.sh 会 FAIL。",
+    "package.json 是 Park 构建时生成的精简依赖清单，不能和源码 package.json 比内容。"
+  ],
+  "id": "park",
+  "source": "server/drpy",
+  "include": [
+    "park-server.js",
+    "*-engine.js",
+    "*-host.js",
+    "sync-http*.js",
+    "package.json",
+    "package-lock.json"
+  ],
+  "exclude": [
+    "server.js",
+    "worker.js",
+    "host.js",
+    "README.md",
+    "lib/*",
+    "tests/*",
+    "node_modules/*",
+    "*__pycache__*"
+  ],
+  "compare": [
+    "park-server.js",
+    "park-engine.js",
+    "park-host.js",
+    "hgx-engine.js",
+    "hgx-host.js",
+    "sync-http.js",
+    "sync-http-worker.js"
+  ],
+  "required": [
+    "park-server.js",
+    "park-engine.js",
+    "park-host.js",
+    "hgx-engine.js",
+    "hgx-host.js",
+    "sync-http.js",
+    "sync-http-worker.js",
+    "package.json"
+  ]
+}

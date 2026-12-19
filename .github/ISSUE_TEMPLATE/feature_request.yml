@@ -1,0 +1,52 @@
+name: 功能请求
+description: 想要的新能力或体验改进
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前先看 [应用计划](https://ibrance.github.io/TV/reference/roadmap.html)：
+        已经在做、或明确不做的，会在那里写明。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+      description: 写使用场景，不要只写「加个 XX 功能」
+      placeholder: 每次想搜同一个演员都要先退回搜索页，希望播放页能直接搜
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 现在怎么绕过
+      description: 有替代做法也写一下，方便判断优先级
+      render: text
+
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: 涉及哪些端
+      multiple: true
+      options:
+        - Linux 桌面版
+
+  - type: dropdown
+    id: help
+    attributes:
+      label: 能帮忙测试吗
+      description: 有设备能验证的请求，排期会靠前；不确定可以留空
+      options:
+        - 可以，有对应设备能测
+        - 只能等成品
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前自查（可选，不强制勾选）
+      options:
+        - label: 我已看过「应用计划」，确认不是已在做或明确不做的
+        - label: 我已搜索现有 issue，确认不是重复请求
+        - label: 这不是求源包 / 求配置 / 破解类需求（项目不提供内容源）

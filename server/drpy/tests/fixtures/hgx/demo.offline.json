@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "demo.offline",
+    "name": "演示源",
+    "version": "1.0.0",
+    "apiVersion": "1",
+    "description": "离线金标：零网络，覆盖 home/category/search/detail/play 与 storage/crypto",
+    "author": "meow-test",
+    "runtime": { "kind": "quickjs", "entry": "inline" },
+    "network": { "origins": ["https://demo.example"], "mediaOrigins": ["https://cdn.example"] },
+    "capabilities": {
+      "home": true,
+      "search": true,
+      "catalog": { "categories": true, "tags": false, "rankings": false, "authors": false },
+      "detail": { "episodes": true, "related": false, "comments": false },
+      "playback": { "hls": true, "mp4": false, "subtitles": false },
+      "posts": false,
+      "account": false,
+      "lines": true
+    },
+    "catalog": {
+      "channels": [
+        { "id": "hot", "label": "热门", "icon": "star" },
+        { "id": "new", "label": "最新", "icon": "clock" }
+      ]
+    }
+  },
+  "code": "var VIDEOS = [\n  { id: 101, title: '替身新娘', cover: 'https://img.example/101.jpg', tags: ['短剧'], score: 8.5, episode_count: 12, is_finished: 1, description: '测试条目' },\n  { id: 102, title: '总裁的契约', cover: '', tags: [], score: 0, episode_count: 3, is_finished: 0 }\n]\n\nfunction pageOf(list, page, size) {\n  return { items: list, pagination: { page: page, pages: 3, size: size, total: list.length * 3 } }\n}\n\nfunction bump() {\n  var n = parseInt(host.storage.get('visits') || '0', 10) + 1\n  host.storage.set('visits', String(n))\n  return n\n}\n\nvar api = {\n  home: function (input) {\n    var n = bump()\n    var items = VIDEOS.slice()\n    items[0].title = '替身新娘#' + n\n    return pageOf(items, input.page || 1, input.size || 20)\n  },\n  category: function (input) {\n    return pageOf(VIDEOS.slice(), input.page || 1, input.size || 20)\n  },\n  search: function (input) {\n    return pageOf([{ id: 201, title: '搜索:' + input.q, episode_count: 1, is_finished: 1 }], input.page || 1, input.size || 20)\n  },\n  detail: function (input) {\n    return {\n      id: input.id,\n      title: '详情:' + input.id,\n      cover: 'https://img.example/' + input.id + '.jpg',\n      tags: ['短剧'],\n      episode_count: 12,\n      is_finished: 1,\n      description: 'sha=' + host.crypto.sha256('abc').slice(0, 8),\n      episodes: [\n        { ep_num: 1, title: '第1集' },\n        { ep_num: 2, title: '第2集' }\n      ],\n      author: { id: 1, name: '测试作者' }\n    }\n  },\n  playback: function (input) {\n    return {\n      id: input.id,\n      ep: input.ep,\n      video_url: 'https://cdn.example/' + input.id + '/' + input.ep + '.m3u8?k=' + host.crypto.randomBytes(4),\n      headers: { Referer: 'https://demo.example/' }\n    }\n  }\n}\n\nmodule.exports = api\n"
+}

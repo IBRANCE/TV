@@ -1,0 +1,7 @@
+# 跨平台脚本统一 LF：CRLF 在 CI 的 bash 下会报 "syntax error near unexpected token"
+*.sh text eol=lf
+*.bash text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf

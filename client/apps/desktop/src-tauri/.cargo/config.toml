@@ -1,0 +1,9 @@
+# 默认构建目标固定为 Linux GNU ABI（x86_64-unknown-linux-gnu）。
+#
+# 分发已收窄为 Linux 原生桌面版（Tauri）——Windows / macOS 构建链下线。
+# 原配置把默认目标钉在 x86_64-pc-windows-gnu，是为了规避 Windows 开发机
+# Git Bash 里 GNU `link.exe` 盖掉 MSVC 链接器的问题；这条理由只对 Windows
+# 成立，Linux-only 后已无意义，故改成 Linux 目标并删掉 mingw linker 段。
+# build-linux.sh 仍显式传 --target，与本默认值一致，不受影响。
+[build]
+target = "x86_64-unknown-linux-gnu"

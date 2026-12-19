@@ -1,0 +1,16 @@
+# Issue 入口分流：保留模板引导，但允许空白 issue 兜底（不拦人）
+blank_issues_enabled: true
+
+contact_links:
+  - name: 先查常见问题（装不上 / 白屏 / 站点全红）
+    url: https://ibrance.github.io/TV/guide/faq.html
+    about: 按症状索引查一遍，很多问题这里有现成答案
+  - name: 提 Issue 要带什么（诊断手册）
+    url: https://ibrance.github.io/TV/reference/diagnostics.html#提-issue-要带什么
+    about: 日志位置、/api/health 怎么看、播放错误怎么分类
+  - name: 应用计划（哪些在做、哪些不做）
+    url: https://ibrance.github.io/TV/reference/roadmap.html
+    about: 提功能请求之前先看这里，避免和已在做的重复
+  - name: 讨论区（Discussions）
+    url: https://github.com/IBRANCE/TV/discussions
+    about: 想讨论方案、贴使用体验、问「能不能做」这类开放话题

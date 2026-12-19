@@ -1,0 +1,147 @@
+name: release
+
+# Linux 桌面版发布：deb + 本地插件 zip + packages.json。
+# 源包（spider jar / 站点配置）不在仓库，也不进 Release。
+#
+# ★ 发布由维护者手动触发（Actions → Run workflow），不随 tag 自动发版；
+#   默认仍走本地构建，见 AGENTS.md §5.0。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（留空读 client/package.json）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Linux deb + 插件
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 解析版本
+        id: v
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V=$(node -p "require('./client/package.json').version"); fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "version=$V"
+
+      - name: 版本一致性
+        shell: bash
+        run: ./deploy/scripts/bump-version.sh --check
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Tauri 构建依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf build-essential zip
+
+      - name: 安装前端依赖
+        working-directory: client
+        run: pnpm install --frozen-lockfile
+
+      # 手动发版必须自己跑一遍门禁：ci.yml 不监听 push，维护者在 Actions 页面
+      # 直接 Run workflow 时只有这条路径，不能把单测和分层回退留到本地自觉。
+      - name: 发版前自检（fast + strict 分层）
+        run: bash deploy/scripts/verify.sh --fast
+
+      - name: 分层依赖门禁（strict）
+        run: node deploy/scripts/check-deps.mjs --strict
+
+      - name: 单元测试（vitest 全量）
+        working-directory: client/apps/web
+        run: npx vitest run
+
+      # 壳构建时先跳过插件，避免 apiserver 编两遍
+      - name: 构建 Linux deb
+        env:
+          SKIP_PLUGINS: '1'
+        run: bash client/apps/desktop/build-linux.sh
+
+      - name: 构建本地插件
+        env:
+          SKIP: danmu
+        run: bash deploy/scripts/build-plugins-linux.sh
+
+      - name: 打插件 zip + packages.json
+        run: bash server/build-release-linux.sh -o release/linux
+
+      - name: 收集产物
+        run: |
+          set -euo pipefail
+          mkdir -p release/out
+          cp release/linux/*.zip release/linux/packages.json release/out/
+          find client/apps/desktop/src-tauri/target -path '*/bundle/deb/*.deb' -exec cp {} release/out/ \;
+          ls -lh release/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meow-linux
+          path: release/out/*
+          if-no-files-found: error
+
+  publish:
+    name: 建 draft Release
+    needs: build
+    # 只有手动 dispatch 这一条路径；tag push 不再触发本工作流。
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: meow-linux
+          path: out
+
+      - name: 生成 SHA256SUMS
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS.txt || true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          # 手动触发时 github.ref_name 是分支名，不能用；按版本号补 tag。
+          tag_name: release-v${{ needs.build.outputs.version }}
+          name: TV ${{ needs.build.outputs.version }}
+          draft: true
+          prerelease: false
+          files: out/*
+          fail_on_unmatched_files: true
+          body: |
+            Linux 桌面版 ${{ needs.build.outputs.version }}。
+
+            安装：下载 deb 后 `sudo apt install ./TV_<版本>_amd64.deb`。
+            运行时需要系统 Java 21+；后端与运行时插件在应用内「设置 → 本机插件」安装。
+            本 Release 不含源包（spider jar / 站点配置）。

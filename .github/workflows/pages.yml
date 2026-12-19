@@ -1,0 +1,66 @@
+# 文档站（VitePress）→ GitHub Pages
+#
+# 文档站随 main 更新：site/** 合并到 main 即重建；也可在 Actions 页面手动触发。
+# 不再依赖 release / site tag（发布与站点部署解耦，tag 自动发版已关闭）。
+# 站内的 dev/ 与 changelog 由 site/scripts/sync-docs.mjs 在构建前从仓库生成。
+name: docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 同一时间只跑一个部署；不要取消进行中的，避免 Pages 上出现半套产物
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: 构建站点
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # lastUpdated 需要完整提交历史，浅克隆会让每页都显示同一时间
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: 安装依赖
+        working-directory: site
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建
+        working-directory: site
+        run: pnpm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/.vitepress/dist
+
+  deploy:
+    name: 部署
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

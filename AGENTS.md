@@ -174,8 +174,8 @@ curl -s http://127.0.0.1:<PORT>/api/health
 | 禁止 | 原因 |
 |---|---|
 | 代理不要自行 commit / tag / push | 提交与发版节奏由维护者控制；要提交/发版等明确指令 |
-| **不要自行运行 `release.yml` 发版** | 发版由维护者明确触发；普通 PR 只跑 `ci.yml` 校验 |
-| 不要擅自上传安装包或发布产物 | 默认以源码/本地验收，发版要维护者开口 |
+| **不要自行运行 `release.yml` 发版** | 发版由维护者明确触发（CI 构建）；普通 PR 只跑 `ci.yml` 校验 |
+| 不要擅自上传安装包或发布产物 | 发版要维护者开口；上传前先说明产物与去向 |
 | 不要杀端口上“看起来多余”的进程 | 可能是别人在测试。只停自己启动的，记 PID |
 | 不要修改 `research/upstream/` | 只读对照 |
 | 不要用 `reset --hard` 撤销 | 用 `git revert`——可能有他人未提交的改动 |
@@ -428,17 +428,18 @@ bash deploy/scripts/verify.sh --fast        # 已含这一项
 
 ## 五、验收流程
 
-### 5.0 发版：本地优先，CI 由维护者触发（★ 红线）
+### 5.0 发版：CI 构建，维护者触发（★ 红线）
 
-- 本地构建：一键编排 `bash deploy/scripts/release-linux.sh`（完整门禁 → web → 单测 →
-  deb → Arch 包（有 makepkg 时）→ 插件 → 清单 → 载荷对账）。它默认要求工作区干净（`--allow-dirty` 显式放行）；
-  单跑 `bash client/apps/desktop/build-linux.sh` + `bash deploy/scripts/build-plugins-linux.sh`
+- **发版统一走 GitHub Actions 的 `release.yml`**：Actions → release → **Run workflow**。
+  它从 `main` 构建 deb + Arch 包 + 插件，只建 **draft** Release（tag `v<版本>`），
+  核对资产后由维护者手动 Publish。tag push 不触发发布。
+- **本地不再作为发布路径**：`bash deploy/scripts/release-linux.sh` 只用于离线构建与
+  本机验收（完整门禁 → web → 单测 → deb → Arch 包 → 插件 → 清单 → 载荷对账），
+  产物留在 `release/v<版本>/`、不上传；单跑 `build-linux.sh` + `build-plugins-linux.sh`
   时没有这些门禁。
-- **不要主动运行 `release.yml`**，哪怕只是“验证一下能不能过”：它会真的建 draft Release
-  （tag push 已不触发发布，打 tag 同样不会发版）。
-- 只有维护者明确要求时才发版；发布前先说明将产出哪些产物、推到哪。
-  发版入口是 Actions → `release.yml` → **Run workflow**，产物为 draft，核对后手动 Publish。
-- 想验流程但不发版：在 Actions 页面用 `ci.yml` 的 **Run workflow** 跑校验。
+- **不要主动运行 `release.yml`**：只有维护者明确要求时才发版，发布前先说明产物与去向。
+- 想验 CI 链路但不建 Release：dispatch 时勾选 `dry_run=true`，只构建并汇总
+  `tv-release` artifact。只想跑校验用 `ci.yml` 的 **Run workflow**。
 - 改了插件源码必须同时升插件版本（`server/drpy` → `drpy.manifest.json`；
   danmu-api 同名 manifest；ffmpeg 用 `server/build-plugin-ffmpeg-linux.sh` 里的 version）；
   客户端只按版本号判断更新，**改了内容不升版本 = 用户永远收不到**。
@@ -518,7 +519,7 @@ bash server/host/dev-clean.sh --apply --include-unregistered
 | **重新安装到本地**（全量：web + deb + 插件 → `~/.local`，并重启） | `bash deploy/scripts/install-local.sh --build` |
 | 只重装已有 deb（不编译） | `bash deploy/scripts/install-local.sh` |
 | 只重编 web + deb、不重编插件 | `SKIP_PLUGINS=1 bash client/apps/desktop/build-linux.sh && bash deploy/scripts/install-local.sh --no-plugins` |
-| 一键全量发版产物 → `release/v<版本>/` | `bash deploy/scripts/release-linux.sh` |
+| 本地全量构建（非发布路径）→ `release/v<版本>/` | `bash deploy/scripts/release-linux.sh` |
 | 只出桌面 deb | `bash client/apps/desktop/build-linux.sh` |
 | Arch / Omarchy pacman 包（仅 Arch 系构建机） | `bash deploy/scripts/build-arch-pkg.sh` |
 | 构建本地插件（按 `deploy/units.json`） | `bash deploy/scripts/build-plugins-linux.sh [--only drpy,ffmpeg]` |

@@ -9,17 +9,19 @@
 
 ---
 
-## 零、红线
+## 零、发布路径
 
-> ## 🚫 不要主动用 GitHub Actions 发版。每次都要维护者明确同意。
-> ## ✅ 本地构建不受限制，随时可跑。
+> ## 🚀 发版统一走 CI：Actions → `release` → **Run workflow**。
+> ## 🧪 本地 `release-linux.sh` 只做离线构建与本机验收，产物不上传。
+> ## 🚫 不要主动运行 `release.yml`：每次发版都要维护者明确同意。
 
-| | 本地 `release-linux.sh` | GitHub Actions |
+| | 本地 `release-linux.sh` | GitHub Actions `release.yml` |
 |---|---|---|
-| 消耗 | 本机 CPU/磁盘，无额度 | 私有仓分钟数 |
-| 单次成本 | 视插件而定，几分钟 | 数十分钟 |
-| 要盯 | 不需要 | **要盯** |
-| 授权 | 不受限制 | **每次都要用户同意** |
+| 定位 | 离线构建、本机验收 | **唯一发布路径** |
+| 产物 | `release/v<版本>/`（本地留档） | **draft** Release（tag `v<版本>`） |
+| 触发 | 不受限制，随时可跑 | 维护者明确要求后手动 dispatch |
+| 不建 Release | 是 | 勾选 `dry_run=true` 时是 |
+| 单次耗时 | 视插件而定，几分钟 | 数十分钟，要盯 |
 
 ---
 
@@ -45,10 +47,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
 
 ---
 
-## 二、一键构建 / 发版
+## 二、本地一键构建 / 验收（非发布路径）
+
+> 本地产物只用于本机安装验证，不上传；正式发版见 §七。
 
 ```bash
-# 全量：完整门禁 → web → 单测 → deb → 插件 → packages.json → release/v<版本>/
+# 全量：完整门禁 → web → 单测 → deb → Arch 包 → 插件 → packages.json → release/v<版本>/
 bash deploy/scripts/release-linux.sh
 
 # 只看会执行什么
@@ -252,18 +256,27 @@ cd client/apps/web && npx vue-tsc --noEmit && npx vitest run
 
 ---
 
-## 七、发布
+## 七、发布（CI）
 
-1. 确认版本号已提升，工作区改动已提交（发布产物必须对应一个 commit）。
-2. 本地构建，检查 `release/v<版本>/` 的 deb、Arch 包（Arch 构建机）、插件 zip、`packages.json`、`SHA256SUMS.txt`。
-3. 在干净机/新用户目录安装 deb 或 pacman 包，导入源包，确认 `/api/health` 与一条播放链路。
-4. 手工上传 GitHub Release 资产；`packages.json` 必须上传到**公开** Release，客户端按固定名查找。
-   没上传 `packages.json` 时，官方插件源地址会 404——设置页因此不自动预置，用户需自备源。
-5. 需要 CI 发版时，先征得维护者同意，再到 Actions 页手动运行 `release.yml`
-   （**Run workflow**）。工作流只从 `main` 构建；手动输入的版本号必须与
-   `client/package.json` 一致（留空则读文件），不一致直接失败。tag push 不再触发发布；
-   工作流只创建 **draft** Release（tag 绑定实际构建的 commit），核对资产后由维护者手动 Publish。
-   只想跑校验、不产生 Release，运行 `ci.yml`。
+1. 确认版本号已提升（`bump-version.sh`）、`CHANGELOG.md` / `history.json` 已同步，
+   改动已提交并 push 到 `main`（产物必须对应一个确定的 commit）。
+2. Actions → `release` → **Run workflow**（ref 固定 `main`）。
+   手动输入的版本号留空或与 `client/package.json` 一致，不一致直接失败。
+   先验链路但不建 Release：勾选 **dry_run=true**。
+3. 工作流依次执行：完整 `verify.sh` → 版本一致性 → 插件版本守卫（基线取上一个
+   已发布 Release 的 `packages.json`）→ web 构建 → vitest → deb → 插件 + `packages.json`
+   → 载荷对账 → Arch 包（`archlinux:base-devel` 容器里 `makepkg`）→ 汇总
+   `SHA256SUMS.txt` 并上传 `tv-release` artifact。
+4. 成功后创建 **draft** Release：tag `v<版本>`，`target_commitish` 绑定实际构建的
+   commit，资产含 deb、pacman 包、插件 zip、`packages.json`、`SHA256SUMS.txt`。
+   同一版本/tag 已存在时工作流会硬失败——要重发先 bump 版本号。
+5. 下载 draft 资产核对 `SHA256SUMS.txt`；在干净机/新用户目录安装 deb 或 pacman 包，
+   导入源包，确认 `/api/health` 与一条播放链路。
+6. 核对后由维护者手动 **Publish**。`packages.json` 必须留在**公开** Release，
+   客户端按固定名查找；缺失时官方插件源 404，设置页不会自动预置。
+
+tag push 不触发发布，打 tag 也不发版；只想跑校验不建 Release，用 `ci.yml` 的
+**Run workflow**。
 
 > Linux 安装包不承诺应用内自动升级：新版 deb / pacman 包覆盖安装即可，数据目录保留。
 > 应用内更新已移除，「本机插件」里的检查只服务插件清单。

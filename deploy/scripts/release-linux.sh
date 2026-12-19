@@ -1,8 +1,7 @@
 #!/bin/bash
-# 本地发版总编排（Linux）：门禁 → web → 单测 → deb → Arch 包 → 插件 → 清单 → 汇总到 release/v<版本>/。
-# Arch/Omarchy 包需要 makepkg；在 Debian/Ubuntu 构建机上自动跳过，不阻断 deb 发版。
-#
-# 为什么不调 CI：CI 要额度、要盯；本地跑同一批脚本，产物一样。
+# 本地全量构建（Linux）：门禁 → web → 单测 → deb → Arch 包 → 插件 → 清单 → 汇总到 release/v<版本>/。
+# 只用于离线构建与本机验收，**不是发布路径**；正式发版走 .github/workflows/release.yml。
+# Arch/Omarchy 包需要 makepkg；在 Debian/Ubuntu 构建机上自动跳过，不阻断 deb 构建。
 # 不 git commit / tag / 上传——提交与发布节奏由维护者控制。
 #
 # 用法：

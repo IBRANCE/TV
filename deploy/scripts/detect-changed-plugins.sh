@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 输出「上一个 release-v* tag → HEAD」之间有源码改动的插件单元。
+# 输出「上一个已发布 tag → HEAD」之间有源码改动的插件单元。
+# tag 约定统一为 v<版本>；历史 release-v* tag 仍兼容。
 # 供 release-linux.sh 与 release.yml 的版本守卫使用（不做按需构建：
 # 现在每次发版都全量构建，避免“继承上一版资产”带来的漏更新）。
 #
@@ -24,7 +25,8 @@ else
     [ -z "$t" ] && continue
     [ "$t" = "$CUR" ] && continue
     if git merge-base --is-ancestor "$t" HEAD 2>/dev/null; then PREV="$t"; break; fi
-  done < <(git tag -l 'release-v*' --sort=-v:refname)
+  # 两种 tag 都要认：历史 release-v* 与当前 v*（2026-12-19 统一）。
+  done < <(git tag -l 'v*' 'release-v*' --sort=-v:refname)
 fi
 
 CHANGED=""

@@ -1,9 +1,9 @@
 ---
 name: tv-release
-description: 发布TV Linux 桌面版时使用：确定版本号、写更新说明、本地构建 deb / Arch pacman 包与插件、上传 GitHub Release、核对 packages.json。用户说“发版/发个版/出新资产/提交推送并 tag”时先读本技能。
+description: 发布TV Linux 桌面版时使用：确定版本号、写更新说明、通过 CI 构建 deb / Arch pacman 包与插件、核对 draft Release 与 packages.json。用户说“发版/发个版/出新资产/提交推送并 tag”时先读本技能。
 metadata:
   type: skill
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # TV发版（Linux 桌面版）
@@ -34,31 +34,29 @@ bash deploy/scripts/bump-version.sh --version x.y.z      # 一次改齐
 - 站点更新日志页由 `site/scripts/sync-docs.mjs` 从 CHANGELOG 生成，页面按「已有发布资产」
   过滤；文档站由 `pages.yml` 在 push 到 `main` 时重建，不需要打 tag。
 
-## 标准流程（本地）
+## 标准流程（CI）
 
 ```bash
 # 1. 自检（纯 bash；发版路径用完整版，含源目录审计）
 bash deploy/scripts/verify.sh
 
-# 2. 写 CHANGELOG + bump 版本后，看工作区
+# 2. 写 CHANGELOG + bump 版本后，提交并 push 到 main
 git status --short
 git add <本次文件>                 # 不要 git add -A
 git commit -m "chore(release): x.y.z"
+git push origin main
 
-# 3. 本地构建（完整门禁 → web → 单测 → deb → Arch 包 → 插件 → packages.json → release/vx.y.z/）
-#    要求工作区干净（产物对应 HEAD）；确有需要加 --allow-dirty
-#    Arch 包需要 x86_64 + makepkg，非 Arch 构建机会自动跳过
-bash deploy/scripts/release-linux.sh
+# 3. 需要先验 CI 链路又不建 Release 时，勾 dry_run；正式发版用第二条
+gh workflow run release.yml --ref main -f dry_run=true
+gh workflow run release.yml --ref main
 
-# 4. 验收安装包（干净用户目录或测试机）
-#    Debian/Ubuntu：
-sudo apt install ./release/vx.y.z/TV_x.y.z_amd64.deb
-#    Arch/Omarchy：
-sudo pacman -U ./release/vx.y.z/tv_x.y.z-1-x86_64.pkg.tar.zst
+# 4. 等 workflow 成功，下载 draft 资产核对 SHA256SUMS，再安装验收
+#    Debian/Ubuntu：sudo apt install ./TV_x.y.z_amd64.deb
+#    Arch/Omarchy： sudo pacman -U ./tv_x.y.z-1-x86_64.pkg.tar.zst
 # 启动 → 设置里装插件 → 导入源包 → 搜索/播放一条
 ```
 
-产物：
+本地 `release-linux.sh` 仍可随时跑，但只用于离线构建与本机验收，产物不上传：
 
 ```
 release/vx.y.z/
@@ -70,30 +68,30 @@ release/vx.y.z/
 └── SHA256SUMS.txt
 ```
 
-## 上传 GitHub Release
+## 发布 GitHub Release
 
-优先手工上传（`gh release create` 或网页）。tag push 已不触发任何工作流，
-但也不要为了“试一下”去运行 `release.yml`。必须先 commit，产物的源码状态才能对应。
-tag 与 CI 发版保持一致，用 `release-v<版本>`：
+发版路径是 CI：`release.yml` 成功后生成 **draft** Release（tag `v<版本>`，绑定构建
+commit），核对资产后由维护者手动 Publish。tag push 不触发任何工作流。
+同一版本/tag 已存在时工作流会硬失败；重发必须先 bump 版本号。
+手工补发时也用同一 tag 约定：
 
 ```bash
-gh release create release-vx.y.z release/vx.y.z/* \
+gh release create vx.y.z <资产...> \
   --title "TV x.y.z" --draft --notes-file <说明>
-# 检查资产名、大小、sha256，再点 Publish
+# 检查资产名、大小、sha256，再 Publish
 ```
 
 - `packages.json` **必须上传**，客户端按固定名查找。
 - Linux 安装包不承诺应用内自动升级；新版 deb / pacman 包覆盖安装，数据目录保留。
 - 应用内「检查更新」读 `packages.json`，当前主要服务插件清单。
 
-## CI（需要维护者同意）
+## CI 要点（每次发版都要维护者同意）
 
-`.github/workflows/release.yml` 只做 Linux 单链：deb + Arch 包 + 插件 + `packages.json`。
+`.github/workflows/release.yml` 做 Linux 单链：deb + Arch 包 + 插件 + `packages.json`。
 **仅 `workflow_dispatch` 手动触发**（Actions → Run workflow），只从 `main` 构建；
-`inputs.version` 必须与 `client/package.json` 一致（留空则读文件），不一致直接失败。
-工作流只创建 **draft** Release（tag 为 `release-v<版本>`，绑定实际构建的 commit），
-核对资产后手动 Publish。
-**默认不要用**；本地跑同一批脚本，产物一样且不烧额度。只跑校验用 `ci.yml`。
+`inputs.version` 必须与 `client/package.json` 一致（留空则读文件），不一致直接失败；
+`dry_run=true` 只构建并汇总 `tv-release` artifact，不建 Release。
+正式发版只建 **draft** Release，不会自动发布。只跑校验用 `ci.yml`。
 
 ## 会重复踩的坑
 

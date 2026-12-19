@@ -10,7 +10,7 @@
 | 桌面壳（含后端插件） | `bash client/apps/desktop/build-linux.sh` | `client/apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb` |
 | 本地插件 | `bash deploy/scripts/build-plugins-linux.sh` | `server/build/plugins/<id>/` |
 | 插件 zip + 清单 | `bash server/build-release-linux.sh -o release/v<版本>` | `<id>-<版本>.zip` + `packages.json` |
-| 一键编排 | `bash deploy/scripts/release-linux.sh` | `release/v<版本>/` |
+| 本地一键构建（非发布路径） | `bash deploy/scripts/release-linux.sh` | `release/v<版本>/` |
 
 - `build-linux.sh` 四步顺序固定：`pnpm --filter @tv/web build` → `server/build-plugin-linux.sh`
   （apiserver fat jar + `VERSION`）→ `pnpm tauri build --target x86_64-unknown-linux-gnu --bundles deb`
@@ -74,7 +74,7 @@
 units.json 可读、单元脚本存在、所有 `.sh` 过 `bash -n`、载荷契约映射完整（`--fast` 跳过源目录审计）、
 版本号 7 处一致、`CHANGELOG.md` 首节与 `history.json` 首条版本同步、文档里引用的脚本路径存在、
 `docs/` 文章都在索引里、已移除的平台目录没有回流、`build/` 下没有新增一次性脚本（只警告）。
-发版路径（`release-linux.sh` / `release.yml`）跑的是**完整版**，不用 `--fast`。
+发版（`release.yml`）与本地 `release-linux.sh` 跑的都是**完整版**，不用 `--fast`。
 
 ## 三、载荷契约：`deploy/payloads/<id>.json`
 
@@ -118,8 +118,9 @@ bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt \
   --version <壳版本> --baseline <上一版 packages.json>
 ```
 
-`deploy/scripts/detect-changed-plugins.sh` 相对上一个 `release-v*` tag 算出
-「源码有改动的单元集」（含源目录、打包脚本、manifest 与载荷契约），输出 units 构建 id。
+`deploy/scripts/detect-changed-plugins.sh` 相对上一个已发布 tag（`v*`，
+兼容历史的 `release-v*`）算出「源码有改动的单元集」（含源目录、打包脚本、
+manifest 与载荷契约），输出 units 构建 id。
 `release-linux.sh` 自动跑它，并从 `release/v*/packages.json` 里找最新一份作基线；
 `release.yml` 则从上一个已发布 Release 下载 `packages.json`。
 `--version` 缺省读 `client/package.json`，`danmu` / `danmu-api` 两种 id 都会归一。
@@ -150,24 +151,26 @@ bash deploy/scripts/check-plugin-versions.sh --changed-ids drpy,pyrt \
 | workflow | 触发 | 做什么 |
 |---|---|---|
 | `pages.yml` | push 到 `main`，或手动 dispatch | 构建 VitePress 文档站并部署 GitHub Pages |
-| `release.yml` | **仅手动 dispatch** | Linux 单链：deb + 插件 zip + `packages.json`，并建 **draft** Release |
+| `release.yml` | **仅手动 dispatch** | Linux 单链：deb + Arch 包 + 插件 zip + `packages.json`，并建 **draft** Release |
 | `ci.yml` | PR 到 `main`，或手动 dispatch（不监听 push） | 版本 / 前端 / 部署自检 / 桌面壳 / 后端 / dex2jar / drpy |
 
-`release.yml` 的步骤：从 `main` checkout 并记录 commit → 解析版本（手动输入的
-`version` 必须与 `client/package.json` 一致，留空读文件）→ `bump-version.sh --check` →
-**完整** `verify.sh` → 下载上一版 `packages.json` 作基线 → 插件版本守卫 →
-`pnpm --filter @tv/web build`（`legacy-compat` 测试要读 `dist`）→ `npx vitest run` →
-`build-linux.sh`（`SKIP_PLUGINS=1` + `TV_SKIP_WEB_BUILD=1`）→ `build-plugins-linux.sh`
-（`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh --require
+**发版只走 `release.yml`**：本地 `release-linux.sh` 保留用于离线构建与本机验收，
+产物不上传。`release.yml` 的步骤：从 `main` checkout 并记录 commit → 解析版本
+（手动输入的 `version` 必须与 `client/package.json` 一致，留空读文件）→
+`bump-version.sh --check` → **完整** `verify.sh` → 下载上一版 `packages.json` 作基线 →
+插件版本守卫 → `pnpm --filter @tv/web build`（`legacy-compat` 测试要读 `dist`）→
+`npx vitest run` → `build-linux.sh`（`SKIP_PLUGINS=1` + `TV_SKIP_WEB_BUILD=1`）→
+`build-plugins-linux.sh`（`SKIP=danmu`：上游源码不入库）→ `build-release-linux.sh --require
 <units 里 official:true 的插件，当前 apiserver,node,drpy,pyrt,ffmpeg>` →
-`verify-payloads.sh --artifact-dir` → 收 deb / zip / 清单 →
-生成 `SHA256SUMS.txt` → 建 **draft** Release（tag 为 `release-v<版本>`，
-`target_commitish` 绑定实际构建的 commit）。
-**draft 不会自动发布**，维护者核对资产后手动 Publish。
+`verify-payloads.sh --artifact-dir` → 收 deb / zip / 清单 → Arch 容器
+（`archlinux:base-devel` + `makepkg`）打 pacman 包 → 汇总 `SHA256SUMS.txt` 并上传
+`tv-release` artifact → 建 **draft** Release（tag `v<版本>`，`target_commitish`
+绑定实际构建的 commit）。**draft 不会自动发布**，维护者核对资产后手动 Publish。
+同一版本/tag 已存在时发布会硬失败，重发需先 bump 版本号。
 
-**维护者默认走本地**：CI 要额度也要盯，每次都得先问。不要写成「打 tag 即发版」——
-tag push 已不触发任何发布流程。只想跑校验、不产生 Release，用 `ci.yml` 的
-**Run workflow**；运行 `release.yml` 会真的建 draft。
+不要写成「打 tag 即发版」——tag push 不触发任何发布流程。只想验 CI 链路、
+不产生 Release：dispatch 时勾选 `dry_run=true`；只想跑校验用 `ci.yml` 的
+**Run workflow**。
 
 ## 七、硬约束
 

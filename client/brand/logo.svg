@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <!--
-    猫窝 TV —— 猫头 = 播放键
+    TV —— 狗爪 = 播放键
 
     设计约束（对齐系统级图标）：
-    · 纯平色底，不用渐变——渐变在小尺寸会糊，也削弱与白色的对比锐度
-    · 尖耳剪影：耳尖是明确的锐角折点，不是圆弧（猫的辨识度主要靠耳形）
+    · 纯平色底，不用渐变——渐变在小尺寸会糊，也削弱与底色的对比锐度
+    · 狗爪剪影：四趾 + 大肉垫，不依赖五官也能读出「狗」
     · 播放三角镂空，尺寸够大，16px 下仍可辨
-    · 包围盒上下左右留白相等（上下 100 / 左右 82），精确居中
+    · 包围盒左右留白 103 / 上下 89，精确居中
+    · 品牌配色：琥珀 #F2A93B + 墨 #15171C
   -->
   <defs>
     <clipPath id="tile">
@@ -15,23 +16,24 @@
   </defs>
 
   <g clip-path="url(#tile)">
-    <rect width="512" height="512" fill="#0FA9A0" />
+    <rect width="512" height="512" fill="#F2A93B" />
 
-    <path fill="#FFFFFF" d="
-      M 140 120
-      Q 144 94 166 102
-      L 232 154
-      Q 256 144 280 154
-      L 346 102
-      Q 368 94 372 120
-      L 390 212
-      Q 428 244 430 294
-      Q 434 390 342 406
-      Q 256 418 170 406
-      Q 78 390 82 294
-      Q 84 244 122 212
-      Z" />
+    <g transform="translate(0 7.3)">
+      <ellipse cx="146" cy="188" rx="40" ry="55" transform="rotate(-26 146 188)" fill="#15171C" />
+      <ellipse cx="222" cy="138" rx="40" ry="57" transform="rotate(-9 222 138)" fill="#15171C" />
+      <ellipse cx="302" cy="138" rx="40" ry="57" transform="rotate(9 302 138)" fill="#15171C" />
+      <ellipse cx="378" cy="188" rx="40" ry="55" transform="rotate(26 378 188)" fill="#15171C" />
 
-    <path fill="#0FA9A0" d="M 228 210 L 228 328 L 338 269 Z" />
+      <path fill="#15171C" d="
+        M 256 226
+        C 336 226 398 272 398 334
+        C 398 390 340 416 256 416
+        C 172 416 114 390 114 334
+        C 114 272 176 226 256 226
+        Z" />
+
+      <path fill="#F2A93B" stroke="#F2A93B" stroke-width="22" stroke-linejoin="round"
+        d="M 218 278 L 218 368 L 316 323 Z" />
+    </g>
   </g>
 </svg>

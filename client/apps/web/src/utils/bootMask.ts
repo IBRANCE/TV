@@ -2,7 +2,7 @@
  * 全局启动 / 数据遮罩（2026-12-08）。
  *
  * 两种模式：
- * - `brand`：整屏品牌背景图 + 白猫 + 文案。用于 PC 等 sidecar、Web 首屏。
+ * - `brand`：整屏品牌背景图 + 白狗爪 + 文案。用于 PC 等 sidecar、Web 首屏。
  * - `data`：顶部 2px 进度条，1.5s 后升级为居中卡片。
  *   用于后端重连、源包导入这类"整页在等"的操作，页面保持可见，不整屏黑。
  *
@@ -64,7 +64,7 @@ function mountBrand(text: string): void {
     'color:#9aa4b2;font:14px/1.6 system-ui,sans-serif;opacity:0;' +
     `transition:opacity ${FADE_MS}ms ease`
   const logo = document.createElement('img')
-  logo.src = `${baseUrl()}splash-cat.png`
+  logo.src = `${baseUrl()}splash-paw.png`
   logo.alt = ''
   logo.style.cssText = 'width:88px;height:auto;display:block'
   const name = document.createElement('div')

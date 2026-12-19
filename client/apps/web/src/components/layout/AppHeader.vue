@@ -29,10 +29,10 @@ const aiEntryVisible = useAiEntry()
 /**
  * 品牌 logo：默认用「扫光动图」，`prefers-reduced-motion: reduce` 退回静态图。
  *
- * 观感，生成器 `client/apps/fnos/tools/gen-icon-anim.py`）。用 WebP 而不是 CSS
- * 扫光，是为了和飞牛桌面/应用中心那个图标**看起来是同一样东西**；代价是动图不受
- * CSS 的 reduced-motion 规则约束，所以这里显式换源（见 `useReducedMotion`）。
- *
+ * 动图由 `client/brand/build-logo-anim.py` 从 `logo-64.png` 生成（先跑
+ * `brand/build-icons.mjs`）。用 WebP 而不是 CSS 扫光，是为了让桌面壳与浏览器
+ * 拿到同一份资产；代价是动图不受 CSS 的 reduced-motion 规则约束，所以这里显式换源
+ * （见 `useReducedMotion`）。
  */
 const baseUrl = import.meta.env.BASE_URL
 const reduceMotion = useReducedMotion()

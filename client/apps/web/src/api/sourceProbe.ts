@@ -199,6 +199,7 @@ export function probeResultKey(result?: SourceProbeResult | null, index = 0): st
 export interface SourceProbeRunningTask {
   id?: string
   depth?: ProbeDepth
+  parallelism?: number
   total?: number
   finished?: number
   startedAt?: number
@@ -226,6 +227,8 @@ export interface SourceProbeOpts {
   maxEpisodes?: number
   /** 每站复跑轮数（1–5，默认 1）；多轮里部分通过/坏点漂移会标 unstable */
   rounds?: number
+  /** 站级并行度（1–16，默认 8）；全量盘点靠它把串行两小时压到十几分钟 */
+  parallelism?: number
 }
 
 export interface SourceProbeStartResult {
@@ -233,6 +236,7 @@ export interface SourceProbeStartResult {
   taskId: string
   total: number
   depth?: ProbeDepth
+  parallelism?: number
 }
 
 export interface SourceProbeTask {
@@ -242,6 +246,7 @@ export interface SourceProbeTask {
   failed?: boolean
   cancelled?: boolean
   depth?: ProbeDepth
+  parallelism?: number
   total: number
   finished: number
   normal: number
@@ -291,7 +296,7 @@ export function fetchSourceProbeTask(taskId: string): Promise<SourceProbeTask> {
   return request<SourceProbeTask>(`/api/source-probe/task/${encodeURIComponent(taskId)}`)
 }
 
-/** 请求后端在当前站点结束后停止任务；不会中断正在进行的单站探测。 */
+/** 请求后端停止任务：置取消标记并中断站级线程池，排队中的源不再启动。 */
 export function cancelSourceProbe(taskId: string): Promise<{ ok: boolean; taskId: string; cancelled: boolean }> {
   return request(`/api/source-probe/task/${encodeURIComponent(taskId)}/cancel`, { method: 'POST' })
 }

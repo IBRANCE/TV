@@ -805,15 +805,19 @@ public final class Jars {
 
     /*
      * companion 调用是同步阻塞且可能卡死；探测/播放不能无限等，也不该每次新建线程。
-     * 共享有界 daemon 池 + 硬超时，超时给错误 JSON（不能被当作空结果继续回退）。
+     * 共享 daemon 池 + 硬超时，超时给错误 JSON（不能被当作空结果继续回退）。
+     *
+     * 实测：Guard forward 并发 4 路时，10 个 Guard 源会互相拖住、全部超时；
+     * 并发 2 路/串行才有正常结论。因此这里固定 2 个 worker，其余排队，不再用
+     * 小队列触发 GUARD_BUSY——把 200 多个 Guard 源在盘点时判成“源坏”是假故障。
      */
     private static final long GUARD_TIMEOUT_MS = 15_000L;
     private static final String GUARD_TIMEOUT = "{\"code\":-1,\"msg\":\"guard 转发超时\"}";
     private static final String GUARD_BUSY = "{\"code\":-1,\"msg\":\"guard 转发繁忙\"}";
     private static final String GUARD_INTERRUPTED = "{\"code\":-1,\"msg\":\"guard 转发中断\"}";
     private static final java.util.concurrent.ExecutorService GUARD_POOL =
-            new ThreadPoolExecutor(2, 4, 60L, TimeUnit.SECONDS,
-                    new java.util.concurrent.LinkedBlockingQueue<>(8),
+            new ThreadPoolExecutor(2, 2, 60L, TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(512),
                     r -> {
                         Thread t = new Thread(r, "tv-guard");
                         t.setDaemon(true);
@@ -884,6 +888,23 @@ public final class Jars {
             LogBuffer.warn("guard", "proxy 转发失败：" + t);
             return null;
         }
+    }
+
+    /**
+     * 站点是否走 Guard companion 转发。
+     *
+     * <p>Guard 的 forward 在 companion 里同步执行，并发多路会互相拖住（实测 4 路时
+     * 10 个 Guard 源全部超时，串行时正常）；探测用它把 Guard 源单独降到低并行度。
+     */
+    public static boolean isGuardSite(String site) {
+        if (!isJvm() || site == null) return false;
+        if (guardClass() == null) return false;
+        String base = site;
+        int hash = base.indexOf('#');
+        if (hash > 0) base = base.substring(0, hash);
+        if (base.isEmpty()) return false;
+        Class<?> c = loadForSite(base, "com.github.catvod.spider." + base);
+        return c != null && isGuardPayloadClass(c);
     }
 
     public static boolean isGuardPayloadClass(Class<?> c) {

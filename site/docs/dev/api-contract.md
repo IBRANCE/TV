@@ -336,6 +336,12 @@ GET  → {"ok":true,"cached":true,"index":"…","active":"…","probedAt":…,
   - `maxEpisodes`：每站最多验多少集。`full` 不传或 `0` 用上限 **50**，传 >50 也截到 50
     （不是“全部”）；`sample` 恒为 1。截断时 `scope=partial`、`play.limited:true`、`verified:false`。
   - `maxItems`：兼容保留字段，默认 1；当前探测主体不按它截断列表/搜索结果。
+  - `parallelism`（别名 `concurrency`）：站级并行度 1–16，默认 8（可用 JVM 参数
+    `-Dtv.probe.parallelism` 改默认）。每个源仍是一个串行链路，只是多个源同时跑；
+    单站预算从该源真正开始执行时计时，排队不消耗预算。
+    Guard 源（`Jars.isGuardSite`）走单独的低并行通道（默认 2，可用
+    `-Dtv.probe.guardParallelism` 调整）：实测 4 路时 companion 会把 Guard 调用互相拖住，
+    10 个 Guard 源全部超时；普通源并行度不受影响。
   - `rounds`：多轮复跑轮数 1–5（默认 1，自动夹到范围内）。同站独立跑 N 轮、**共享单站总预算**：
     任一轮通过取首个通过轮作为结论并带 `rounds`/`okRounds`，但若并非每轮都通过则标
     `unstable:true`、`verified:false`，`note` 写「复跑 N 轮仅 K 轮通过…」；
@@ -344,12 +350,13 @@ GET  → {"ok":true,"cached":true,"index":"…","active":"…","probedAt":…,
     （通常 `rounds:1`）。
   - `async`：不传时 `targets>1` 默认异步。
   同步回 `{"ok":true,"total":N,"normal":N,"depth":"…","results":[publicResult…]}`；
-  异步回 `{"ok":true,"taskId":"…","total":N,"depth":"…"}`。
-- `GET /api/source-probe/task/{id}` → `{ok,taskId,done,depth,total,finished,startedAt,endedAt,cancelled,normal,abnormal,results}`（边跑边看部分结果；结果同样过 `publicResult`）
-- `POST /api/source-probe/task/{id}/cancel` → `{ok:true,taskId,cancelled:true}`；只停后续检查，已返回结果保留；任务不存在/过期回 404
+  异步回 `{"ok":true,"taskId":"…","total":N,"depth":"…","parallelism":N}`。
+- `GET /api/source-probe/task/{id}` → `{ok,taskId,done,depth,parallelism,total,finished,startedAt,endedAt,cancelled,normal,abnormal,results}`（边跑边看部分结果；结果同样过 `publicResult`）
+- `POST /api/source-probe/task/{id}/cancel` → `{ok:true,taskId,cancelled:true}`；置取消标记并中断站级线程池，
+  排队中的源不再启动，已返回结果保留；任务不存在/过期回 404
 - `GET /api/source-probe/state` → 最近一次盘点 `{ok,at,durationMs,total,normal,abnormal,results,running,runningTask}`；
   `running` 是运行中任务 id 或空串；`runningTask` **始终存在**——没在跑时为 `{}`，在跑时
-  `{id,depth,total,finished,startedAt,elapsedMs,cancelled}`，刷新/重启后的前端靠它接回进度。
+  `{id,depth,parallelism,total,finished,startedAt,elapsedMs,cancelled}`，刷新/重启后的前端靠它接回进度。
   `results` **只包含当前已实现站点**（`allSiteKeys`，含锁定隐私源，出口仍 `masked`）的结果，
   配置删站/改名留下的历史结果不再出口，`total/normal/abnormal` 与 `results` 同口径
   （2026-12-18 验收实测：文件里曾累积 897 条历史，而当前只有 101 源/100 配置）

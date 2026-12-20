@@ -732,6 +732,11 @@ SSRF 最经典的打点（`302 → 169.254.169.254` 读云凭据），容忍它�
 回环自检带进程内令牌，只跳过代理/解析限流，不放宽 SSRF/鉴权。
 默认全量目标来自 `allImplementedSiteKeys()`（含锁定中的隐私源；未锁定标 `privacy:true`，锁定结果出口脱敏并带
 `maskedKey`），对外站点表/health 仍继续隐藏隐私源。
+全量任务按站并行（`parallelism` 1–16，默认 8；`-Dtv.probe.parallelism` 改默认），每个源内部仍是
+探活→展示→播放的串行链路，单站预算独立计时；取消时中断站级线程池，排队源不再启动。
+Guard 源另走低并行通道（默认 2，`-Dtv.probe.guardParallelism`）：companion 的 forward 并发 4 路时
+会把调用互相拖住（实测 10 个 Guard 源全超时），普通源仍按 8 路跑。
+原先单任务串行跑 900+ 源，实测 8/936 用了 85s（整轮 2 小时以上）；并行后主要受最慢一批源限制。
 
 `scope` 区分 `full`/`sample`/`partial`/`alive`/`display`；只有未截断、多轮稳定且播放全过的 full 才
 `verified:true`。`depth=sample` 是全量快速盘点模式：每站都覆盖，但只随机抽一个 tab、该 tab 下一部剧、

@@ -812,16 +812,10 @@ public final class SourceProbePlaybackSelfTest {
             gen = g.getLong(null);
         } catch (NoSuchFieldException ignored) {
         }
-        Constructor<?> ctor = null;
-        for (Constructor<?> c : tc.getDeclaredConstructors()) {
-            if (c.getParameterCount() == 6 || c.getParameterCount() == 7) ctor = c;
-        }
-        if (ctor == null) throw new IllegalStateException("Task constructor not found");
+        Constructor<?> ctor = tc.getDeclaredConstructor(String.class, List.class, String.class,
+                int.class, int.class, int.class, int.class, long.class);
         ctor.setAccessible(true);
-        if (ctor.getParameterCount() == 6) {
-            return ctor.newInstance(id, sites, depth, 0, 1, 1);
-        }
-        return ctor.newInstance(id, sites, depth, 0, 1, 1, gen);
+        return ctor.newInstance(id, sites, depth, 0, 1, 1, 4, gen);
     }
 
     private static void invokeRunTask(Object task) {

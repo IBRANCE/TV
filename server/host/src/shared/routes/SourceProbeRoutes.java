@@ -1,6 +1,7 @@
 package routes;
 
 import core.DataPaths;
+import core.Jars;
 import core.LogBuffer;
 import core.Outbound;
 import core.UrlSafety;
@@ -150,6 +151,21 @@ public final class SourceProbeRoutes {
     };
     /** 多轮探活的轮数上限（每轮是完整探测，成本线性）。 */
     private static final int MAX_ROUNDS = 5;
+    /** 站级并行上限：I/O 等待占主导，16 路足够；再多只会挤占代理/脚本运行时。 */
+    private static final int MAX_PARALLEL_SITES = 16;
+    /**
+     * 默认站级并行度。全量盘点原来是「一个任务串行跑 900 多个源」，
+     * 实测 8/936 用了 85s，整轮要 2 小时以上；源探测基本都是网络等待，
+     * 并行度提到 8 后同一批数据约十几分钟。可用 -Dtv.probe.parallelism 覆盖。
+     */
+    private static final int DEFAULT_PARALLEL_SITES = Math.max(1, Math.min(MAX_PARALLEL_SITES,
+            Integer.getInteger("tv.probe.parallelism", 8)));
+    /**
+     * Guard 源专用并行度。实测 Guard forward 并发 4 路时 10 个 Guard 源全部超时，
+     * 串行/2 路才有正常结论；单独一条低并行通道，别拖累普通源。
+     */
+    private static final int GUARD_PARALLEL_SITES = Math.max(1, Math.min(4,
+            Integer.getInteger("tv.probe.guardParallelism", 2)));
     /**
      * full 档默认最多验多少集（maxEpisodes 传 0 或不传也按这个上限，不是“全部”）：
      * 一集要预检媒体地址，全站逐集会把探测拖成小时级。
@@ -199,6 +215,7 @@ public final class SourceProbeRoutes {
         final int maxEpisodes;
         final int maxItems;
         final int rounds;
+        final int parallelism;
         /** 创建时的状态代数：clearState 后旧任务晚到的结果不得回写。 */
         final long gen;
         final long startedAt = System.currentTimeMillis();
@@ -208,14 +225,20 @@ public final class SourceProbeRoutes {
         volatile boolean cancelled = false;
         volatile long endedAt = 0L;
         volatile long lastSaveAt = 0L;
+        /** runTask 为本次任务创建的站级线程池；取消时先停它，别让排队任务继续跑。 */
+        volatile ExecutorService sitePool;
+        /** Guard 源的低并行通道（见 GUARD_PARALLEL_SITES）。 */
+        volatile ExecutorService guardPool;
 
-        Task(String id, List<String> sites, String depth, int maxEpisodes, int maxItems, int rounds, long gen) {
+        Task(String id, List<String> sites, String depth, int maxEpisodes, int maxItems, int rounds,
+                int parallelism, long gen) {
             this.id = id;
             this.sites = sites;
             this.depth = depth;
             this.maxEpisodes = maxEpisodes;
             this.maxItems = maxItems;
             this.rounds = rounds;
+            this.parallelism = parallelism;
             this.gen = gen;
         }
     }
@@ -229,10 +252,10 @@ public final class SourceProbeRoutes {
     private static volatile long STATE_GEN = 0L;
 
     /**
-     * 探测专用线程池。
+     * 任务编排池：只跑 runTask 本身，站级并发在 runTask 内部另开有界池。
      *
      * <p>不能借搜索的 FANOUT（64 线程）：一次全量探测会常驻几十秒到几分钟，
-     * 占满就把搜索也堵死。固定 4 线程 + 每站串行四步，慢但可控。
+     * 占满就把搜索也堵死。这里保留 4 个槽位给历史/并发任务编排。
      */
     private static final ExecutorService PROBE_POOL = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(null, r, "tv-source-probe", 8L * 1024 * 1024);
@@ -245,7 +268,7 @@ public final class SourceProbeRoutes {
      * core=1 + SynchronousQueue：顺序调用复用同一 worker，并发时才扩到 8（有界）。
      */
     private static final ThreadPoolExecutor CALL_POOL = new ThreadPoolExecutor(
-            1, 8, 60L, TimeUnit.SECONDS, new SynchronousQueue<>(), r -> {
+            2, 32, 60L, TimeUnit.SECONDS, new SynchronousQueue<>(), r -> {
         Thread t = new Thread(null, r, "tv-source-probe-call", 8L * 1024 * 1024);
         t.setDaemon(true);
         return t;
@@ -301,6 +324,7 @@ public final class SourceProbeRoutes {
                         return;
                     }
                     task.cancelled = true;
+                    stopSitePool(task);
                     Api.sendJson(ex, 200, new JSONObject().put("ok", true)
                             .put("taskId", taskId).put("cancelled", true).toString());
                     return;
@@ -352,6 +376,8 @@ public final class SourceProbeRoutes {
         int maxEpisodes = in.optInt("maxEpisodes", 0);
         int maxItems = in.optInt("maxItems", 1);
         int rounds = Math.max(1, Math.min(MAX_ROUNDS, in.optInt("rounds", 1)));
+        int parallelism = in.optInt("parallelism", in.optInt("concurrency", DEFAULT_PARALLEL_SITES));
+        parallelism = Math.max(1, Math.min(MAX_PARALLEL_SITES, parallelism));
         boolean async = in.optBoolean("async", targets.size() > 1);
 
         if (targets.isEmpty()) {
@@ -363,14 +389,16 @@ public final class SourceProbeRoutes {
         if (async) {
             String id = "sp-" + System.currentTimeMillis() + "-" + TASK_SEQ.incrementAndGet();
             synchronized (STATE_LOCK) {
-                Task t = new Task(id, targets, depth, maxEpisodes, maxItems, rounds, STATE_GEN);
+                Task t = new Task(id, targets, depth, maxEpisodes, maxItems, rounds, parallelism,
+                        STATE_GEN);
                 TASKS.put(id, t);
                 activeTask = t;
                 pruneTasks();
                 PROBE_POOL.execute(() -> runTask(t));
             }
             Api.sendJson(ex, 200, new JSONObject().put("ok", true).put("taskId", id)
-                    .put("total", targets.size()).put("depth", depth).toString());
+                    .put("total", targets.size()).put("depth", depth)
+                    .put("parallelism", parallelism).toString());
             return;
         }
 
@@ -389,33 +417,42 @@ public final class SourceProbeRoutes {
     }
 
     private static void runTask(Task t) {
+        ExecutorService pool = newSitePool(t.parallelism, "tv-source-probe-site");
+        ExecutorService guardPool = newSitePool(GUARD_PARALLEL_SITES, "tv-source-probe-guard");
+        t.sitePool = pool;
+        t.guardPool = guardPool;
         try {
             synchronized (STATE_LOCK) {
                 if (t.gen == STATE_GEN && !t.cancelled) activeTask = t;
             }
             for (String site : t.sites) {
-                if (t.done || t.cancelled || t.gen != STATE_GEN) break;
-                JSONObject r = probeOneRounds(site, t.depth, t.maxEpisodes, t.maxItems, t.rounds,
-                        System.currentTimeMillis() + budgetFor(t.depth),
-                        () -> t.cancelled || t.done || t.gen != STATE_GEN);
-                synchronized (STATE_LOCK) {
-                    if (t.done || t.cancelled || t.gen != STATE_GEN) break;
-                    t.results.add(r);
-                    t.finished++;
-                    store(r);
-                    long now = System.currentTimeMillis();
-                    LAST_AT = now;
-                    LAST_DURATION_MS = now - t.startedAt;
-                    if (t.lastSaveAt == 0L || now - t.lastSaveAt >= INCREMENTAL_SAVE_MS
-                            || t.finished == t.sites.size()) {
-                        t.lastSaveAt = now;
-                        saveSnapshotLocked(LAST_AT, LAST_DURATION_MS);
-                    }
+                if (stopped(t)) break;
+                ExecutorService target = Jars.isGuardSite(site) ? guardPool : pool;
+                try {
+                    target.execute(() -> probeSite(t, site));
+                } catch (RejectedExecutionException ignored) {
+                    // 取消时线程池可能已被 shutdownNow，剩余站点不再提交。
+                    break;
+                }
+            }
+            pool.shutdown();
+            guardPool.shutdown();
+            // 取消/清空状态后不必等仍在挂起的源站请求；shutdownNow 会中断排队任务。
+            while (!pool.awaitTermination(1, TimeUnit.SECONDS)
+                    || !guardPool.awaitTermination(1, TimeUnit.SECONDS)) {
+                if (stopped(t)) {
+                    pool.shutdownNow();
+                    guardPool.shutdownNow();
+                    break;
                 }
             }
         } catch (Throwable e) {
             LogBuffer.warn("probe", "源探测任务 " + t.id + " 异常：" + e);
         } finally {
+            pool.shutdownNow();
+            guardPool.shutdownNow();
+            t.sitePool = null;
+            t.guardPool = null;
             t.endedAt = System.currentTimeMillis();
             t.done = true;
             synchronized (STATE_LOCK) {
@@ -427,8 +464,52 @@ public final class SourceProbeRoutes {
                 if (activeTask == t) activeTask = null;
             }
             LogBuffer.info("probe", "源探测任务 " + t.id + (t.cancelled ? " 取消" : " 完成")
-                    + "：" + t.finished + "/" + t.sites.size());
+                    + "：" + t.finished + "/" + t.sites.size()
+                    + "（并行 " + t.parallelism + "）");
         }
+    }
+
+    private static void probeSite(Task t, String site) {
+        if (stopped(t)) return;
+        try {
+            JSONObject r = probeOneRounds(site, t.depth, t.maxEpisodes, t.maxItems, t.rounds,
+                    System.currentTimeMillis() + budgetFor(t.depth), () -> stopped(t));
+            synchronized (STATE_LOCK) {
+                if (stopped(t)) return;
+                t.results.add(r);
+                t.finished++;
+                store(r);
+                long now = System.currentTimeMillis();
+                LAST_AT = now;
+                LAST_DURATION_MS = now - t.startedAt;
+                if (t.lastSaveAt == 0L || now - t.lastSaveAt >= INCREMENTAL_SAVE_MS
+                        || t.finished == t.sites.size()) {
+                    t.lastSaveAt = now;
+                    saveSnapshotLocked(LAST_AT, LAST_DURATION_MS);
+                }
+            }
+        } catch (Throwable e) {
+            if (!stopped(t)) LogBuffer.warn("probe", "源探测单站异常 " + t.id + " " + site + "：" + e);
+        }
+    }
+
+    private static boolean stopped(Task t) {
+        return t.done || t.cancelled || t.gen != STATE_GEN;
+    }
+
+    private static void stopSitePool(Task t) {
+        ExecutorService p = t.sitePool;
+        if (p != null) p.shutdownNow();
+        ExecutorService g = t.guardPool;
+        if (g != null) g.shutdownNow();
+    }
+
+    private static ExecutorService newSitePool(int n, String name) {
+        return Executors.newFixedThreadPool(n, r -> {
+            Thread w = new Thread(null, r, name, 8L * 1024 * 1024);
+            w.setDaemon(true);
+            return w;
+        });
     }
 
     private static void pruneTasks() {
@@ -449,6 +530,7 @@ public final class SourceProbeRoutes {
             o.put("done", t.done);
             o.put("cancelled", t.cancelled);
             o.put("depth", t.depth);
+            o.put("parallelism", t.parallelism);
             o.put("total", t.sites.size());
             o.put("finished", t.finished);
             o.put("startedAt", t.startedAt);
@@ -510,6 +592,7 @@ public final class SourceProbeRoutes {
                     rt.put("startedAt", active.startedAt);
                     rt.put("elapsedMs", Math.max(0L, System.currentTimeMillis() - active.startedAt));
                     rt.put("cancelled", active.cancelled);
+                    rt.put("parallelism", active.parallelism);
                 }
                 o.put("runningTask", rt);
             }
@@ -539,9 +622,15 @@ public final class SourceProbeRoutes {
         synchronized (STATE_LOCK) {
             STATE_GEN++;
             Task active = activeTask;
-            if (active != null) active.cancelled = true;
+            if (active != null) {
+                active.cancelled = true;
+                stopSitePool(active);
+            }
             for (Task t : TASKS.values()) {
-                if (!t.done) t.cancelled = true;
+                if (!t.done) {
+                    t.cancelled = true;
+                    stopSitePool(t);
+                }
             }
             activeTask = null;
             RESULTS.clear();

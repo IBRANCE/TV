@@ -804,25 +804,31 @@ public class ApiServer {
                 if (!api.startsWith("csp_")) {
                     String key = s.optString("key", "");
                     if (key.isEmpty()) continue;
+                    Object extObj = s.opt("ext");
+                    String ext = extObj == null || extObj == JSONObject.NULL ? ""
+                            : (extObj instanceof String ? (String) extObj : String.valueOf(extObj));
+                    /*
+                     * 重复判定要带上 ext：drpy 站常共用同一个引擎地址（api 相同），
+                     * 靠 ext 区分内容。只比 api 会把「同 key、同引擎、不同 ext」
+                     * 的第二条静默吞掉。
+                     */
+                    String sig = api + "\u0000" + ext;
                     String useKey = key;
                     boolean duplicate = false;
                     for (int n = 1; ; n++) {
                         String prev = takenKey.get(useKey);
                         if (prev == null) break;              // 空位
-                        if (prev.equals(api)) {               // 同 key 同 api = 重复条目
+                        if (prev.equals(sig)) {               // 同 key 同 api 同 ext = 重复条目
                             duplicate = true;
                             break;
                         }
-                        useKey = key + "#" + (n + 1);         // 同 key 不同 api = 并列
+                        useKey = key + "#" + (n + 1);         // 其余情况 = 并列
                     }
                     if (duplicate) continue;
-                    takenKey.put(useKey, api);
+                    takenKey.put(useKey, sig);
                     CONFIG_SITE_KEYS.add(useKey);
                     SITES.put(useKey, cleanSiteName(s.optString("name", key), key));
                     API.put(useKey, api);
-                    Object extObj = s.opt("ext");
-                    String ext = extObj == null || extObj == JSONObject.NULL ? ""
-                            : (extObj instanceof String ? (String) extObj : String.valueOf(extObj));
                     if (!ext.isEmpty()) EXT.put(useKey, ext);
                     String pk = s.optString("_pack", "");
                     if (!pk.isEmpty()) SITE_PACK.put(useKey, pk);
@@ -3540,6 +3546,13 @@ public class ApiServer {
 
     private static String callInner(String site, String action, String body) throws Exception {
         long t0 = System.currentTimeMillis();
+        /*
+         * 健康表只服务于搜索/播放排序，直播不是同一种能力：脚本运行时根本没有
+         * live，jar 站也常不实现。把 live 的成败记进去，会让「不支持直播」的源
+         * 被当成源站故障累计，连续失败还会在搜索里被跳过（实测 2026-12-20：
+         * 近半数脚本源的 fail 全是 "unknown action: live"）。
+         */
+        boolean trackHealth = !"live".equals(action);
         try {
             /*
              * 原生源（sources/*）：宿主自己实现、**不依赖 spider.jar** 的站点。
@@ -3580,7 +3593,7 @@ public class ApiServer {
                     } catch (Throwable ignored) {
                     }
                     // 与 jar 分支同一本健康账：原生源挂了也该被降档/标记
-                    routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
+                    if (trackHealth) routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
                     return out;
                 }
             }
@@ -3638,7 +3651,7 @@ public class ApiServer {
                 } catch (Throwable ignored) {
                 }
                 // 采集站内容每天在变，「这个词没搜到」是正常业务结果，不是源故障
-                routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
+                if (trackHealth) routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
                 return out;
             }
             // 非 jar 型源：交给外部运行时（drpy 的 .js 走 Node 服务）。
@@ -3698,17 +3711,17 @@ public class ApiServer {
                  *
                  * ★ 只对**失败**的源降档，成功的不动。
                  * 慢但能出结果的源（实测有 5 秒返回十几条的）是资产，
-                 * 把它压到 3 秒会直接砍掉结果 —— 那是上一轮 1 秒档翻车的同一个坑。
+                 * 把它压到快超时档会直接砍掉结果 —— 那是上一轮 1 秒档翻车的同一个坑。
                  *
                  * 判据用 hasPayload 而不是 ok：ok 只反映"结构不报错"，
                  * 而 drpy 超时被 emptyFallback 兜成 `{"list":[]}` 时 ok=true。
                  */
                 boolean slowFail = !hasPayload && cost >= SCRIPT_RUNTIME_FAST_TIMEOUT_MS;
-                if (timedOut || slowFail) markScriptSiteSlow(site);
+                if (trackHealth && (timedOut || slowFail)) markScriptSiteSlow(site);
                 recordScriptRuntime(!runtimeFault);
                 // ★ 错误信息要传进去：`jsRuntime 未配置` 这类要能归到 unsupported，
                 //   否则会被当成源站失败累计 streak（见 HealthRoutes.classify）
-                recordHealth(site, ok, cost, ok ? null : firstLine(out));
+                if (trackHealth) recordHealth(site, ok, cost, ok ? null : firstLine(out));
                 if (ok) PROBE_DIAG.remove(site);
                 return out;
             }
@@ -3730,7 +3743,7 @@ public class ApiServer {
                  * unsupported，自动从聚合搜索里摘掉）+ 回一句能看懂的话。
                  */
                 String chain = loadFailureChain(site, t);
-                recordHealth(site, false, System.currentTimeMillis() - t0, chain);
+                if (trackHealth) recordHealth(site, false, System.currentTimeMillis() - t0, chain);
                 // 导入期已经算出的「未生效原因」优先：加密壳/jar 未装载这类整批原因
                 // 比"缺少类 X"更能指导用户（issue #10：不要把内部类名甩给用户）
                 String known = unsupportedOf(site);
@@ -3762,7 +3775,7 @@ public class ApiServer {
             } catch (Throwable ignored) {
             }
             // 带 count：健康分要奖励"能给出结果"的源（见 HealthRoutes.score）
-            routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
+            if (trackHealth) routes.HealthRoutes.record(site, ok, ok ? null : "empty payload", cost, count);
             /*
              * 成功一次就把「未生效原因」摘掉。
              *
@@ -3789,7 +3802,7 @@ public class ApiServer {
             return out;
         } catch (Exception e) {
             long cost = System.currentTimeMillis() - t0;
-            recordHealth(site, false, cost, describeError(e));
+            if (trackHealth) recordHealth(site, false, cost, describeError(e));
             throw e;
         }
     }
@@ -4323,7 +4336,14 @@ public class ApiServer {
             List<String> alive = new ArrayList<>();
             for (String s : targets) {
                 // 与搜索共用同一判定（手动停用 / 环境不支持）。见 HealthRoutes.isSkipped。
-                if (!isSiteSkipped(s)) alive.add(s);
+                if (isSiteSkipped(s)) continue;
+                /*
+                 * 脚本运行时只实现 home/category/search/detail/play/proxy，
+                 * 调 live 一律返回 "unknown action" → 只能计入 failed，还白烧 12s 预算。
+                 * 显式传 sites 时仍按调用方要求尝试。
+                 */
+                if (isScriptApi(API.get(s))) continue;
+                alive.add(s);
             }
             if (!alive.isEmpty()) targets = alive;
         }
@@ -6307,11 +6327,11 @@ public class ApiServer {
      * 本身就要 2~6 秒。压到 1 秒等于**必然超时**，于是所有源一起失败、
      * `timedOut` 从 194 涨到 670、结果从 28 条掉到 0 条。
      *
-     * <p>3 秒是"能跑完大部分失败路径、又比 8 秒省一半以上"的位置：
-     * 连不上的站通常在 2~3 秒内就会报 ECONNREFUSED / ENOTFOUND，
-     * 真正能出结果的源 1~2 秒就返回，两者都能落在这个窗口内。
+     * <p>5 秒给多跳运行时和慢源更多余量，同时仍比 8 秒正常档短：
+     * X99 这类脚本源经常在 3 秒附近失败，3 秒档容易形成
+     * "超时 → 标记慢站 → 继续超时"的自锁。
      */
-    private static final int SCRIPT_RUNTIME_FAST_TIMEOUT_MS = 3_000;
+    private static final int SCRIPT_RUNTIME_FAST_TIMEOUT_MS = 5_000;
     /**
      * 连续失败多少次算熔断。
      *
@@ -6392,7 +6412,7 @@ public class ApiServer {
              * 探活通过就把熔断计数清零（2026-11-27）。
              *
              * 为什么不能只靠"成功调用"闭合：熔断期间超时被压到
-             * SCRIPT_RUNTIME_FAST_TIMEOUT_MS（3 秒），而冷启动 / 慢源在这个窗口里
+             * SCRIPT_RUNTIME_FAST_TIMEOUT_MS（5 秒），而冷启动 / 慢源在这个窗口里
              * 几乎不可能成功 → 计数永远回不到 0，整个脚本运行时被永久按"快失败"
              * 处理。实测 OECT 1.2.25：runtime py=yes、/health 正常，但所有
              * .js/.py 源一律超时，只有 jar 源出结果。运行时活着就该立刻闭合。
@@ -7695,7 +7715,17 @@ public class ApiServer {
             return;
         }
 
-        List<ParseEntry> all = loadParses(site);
+        List<ParseEntry> siteParses = loadParses(site);
+        /*
+         * 与 parseForProbe 对齐：站点所属包没带 parses 时借顶层表解析。
+         * 否则探测说"能解析"、播放页却因缺包内配置失败。
+         */
+        boolean fallbackParses = siteParses.isEmpty();
+        List<ParseEntry> topParses = fallbackParses
+                ? parseEntries(core.ConfigFetch.tableOrEmpty(core.ConfigFetch.configTables(), "parses"))
+                : new ArrayList<>();
+        if (topParses.isEmpty()) fallbackParses = false;
+        final List<ParseEntry> all = fallbackParses ? topParses : siteParses;
         List<ParseEntry> candidates = new ArrayList<>();
         for (ParseEntry e : all) {
             if (!only.isEmpty() && !only.equals(e.name)) continue;
@@ -7753,10 +7783,18 @@ public class ApiServer {
                 continue; // 超时/异常都只算这一条失败，继续看别人
             }
             if (r != null && r.optBoolean("ok", false)) {
+                if (fallbackParses) r.put("fallback", true);
                 sendJson(ex, 200, r.toString());
                 return;
             }
             if (r != null) lastError = r;
+        }
+        // 解析器都失败后再给页面嗅探一次机会，与 parseForProbe 对齐：
+        // 源检测显示"能解析"、播放页却失败的场景就是这里漏了兜底。
+        JSONObject sniff = tryBuiltinSniff(webUrl);
+        if (sniff != null && sniff.optBoolean("ok", false)) {
+            sendJson(ex, 200, sniff.toString());
+            return;
         }
         JSONObject out = lastError == null ? new JSONObject() : lastError;
         out.put("ok", false);
@@ -7786,10 +7824,10 @@ public class ApiServer {
         try {
             List<ParseEntry> all = loadParses(site);
             /*
-             * 探测专用兜底（只影响探测，不改变播放路径的严格包隔离）：站点所属包
-             * 没带 parses 时（实测 2026-12-17 抽检：jinyingzy.com 等 8 站全被误判
-             * "不能播放"，实际是包缺解析器配置），借顶层表做一次验证性解析，回答
-             * "源本身能不能解析"；命中时打 fallback 标，报告据此归因为"缺配置"。
+             * 站点所属包没带 parses 时借顶层表解析，/api/parse 与这里同口径：
+             * 否则探测说"能解析"、播放页却因缺包内配置失败（实测 2026-12-17
+             * 抽检：jinyingzy.com 等 8 站全被误判"不能播放"）。
+             * 命中时打 fallback 标，报告据此归因为"缺配置"。
              */
             boolean fallbackParses = false;
             if (all.isEmpty()) {
@@ -7834,8 +7872,7 @@ public class ApiServer {
             /*
              * 解析器全失败后再给页面嗅探一次机会：候选非空时上面那条失败路径
              * 原来不试嗅探，实测会把"解析器连不上但播放页嗅得出直链"的源误杀
-             * 成"解析失败"（2026-12-17 jinyingzy.com 抽检）。这是探测专用入口，
-             * 不影响 /api/parse 的对外行为。
+             * 成"解析失败"（2026-12-17 jinyingzy.com 抽检）。/api/parse 也已对齐。
              */
             JSONObject sniff = tryBuiltinSniff(webUrl);
             if (sniff != null && sniff.optBoolean("ok", false)) {
@@ -11155,10 +11192,7 @@ public class ApiServer {
      * 它的所有实例都该一起隐藏；反过来只标了某个实例时，基名站仍在。
      */
     private static boolean siteHidden(String key) {
-        if (key == null || key.isEmpty()) return false;
-        if (core.Privacy.hidden(key)) return true;
-        int h = key.indexOf('#');
-        return h > 0 && core.Privacy.hidden(key.substring(0, h));
+        return core.Privacy.hidden(key);
     }
 
     /** 原地剔除锁定中的隐私源（搜索 / 直播 / 探活的 targets 共用）。 */
@@ -11467,7 +11501,7 @@ public class ApiServer {
      * <pre>
      *   GET  /api/privacy/status       已配置？锁着？几个源？（锁着时不发 key）
      *   POST /api/privacy/setup        {"password":"..."}         首次设置密码
-     *   POST /api/privacy/unlock       {"password":"..."}         解锁（15 分钟后自动锁）
+     *   POST /api/privacy/unlock       {"password":"..."}         解锁（ttlMs 后自动锁）
      *   POST /api/privacy/lock         立即锁定
     *   POST /api/privacy/password     {"old":"...","new":"..."}  修改密码
     *   POST /api/privacy/site         {"key":"X","private":true} 标记 / 取消隐私源

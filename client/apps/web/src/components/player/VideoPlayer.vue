@@ -1364,7 +1364,11 @@ async function loadSubtitle() {
     const fmt = subtitleFormat(s)
     if (fmt === 'other') continue
     try {
-      const r = await fetch(proxyStream(s.url))
+      // 后端代理的字幕已是本地 /api/ 路径，再过一次 proxyStream 会被 SSRF 校验拒绝。
+      const subSrc = s.url.startsWith('/api/')
+        ? `${apiBase().replace(/\/$/, '')}${s.url}`
+        : proxyStream(s.url)
+      const r = await fetch(subSrc)
       if (!r.ok) continue
       const text = await r.text()
       if (!text.trim()) continue

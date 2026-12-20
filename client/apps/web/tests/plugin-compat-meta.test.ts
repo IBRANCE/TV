@@ -22,8 +22,8 @@ function manifest(id: string): any {
 
 describe('插件 manifest 元数据', () => {
   const expected: Record<string, { version: string; compatId: string; caps: string[] }> = {
-    drpy: { version: '0.1.13', compatId: 'tv.drpy.v1', caps: ['js', 'park', 'hgx'] },
-    pyrt: { version: '0.1.10', compatId: 'tv.pyrt.v1', caps: ['py'] },
+    drpy: { version: '0.1.15', compatId: 'tv.drpy.v1', caps: ['js', 'park', 'hgx'] },
+    pyrt: { version: '0.1.11', compatId: 'tv.pyrt.v1', caps: ['py'] },
     'danmu-api': {
       version: '1.0.1',
       compatId: 'tv.danmu-api.v1',

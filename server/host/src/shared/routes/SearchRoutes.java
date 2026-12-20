@@ -1335,6 +1335,8 @@ public final class SearchRoutes {
          * 预算，把 263 个已到手的结果一起拖住 —— 正是要避免的。
          * 让冷源先跑，是"既快又能自愈"的唯一组合。
          */
+        // 冷热分桶已查过一次缓存，提交循环复用命中值，避免每站两次 synchronized 查询。
+        java.util.Map<String, String> cacheHitValues = new java.util.HashMap<>();
         {
             /*
              * ★ 分桶顺序必须是"先 jar，后冷热"，不能反过来。
@@ -1356,7 +1358,9 @@ public final class SearchRoutes {
             java.util.List<String> coldScript = new ArrayList<>();
             java.util.List<String> warmScript = new ArrayList<>();
             for (String s : targets) {
-                boolean hit = !forceRefresh && core.SearchCache.get(s, wd, "1") != null;
+                String cached = forceRefresh ? null : core.SearchCache.get(s, wd, "1");
+                if (cached != null) cacheHitValues.put(s, cached);
+                boolean hit = cached != null;
                 boolean script = isScriptApi(apiOf(s));
                 if (script) {
                     if (hit) warmScript.add(s); else coldScript.add(s);
@@ -1394,7 +1398,7 @@ public final class SearchRoutes {
              * 都不包含它，收尾逻辑自然不受影响。
              */
             if (!forceRefresh) {
-                String cached = core.SearchCache.get(s, wd, "1");
+                String cached = cacheHitValues.get(s);
                 if (cached != null) {
                     /*
                      * 先攒着，等 merged 建好后再统一并入（见下面的 cachePending）。
@@ -1870,6 +1874,14 @@ public final class SearchRoutes {
                                String wd, java.util.List<String> noiseWords,
                                boolean noiseFilter, java.util.concurrent.atomic.AtomicInteger noiseHit,
                                java.util.concurrent.atomic.AtomicInteger noiseMarked) {
+        mergeOneWithNormalizedWd(merged, name, raw, norm(wd), noiseWords, noiseFilter, noiseHit, noiseMarked);
+    }
+
+    /** 与 {@link #mergeOne} 相同，但 wd 已归一化。 */
+    private static void mergeOneWithNormalizedWd(Map<String, JSONObject> merged, String name, String raw,
+                               String normWd, java.util.List<String> noiseWords,
+                               boolean noiseFilter, java.util.concurrent.atomic.AtomicInteger noiseHit,
+                               java.util.concurrent.atomic.AtomicInteger noiseMarked) {
         try {
             JSONArray list = new JSONObject(raw).optJSONArray("list");
             if (list == null) return;
@@ -1881,7 +1893,7 @@ public final class SearchRoutes {
                 // 相关性过滤：部分源（实测 Hxq 等）搜索接口失灵时会原样返回首页
                 // 推荐列表，搜什么词都吐同一批热播。不过滤的话聚合结果里全是
                 // 与关键词无关的条目，用户会以为搜错了。
-                if (!relevant(title, wd)) continue;
+                if (!relevant(title, normWd)) continue;
                 /*
                  * 噪音词过滤：命中片名或备注就从结果里剔除。
                  *
@@ -1942,9 +1954,8 @@ public final class SearchRoutes {
      *  - 关键词较长时（≥3 字）允许只命中前半段，容忍"庆余年" vs "庆余年第二季"
      * 一个字的关键词不做过滤，否则几乎全被误杀。
      */
-    private static boolean relevant(String title, String wd) {
+    private static boolean relevant(String title, String w) {
         String t = norm(title);
-        String w = norm(wd);
         if (w.isEmpty() || t.isEmpty()) return true;
         if (w.length() < 2) return true;
         if (t.contains(w) || w.contains(t)) return true;

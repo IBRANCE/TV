@@ -35,6 +35,7 @@ import {
   resolveLibraryStrm,
 } from '@/api/library'
 import {
+  firstPlayUrl,
   friendlyPlayError,
   imagesFrom,
   skipWindowFrom,
@@ -719,8 +720,7 @@ const needsParser = computed(() => {
   if (isLibraryPlay.value || offlinePlay.value) return false
   // 图集协议是图片列表，不是加密串
   if (imageList.value.length) return false
-  const raw = play.value?.url
-  const url = typeof raw === 'string' ? raw : ''
+  const url = firstPlayUrl(play.value)
   if (url.startsWith('/api/')) return false
   // 直播流协议（rtmp/rtsp）不是"加密串"：ffmpeg 能拉，交给后端转 HLS（飞球体育实测）
   if (/^(rtmps?|rtsp):/i.test(url)) return false
@@ -846,7 +846,7 @@ function needsParse(r: PlayResult): boolean {
   // 图集协议（manga:// / pics://）是前端阅读器直接渲染，不是待解析的网页
   if (imagesFrom(r).length) return false
   if (r.parse === 1) return true
-  const url = typeof r.url === 'string' ? r.url : ''
+  const url = firstPlayUrl(r)
   /*
    * rtmp/rtsp 不是"加密串"：它们不需要平台解析器，而是交给后端 ffmpeg 转 HLS
    * （streamProtocolSrc 的 watch）。不排除的话会先撞 /api/parse，
@@ -948,6 +948,8 @@ async function load() {
   dropActiveTranscode()
   mediaInfo.value = null
   refreshSeekAt.value = 0
+  // 上一轮的「正在尝试线路…」不能留到新一轮：它会压住错误页的判据
+  autoRetryHint.value = ''
   dbg('load', location.hash.slice(0, 50))
   loading.value = true
   error.value = ''
@@ -1086,7 +1088,7 @@ async function load() {
      * 只有非 parse 线路才直接交给播放器。
      */
     if (needsParse(r)) {
-      const target = typeof r.url === 'string' ? r.url : ''
+      const target = firstPlayUrl(r)
       if (!target) {
         error.value = '该线路未返回播放地址'
         return

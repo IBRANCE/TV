@@ -1120,13 +1120,6 @@ function downloadFile(f: { path: string; name: string }) {
   a.remove()
 }
 
-/** 后端给的是 /api/... 相对路径，PC 端 base 是绝对地址要拼上。 */
-function absoluteApiUrl(p: string): string {
-  if (/^https?:/i.test(p)) return p
-  const b = apiBase()
-  return b ? b.replace(/\/$/, '') + p : p
-}
-
 function play(filePath: string) {
   const u = playUrl(filePath)
   const g = activeGroup.value

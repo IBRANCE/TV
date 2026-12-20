@@ -5,7 +5,7 @@
   "capability": "runtime",
   "required": false,
   "fatal": false,
-  "version": "0.1.10",
+  "version": "0.1.11",
   "pluginApi": 1,
   "compatId": "tv.pyrt.v1",
   "capabilities": ["py"],

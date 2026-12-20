@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   assToVtt,
+  firstPlayUrl,
   friendlyPlayError,
   imagesFrom,
   skipWindowFrom,
@@ -9,6 +10,22 @@ import {
   subTracksFrom,
   subtitleFormat,
 } from '@/api/playExtras'
+
+describe('firstPlayUrl：字符串/数组两种 url 形状', () => {
+  it('字符串原样返回', () => {
+    expect(firstPlayUrl({ url: 'https://a/x.m3u8' })).toBe('https://a/x.m3u8')
+  })
+
+  it('数组优先 http（与 playableSrc 口径一致）', () => {
+    expect(firstPlayUrl({ url: ['加密串', 'https://a/x.m3u8'] })).toBe('https://a/x.m3u8')
+  })
+
+  it('全非 http 时取第一个非空串，空数组返回空', () => {
+    expect(firstPlayUrl({ url: ['xfy-1', 'xfy-2'] })).toBe('xfy-1')
+    expect(firstPlayUrl({ url: [] })).toBe('')
+    expect(firstPlayUrl({})).toBe('')
+  })
+})
 
 describe('skipWindowFrom：源站 skips → 片头/片尾绝对秒数', () => {
   it('标准 opening 段（start=0 且有 end）换算成秒', () => {
@@ -121,16 +138,18 @@ describe('startAtFrom：起播点毫秒 → 秒', () => {
 })
 
 describe('subTracksFrom：只留能真的取到的字幕', () => {
-  it('保留 http(s) 条目，丢掉相对路径与空值', () => {
+  it('保留 http(s) 与本地 /api/ 代理路径，丢掉其它相对路径与空值', () => {
     const out = subTracksFrom([
       { url: 'https://a/1.srt', name: '中文' },
+      { url: '/api/proxy/stream?url=sub', name: '本地代理' },
       { url: '/relative/2.srt' },
       { url: '' },
       { name: '没有 url' },
       null as any,
     ])
-    expect(out).toHaveLength(1)
+    expect(out).toHaveLength(2)
     expect(out[0].name).toBe('中文')
+    expect(out[1].name).toBe('本地代理')
   })
   it('非数组返回空数组', () => {
     expect(subTracksFrom(undefined)).toEqual([])

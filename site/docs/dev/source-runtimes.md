@@ -75,7 +75,7 @@ X-DRPY-Api: urlencode(api)     X-DRPY-Ext: urlencode(ext)（有才带）     bod
 事件循环钉死，连 `/health` 都超时。每个源请求在 `worker_threads` 里跑，
 阻塞只影响那个 worker。
 
-**超时与熔断**（宿主侧）：正常 8s（`SCRIPT_RUNTIME_TIMEOUT_MS`）、熔断期/慢站 3s
+**超时与熔断**（宿主侧）：正常 8s（`SCRIPT_RUNTIME_TIMEOUT_MS`）、熔断期/慢站 5s
 （`SCRIPT_RUNTIME_FAST_TIMEOUT_MS`）；连续失败打开 `jsRuntimeBreaker`，
 单站慢进 `SCRIPT_SLOW_TTL_MS`（10 分钟）。探活 `/health` 缓存 15 秒，
 通过即清零熔断计数。
@@ -85,10 +85,16 @@ X-DRPY-Api: urlencode(api)     X-DRPY-Ext: urlencode(ext)（有才带）     bod
 两者都不设则抛错拒绝执行。实测 `drpy2.min.js` 会纯副作用 import 三个第三方 CDN
 上的混淆脚本，所以默认跳过。
 
-**性能瓶颈（未修）**：`fetchScript(api)` 与 `fetchText(ext)` 都没有磁盘缓存，
-每次重新拉引擎和规则文件（`fetchText` 另有 3 次重试 + 15s 超时）。国内直连 GitHub
+**相对导入与命名导出**（2026-12-20）：`./` `../` 按发起 import 的模块地址解析
+（远程 URL 或本地文件），与主脚本同一信任级；`export function/const/class`
+会转成 `module.exports`，`import {x}` 可用。远程模块源码落盘缓存 1 小时
+（`os.tmpdir()/tv-drpy-modules`，最多 200 个）：qist 系一次加载串行拉 4~5 个 lib，
+冷启动 7~19s 会撞 6s 任务超时，落盘后重试降到 2~3s，源才真正可用。
+
+**性能瓶颈（未修）**：`fetchScript(api)` 与 `fetchText(ext)` 仍没有磁盘缓存，
+每次重新拉主脚本和规则文件（`fetchText` 另有 3 次重试 + 15s 超时）。国内直连 GitHub
 单站冷启动可达 80 秒，远超 8s 读超时，后端必然掐断。要跑 200+ 个 drpy 站，
-必须加带 TTL 的磁盘缓存并自托管常用引擎。
+还需给这两处加带 TTL 的磁盘缓存并自托管常用引擎。
 
 ### 3.1 drpy2 规则：优先走 drpy3（2026-12-18）
 
@@ -254,7 +260,7 @@ Park 最早是独立容器（`parkrt`），后来被推翻并进 drpy，只剩 `
   「接口不支持 / 浏览器取页」归到 `unsupported`，不累计源站失败。
 - 导入期静态扫描：`network.mode === "browser"` 或源码含 `browserFetch` →
   站点标记「需要浏览器取页，当前不可用」，宁可提前说清楚，不要每次调用超时。
-- 慢源沿用宿主的 `markScriptSiteSlow()`（撞满 3s 快超时才降档）；引擎自己的 7s
+- 慢源沿用宿主的 `markScriptSiteSlow()`（撞满 5s 快超时才降档）；引擎自己的 7s
   动作超时会先回可读错误，两者的用途不同。
 - **白名单**：fetch 起点只允许 `manifest.network.origins` 中的 https 源。
 - **不验签**：v1 只记录 `keyId`，包的可信度等于源镜像的可信度。
@@ -295,7 +301,7 @@ Park 最早是独立容器（`parkrt`），后来被推翻并进 drpy，只剩 `
 
 | 编号 | 缺口 | 证据 | 处理 |
 |---|---|---|---|
-| G1 | CatVod 多文件 ESM（`import './lib/…'`） | 单文件 ESM / 裸 npm 已支持；相对路径多文件仍只认 `assets://`/白名单裸名。**drpy2.min.js 站点已由 drpy3 的 load2x 绕过**（§3.1） | 普通 ESM 蜘蛛暂缓（遇到真实源再补） |
+| G1 | CatVod 多文件 ESM（`import './lib/…'`） | 相对路径多文件已支持（含远程 URL、命名导出，2026-12-20）；绝对 http import 仍受 `DRPY_ALLOW_REMOTE` 管控。**drpy2.min.js 站点已由 drpy3 的 load2x 绕过**（§3.1） | 已支持，保留绝对 import 的安全闸 |
 | G2 | XPath / XPathMac / XYQHiker 家族 | jar 缺类 | 暂缓（当前源包 0 命中） |
 | G3 | XBPQ 未启用 / 未实测 | jar 有 `csp_XBPQ`，配置 0 启用 | 暂缓（遇到启用 XBPQ 的配置再实测） |
 | G4 | GM userscript（WebView + jQuery） | 无驱动层 | 不做 |

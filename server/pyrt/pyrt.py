@@ -10,6 +10,7 @@
   .py 自己执行，就不必改 Java 侧分派（改动面最小）。
 """
 
+import gzip
 import importlib.util
 import json
 import os
@@ -168,6 +169,38 @@ def log(*a):
         pass
 
 
+def _ascii_url(u):
+    """非 ASCII 路径/查询转百分号编码。
+
+    urllib 只接受 ASCII，中文文件名（`py/枝枝影视.py`）直接
+    UnicodeEncodeError → 整站恒不可用。已有的 %XX 必须保留，否则二次编码。
+    """
+    p = urllib.parse.urlsplit(u)
+    return urllib.parse.urlunsplit((
+        p.scheme,
+        p.netloc,
+        urllib.parse.quote(p.path, safe="/%"),
+        urllib.parse.quote(p.query, safe="=&%"),
+        p.fragment,
+    ))
+
+
+def _gunzip_in_place(path):
+    """是 gzip 就原地解压。
+
+    有的源站直接吐 gzip 字节却不带 Content-Encoding（实测 2026-12-20
+    pan.szfx.top），urllib 不会解 → 落盘的 .py 含 \\x00，import 报
+    SyntaxError。按魔数解，不看响应头。
+    """
+    with open(path, "rb") as f:
+        if f.read(2) != b"\x1f\x8b":
+            return
+        f.seek(0)
+        data = gzip.decompress(f.read())
+    with open(path, "wb") as w:
+        w.write(data)
+
+
 def _fetch_remote(api):
     """把 http(s) 上的源脚本按需落盘到 PY_DIR，返回本地路径。
 
@@ -189,9 +222,10 @@ def _fetch_remote(api):
         os.makedirs(dst_dir, exist_ok=True)
         dst = os.path.join(dst_dir, name)
         tmp = dst + ".part"
-        req = urllib.request.Request(api, headers={"User-Agent": _UA})
+        req = urllib.request.Request(_ascii_url(api), headers={"User-Agent": _UA})
         with urllib.request.urlopen(req, timeout=45) as r, open(tmp, "wb") as f:
             shutil.copyfileobj(r, f)
+        _gunzip_in_place(tmp)
         os.replace(tmp, dst)
         log("fetched" + tag, name, "<-", api[:90])
         return dst

@@ -479,11 +479,11 @@ drpy 进程先用 `drpy3-engine.js` 的 `rt.load2x()` 直接求值 `ext` 里的 
 | 状态 | 读超时 | 理由 |
 |---|---|---|
 | 正常 | 8s（`SCRIPT_RUNTIME_TIMEOUT_MS`） | 多数源 1–2s 返回，8s 不误杀 |
-| 熔断期 / 该站慢 | 3s（`SCRIPT_RUNTIME_FAST_TIMEOUT_MS`） | 插件挂了时快速失败，让并发槽能扫完 200+ 源 |
+| 熔断期 / 该站慢 | 5s（`SCRIPT_RUNTIME_FAST_TIMEOUT_MS`） | 插件挂了时快速失败，让并发槽能扫完 200+ 源 |
 
 连续失败打开熔断（`jsRuntimeBreaker`），`/api/health` 直接暴露开合状态；
 单站慢进 `SCRIPT_SLOW_TTL_MS`（10 分钟）。探活 `/health` 结果缓存 15 秒；
-探活通过会把熔断计数清零（否则熔断期 3 秒内几乎不可能成功，计数永远回不去）。
+探活通过会把熔断计数清零（否则熔断期 5 秒内几乎不可能成功，计数永远回不去）。
 
 **为什么 drpy 必须开 worker**：drpy 的 `req()` 走同步 HTTP，会阻塞线程。
 在主线程跑会把整个事件循环钉死，连 `/health` 都超时。每个源请求在

@@ -74,6 +74,8 @@ export interface PlayTx {
   busyHevc: boolean
   /** 转码未完成时每 5 秒刷新「已转出」的计时器 */
   libraryPollTimer: number | undefined
+  /** 进度轮询是否已有请求在飞，避免后端变慢时并发堆积 */
+  libraryPollBusy: boolean
   /** 拖动 seek 超界 → 从目标点重转后，新清单要在起播时跳回的位置（秒） */
   pendingSeekAfterRestart: number
 }
@@ -145,6 +147,7 @@ export function createPlayTx(): PlayTx {
     busyHevc: true,
     /** 转码未完成时每 5 秒刷新「已转出」的计时器 */
     libraryPollTimer: undefined as number | undefined,
+    libraryPollBusy: false,
     /** 拖动 seek 超界 → 从目标点重转后，新清单要在起播时跳回这个位置（秒） */
     pendingSeekAfterRestart: 0,
   }

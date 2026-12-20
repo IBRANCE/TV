@@ -33,7 +33,7 @@ public final class Privacy {
     private static final int MIN_PASSWORD = 4;
     private static final int MAX_PASSWORD = 128;
     /** 解锁有效期：到点自动回到锁定，必须重新输密码。 */
-    private static final long UNLOCK_TTL_MS = 15 * 60 * 1000L;
+    private static final long UNLOCK_TTL_MS = 12 * 60 * 60 * 1000L;
     /** 连续输错这么多次后短暂封禁，挡住脚本穷举。 */
     private static final int MAX_FAILS = 5;
     private static final long BLOCK_MS = 30_000L;

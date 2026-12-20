@@ -32,7 +32,13 @@ const showChange = ref(false)
 
 /** 已解锁时 store.sites 里带 privacy 标记的源（后端锁着时根本不会下发） */
 const privateSites = computed(() => props.sites.filter((s) => s.privacy === true))
-const remainMin = computed(() => Math.max(1, Math.ceil((status.value.remainingMs || 0) / 60000)))
+function formatDuration(ms: number): string {
+  const min = Math.max(1, Math.ceil(ms / 60000))
+  return min >= 60 ? `${Math.floor(min / 60)} 小时${min % 60 ? ` ${min % 60} 分钟` : ''}` : `${min} 分钟`
+}
+/** 后端没带 ttlMs（老版本）时才退回旧值；正常路径文案随后端 TTL 走。 */
+const ttlText = computed(() => formatDuration(status.value.ttlMs || 15 * 60 * 1000))
+const remainText = computed(() => formatDuration(status.value.remainingMs || 0))
 
 function errText(e: unknown): string {
   return String((e as { message?: unknown })?.message ?? e ?? '操作失败')
@@ -182,7 +188,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
         <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           <p class="mt-1 text-[11px] leading-relaxed text-ink-3">
             隐私源默认不出现在站点下拉、聚合搜索、站点明细与观看历史里；锁定时后端对所有接口都当作
-            “站点不存在”。解锁 15 分钟后自动回到锁定，重启后端也会重新锁定。
+            “站点不存在”。解锁 {{ ttlText }}后自动回到锁定，重启后端也会重新锁定。
           </p>
 
           <p v-if="error" class="mt-2 rounded-md bg-hot/15 px-2.5 py-1.5 text-[11px] text-hot">
@@ -256,7 +262,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <span class="text-xs text-ink-2">
                 {{ privateSites.length }} 个隐私源当前可见
-                <span class="text-ink-3">（{{ remainMin }} 分钟后自动锁定）</span>
+                <span class="text-ink-3">（{{ remainText }}后自动锁定）</span>
               </span>
               <span class="flex-1" />
               <button

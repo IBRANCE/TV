@@ -32,6 +32,18 @@ export interface Quality {
   url?: string
 }
 
+/**
+ * play 结果的地址统一取出：后端 normalizePlay 已折成字符串，数组是旧形状
+ * 与部分运行时的兼容分支。优先 http（playableSrc 也这么挑），否则第一个非空串。
+ */
+export function firstPlayUrl(r: { url?: string | string[] } | null | undefined): string {
+  const raw = r?.url
+  if (typeof raw === 'string') return raw
+  if (!Array.isArray(raw)) return ''
+  const list = raw.filter((x): x is string => typeof x === 'string' && !!x)
+  return list.find((x) => /^https?:\/\//i.test(x)) || list[0] || ''
+}
+
 export interface SkipWindow {
   /** 片头结束的绝对秒数；0 表示没有可用片头段 */
   openingEnd: number
@@ -117,10 +129,18 @@ export function startAtFrom(position: unknown): number {
   return Number.isFinite(n) && n > 0 ? n / 1000 : 0
 }
 
-/** 只保留能真正渲染的字幕（有 url）。浏览器 `<track>` 只吃 WebVTT，其余靠 srtToVtt 转换。 */
+/**
+ * 只保留能真正渲染的字幕（有 url）。浏览器 `<track>` 只吃 WebVTT，其余靠 srtToVtt 转换。
+ *
+ * 本地 `/api/` 路径放行：后端代理的字幕源给的是相对地址，播放器会经 proxyStream 取回。
+ * 其余相对路径仍丢弃，避免把页面路径当字幕请求。
+ */
 export function subTracksFrom(subs: SubTrack[] | undefined | null): SubTrack[] {
   if (!Array.isArray(subs)) return []
-  return subs.filter((s) => !!s && typeof s === 'object' && typeof s.url === 'string' && /^https?:/i.test(s.url))
+  return subs.filter((s) => {
+    if (!s || typeof s !== 'object' || typeof s.url !== 'string') return false
+    return /^https?:/i.test(s.url) || /^\/api\//.test(s.url)
+  })
 }
 
 /** 按扩展名/format 猜字幕格式，用于决定要不要转换 */

@@ -40,4 +40,15 @@ describe('proxyStream 请求头', () => {
     const u = proxyStream('https://cdn.example/a.m3u8', '{"Cookie":"k=v"}')
     expect(JSON.parse(queryOf(u).get('headers') || '{}').Cookie).toBe('k=v')
   })
+
+  it('全大写的 Referer/User-Agent 也识别，不塞进额外头', () => {
+    const u = proxyStream('https://cdn.example/a.m3u8', {
+      REFERER: 'https://page.example/',
+      'USER-AGENT': 'UA/2.0',
+    })
+    const q = queryOf(u)
+    expect(q.get('referer')).toBe('https://page.example/')
+    expect(q.get('ua')).toBe('UA/2.0')
+    expect(q.has('headers')).toBe(false)
+  })
 })

@@ -77,11 +77,11 @@ describe('隐私源：后端出口必须真的藏住', () => {
     expect(probe).not.toContain('out.put("sample", r.opt(')
   })
 
-  it('密码只存 PBKDF2 摘要、常量时间比较、15 分钟自动回锁', () => {
+  it('密码只存 PBKDF2 摘要、常量时间比较、12 小时自动回锁', () => {
     expect(privacy).toContain('PBKDF2WithHmacSHA256')
     expect(privacy).toContain('SecureRandom')
     expect(privacy).toContain('MessageDigest.isEqual')
-    expect(privacy).toContain('UNLOCK_TTL_MS = 15 * 60 * 1000L')
+    expect(privacy).toContain('UNLOCK_TTL_MS = 12 * 60 * 60 * 1000L')
     expect(privacy).toContain('MAX_FAILS = 5')
     // 没设密码时不能算“锁着”（否则健康检查和站点表会平白少东西）
     expect(privacy).toContain('return configured() && System.currentTimeMillis() >= unlockedUntil;')
@@ -105,7 +105,7 @@ describe('隐私源对话框', () => {
     mocks.getPrivacyStatus.mockResolvedValue({ configured: true, locked: true, count: 2 })
     mocks.unlockPrivacy.mockResolvedValue({
       ok: true,
-      status: { configured: true, locked: false, count: 2, sites: ['A', 'B'], remainingMs: 900000 },
+      status: { configured: true, locked: false, count: 2, sites: ['A', 'B'], ttlMs: 25_200_000, remainingMs: 900000 },
     })
     mocks.lockPrivacy.mockResolvedValue({
       ok: true,
@@ -133,6 +133,8 @@ describe('隐私源对话框', () => {
     expect(mocks.unlockPrivacy).toHaveBeenCalledWith('test1234')
     expect(w.emitted('changed')).toBeTruthy()
     expect(w.text()).toContain('已解锁')
+    // 解锁有效期文案取后端 ttlMs（此夹具给 7h，与任何硬编码值都不同）
+    expect(w.text()).toContain('解锁 7 小时后自动回到锁定')
   })
 
   it('解锁态：列出隐私源，取消隐私走 setSitePrivacy(false)', async () => {

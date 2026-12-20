@@ -174,8 +174,8 @@ Cache-Control: no-store, no-cache, must-revalidate
 
 默认隐藏、输密码解锁的一组源。标记与密码都存在数据目录的 `privacy.json`
 （PBKDF2 摘要 + 随机盐，文件仅属主可读写）；**不写进 `config.sites.json`**，
-所以重新导入源配置不会冲掉标记。解锁是后端进程内状态：15 分钟不操作自动回锁，
-重启后端也回到锁定。
+所以重新导入源配置不会冲掉标记。解锁是后端进程内状态：超过 `ttlMs`（由
+`GET /api/privacy/status` 下发）自动回锁，重启后端也回到锁定。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|

@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { Router } from 'vue-router'
 import { fetchPlay, proxyStream } from '@/api'
+import { firstPlayUrl } from '@/api/playExtras'
 import { activeTrace, addSpan, endTrace, lastFailHint } from '@/trace'
 import { dbg } from './common'
 import type { PlayResult } from '@/api/types'
@@ -108,10 +109,25 @@ async function onStaleSrc(p: { at: number; http: number }) {
   try {
     const r = await fetchPlay(site, myFlag, myRawId)
     if (myEpoch !== staleEpoch || rawId.value !== myRawId || flag.value !== myFlag) return
-    if (!r || typeof r.url !== 'string' || !r.url) throw new Error('empty url')
-    refreshSeekAt.value = p.at > 1 ? p.at : 0
-    // 换源交给播放器（它监听 src 变化重建 hls；onLoaded 时按 seekAt 回到原位置）
-    play.value = r
+    const fresh = firstPlayUrl(r)
+    if (!r || !fresh) throw new Error('empty url')
+    /*
+     * 需要解析的线路（token 过期后源又给回分享页）：新地址直接塞给播放器
+     * 只会再 403 一次并换线。重走 load() 的完整解析链；它会把 seek 点清零，
+     * 所以同步段执行完后再把位置补回去（之后由播放器 seek-applied 清零）。
+     */
+    if (r.parse === 1 || !/^https?:/i.test(fresh)) {
+      const pending = load()
+      refreshSeekAt.value = p.at > 1 ? p.at : 0
+      await pending
+      if (myEpoch !== staleEpoch || rawId.value !== myRawId || flag.value !== myFlag) return
+      // load() 自己失败/换线时不要用"已刷新"盖住错误页
+      if (error.value || !firstPlayUrl(play.value)) return
+    } else {
+      refreshSeekAt.value = p.at > 1 ? p.at : 0
+      // 换源交给播放器（它监听 src 变化重建 hls；onLoaded 时按 seekAt 回到原位置）
+      play.value = r
+    }
     autoRetryHint.value = '播放地址已刷新，继续播放'
     window.setTimeout(() => {
       if (myEpoch === staleEpoch && autoRetryHint.value === '播放地址已刷新，继续播放') autoRetryHint.value = ''

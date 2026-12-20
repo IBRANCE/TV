@@ -337,11 +337,13 @@ describe('进度条总长：转码未完成时也要显示真实时长', () => {
     expect(lib).toContain('另一台设备刚开始转码')
   })
 
-  it('转码进度每 5 秒刷新（进度条跟上），完成后停', () => {
+  it('转码进度每 5 秒刷新（进度条跟上），完成后停，慢请求不堆积', () => {
     const tc = readFileSync(PLAY_TC, 'utf8')
     expect(tc).toContain('pollTranscodeProgress')
     expect(tc).toContain('}, 5000)')
     expect(tc).toContain("j.state === 'ready' || j.state === 'failed'")
+    expect(tc).toContain('if (tx.libraryPollBusy) return')
+    expect(tc).toContain('tx.libraryPollBusy = false')
   })
 })
 

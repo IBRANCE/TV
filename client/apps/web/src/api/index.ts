@@ -419,7 +419,7 @@ export async function refreshDesktopBase(): Promise<string> {
     const b = info?.backend_base
     /*
      * ★ backend_base 变 null 时必须**跟着清空**，不能沿用旧值。
-     * 用户停掉「影视后端」后，旧实现把 desktopBase 留在了已关闭的端口上：
+     * 用户停掉「TV 后端」后，旧实现把 desktopBase 留在了已关闭的端口上：
      * 设置页随后填了局域网地址、点重连，resolveBase 仍拿旧端口去 ping，
      * 报「暂时没有响应」——看起来像新填的地址没生效（2026-11-20 用户报）。
      * 停掉就是没有本地后端，空串才会让手填地址/降级提示真正接管。
@@ -612,7 +612,7 @@ async function requestUncached<T>(
   const { method = 'GET', body, timeout = 60_000, keepalive } = options
   // 桌面端地址未定时不要发同源请求（会命中 dev 服务器代理，连到不该连的后端）
   if (backendUnavailable()) {
-    throw new Error('后端尚未就绪：请稍候，或到「设置 → 本机插件」检查影视后端是否已安装并启动')
+    throw new Error('后端尚未就绪：请稍候，或到「设置 → 本机插件」检查 TV 后端是否已安装并启动')
   }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
@@ -1133,7 +1133,15 @@ export async function fetchParse(
     return r
   } catch (e: any) {
     done(false, 'PARSE_FAIL')
-    return { ok: false, msg: e?.message || '解析请求失败' }
+    /*
+     * 后端超时/瞬断不等于页面解析不了：桌面端还能用内置浏览器嗅探。
+     * 只对 http(s) 播放页置位——加密串开浏览器也没有意义。
+     */
+    return {
+      ok: false,
+      msg: e?.message || '解析请求失败',
+      browser: /^https?:/i.test(url),
+    }
   }
 }
 
@@ -1158,16 +1166,18 @@ export function proxyStream(
   // 永久 403 —— 用户看到的是"同一条线路原生能播、我们播不了"。
   // 后端按白名单过滤并限制总长，这里只负责拼参数。
   const extra: Record<string, string> = {}
+  let referer = ''
+  let ua = ''
   for (const [k, v] of Object.entries(h)) {
     if (typeof v !== 'string' || !v) continue
     const lk = k.toLowerCase()
-    if (lk === 'referer' || lk === 'user-agent') continue
-    extra[k] = v
+    if (lk === 'referer') referer ||= v
+    else if (lk === 'user-agent') ua ||= v
+    else extra[k] = v
   }
   const params = new URLSearchParams({ url })
-  if (h.Referer || h.referer) params.set('referer', h.Referer || h.referer)
-  if (h['User-Agent'] || h['user-agent'])
-    params.set('ua', h['User-Agent'] || h['user-agent'])
+  if (referer) params.set('referer', referer)
+  if (ua) params.set('ua', ua)
   if (Object.keys(extra).length) params.set('headers', JSON.stringify(extra))
   // 多包：分片代理按站点所属包取 headers/hosts/ads/rules；老后端忽略
   if (opts?.site) params.set('site', opts.site)

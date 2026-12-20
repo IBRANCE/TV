@@ -55,7 +55,7 @@ export function initConnState() {
 const manualApi = ref(readManualApi())
 const apiUrl = ref(manualApi.value || apiBase() || '')
 const apiPlaceholder = computed(() =>
-  desktop && !manualApi.value ? '留空 = 由「影视后端」插件自动分配' : 'http://127.0.0.1:9979',
+  desktop && !manualApi.value ? '留空 = 由「TV 后端」插件自动分配' : 'http://127.0.0.1:9979',
 )
 /** 桌面端没手填地址时是插件托管，改地址等于"改连远端"，需要明说 */
 const apiManagedByPlugin = computed(() => desktop && !manualApi.value)
@@ -126,7 +126,7 @@ async function saveAndReconnect() {
      */
     if (desktop && url && isLoopbackUrl(url) && pluginBase() && pluginBase() !== url) {
       apiMsgOk.value = false
-      apiMsg.value = `本机「影视后端」插件正在运行（${pluginBase()}），回环地址会被它接管；要连 ${url}，请先在「本机插件」里停止它`
+      apiMsg.value = `本机「TV 后端」插件正在运行（${pluginBase()}），回环地址会被它接管；要连 ${url}，请先在「本机插件」里停止它`
       return
     }
     // 保存前先探活：死地址一旦刷新，用户刚扫描到的列表也一起没了
@@ -293,7 +293,7 @@ const offlineHint = computed(() => {
   if (!desktop) return '请填写后端地址'
   if (manualApi.value) return `手填地址无响应 · ${manualApi.value}`
   const p = backendPlugin.value
-  if (!p || !p.installed) return '未安装「影视后端」插件'
+  if (!p || !p.installed) return '未安装「TV 后端」插件'
   if (p.phase === 'stopped') return '本机后端已停止'
   if (p.phase === 'failed') return '本机后端启动失败'
   return '等待插件启动'

@@ -29,13 +29,13 @@ export function backendErrorText(i: BackendErrorInput): string {
 
   switch (i.provider) {
     case 'same-origin':
-      return `TV 服务未就绪（同源 ${base || '/api'}）。桌面端请确认「影视后端」插件已启动，远程后端请确认服务在跑；稍后会自动重试。`
+      return `TV 服务未就绪（同源 ${base || '/api'}）。桌面端请确认「TV 后端」插件已启动，远程后端请确认服务在跑；稍后会自动重试。`
 
     case 'desktop-plugin':
       if (i.pluginInstalled === false) {
-        return '应用本身不含后端，需要先安装「影视后端」插件（约 37MB）。到「设置 → 本机插件」下载安装，装完会自动启动。'
+        return '应用本身不含后端，需要先安装「TV 后端」插件（约 37MB）。到「设置 → 本机插件」下载安装，装完会自动启动。'
       }
-      return '影视后端未就绪：插件没安装、已被停止，或还没启动完成。到「设置 → 本机插件」启动它，或在「连接」里填一个可访问的后端地址。'
+      return 'TV 后端未就绪：插件没安装、已被停止，或还没启动完成。到「设置 → 本机插件」启动它，或在「连接」里填一个可访问的后端地址。'
 
     case 'remote':
     default: {
@@ -44,7 +44,7 @@ export function backendErrorText(i: BackendErrorInput): string {
        * 回环地址没响应 / 远端不可达。
        */
       if (shell === 'tauri' && !base) {
-        return '影视后端未就绪：插件没安装、已被停止，或还没启动完成。到「设置 → 本机插件」启动它，或在「连接」里填一个可访问的后端地址。'
+        return 'TV 后端未就绪：插件没安装、已被停止，或还没启动完成。到「设置 → 本机插件」启动它，或在「连接」里填一个可访问的后端地址。'
       }
       if (shell === 'tauri' && /^(127\.0\.0\.1|localhost|\[::1\])/i.test(base)) {
         return `本机后端（${base}）暂时没有响应。若刚启动应用请稍等几秒；仍失败请到「设置 → 本机插件」查看后端状态。`

@@ -74,6 +74,12 @@ async function main() {
   const se = await spider.search('测试')
   check('search 返回 1 条', (se.list || []).length === 1, JSON.stringify(se.list))
 
+  // ESM 命名导出：`export function/const` 必须挂到 module.exports，
+  // 否则 `import {x}` 拿到 undefined（qist 系 14 个源曾整站加载失败）。
+  const named = await loadSpider(localPath('../tests/fixtures/esm-named/engine.js'), '', { req: fakeReq })
+  const nh = await named.home()
+  check('ESM 命名导出可用', nh.tag === 'namednamed', JSON.stringify(nh))
+
   // P0：vbox/Fongmi 短名脚本 → CatVod *Content 归一
   const vbox = await loadSpider(localPath('../tests/vbox-short-spider.js'), '', { req: fakeReq })
   check(
@@ -149,6 +155,55 @@ async function main() {
   } finally {
     globalThis.fetch = savedFetch
     child.kill()
+  }
+
+  /*
+   * 远程模块磁盘缓存：qist 系一次加载要串行拉多个 lib，冷启动会撞 6s 任务超时；
+   * worker 被杀后若还从零再拉就永远起不来（2026-12-20 实测 360影视冷 36s / 热 2.3s）。
+   * 用两个**独立进程**加载同一个源：第二个进程必须命中磁盘缓存，lib.js 只该被请求一次。
+   */
+  const cacheDir = localPath('../tests/fixtures/http-cache')
+  const cachePort = await new Promise((res) => {
+    const s = net.createServer()
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port
+      s.close(() => res(p))
+    })
+  })
+  const cacheSrv =
+    'const http=require("http"),fs=require("fs"),path=require("path");' +
+    'let n=0;' +
+    'http.createServer((q,s)=>{' +
+    'if(q.url==="/__count"){s.end(String(n));return}' +
+    'if(q.url==="/lib.js")n++;' +
+    'const f=path.join(' + JSON.stringify(cacheDir) + ',q.url);' +
+    'try{s.writeHead(200,{"Content-Type":"text/javascript"});s.end(fs.readFileSync(f))}' +
+    'catch(e){s.writeHead(404);s.end()}' +
+    '}).listen(' + cachePort + ',"127.0.0.1")'
+  const cacheSrvProc = spawn(process.execPath, ['-e', cacheSrv], { stdio: 'ignore' })
+  try {
+    await new Promise((r) => setTimeout(r, 500))
+    const { spawnSync } = await import('node:child_process')
+    const childCode =
+      'require(' + JSON.stringify(localPath('../host.js')) + ')' +
+      '.loadSpider("http://127.0.0.1:' + cachePort + '/engine.js","")' +
+      '.then((s)=>s.home()).then((h)=>process.stdout.write(JSON.stringify(h)))'
+    const run = () => spawnSync(process.execPath, ['-e', childCode], { encoding: 'utf8' })
+    const one = run()
+    const two = run()
+    const httpMod = await import('node:http')
+    const hits = await new Promise((res, rej) => {
+      httpMod.get('http://127.0.0.1:' + cachePort + '/__count', (r) => {
+        let b = ''
+        r.on('data', (d) => { b += d })
+        r.on('end', () => res(Number(b)))
+      }).on('error', rej)
+    })
+    check('远程模块首次加载可用', JSON.parse(one.stdout || '{}').tag === 'cached', one.stderr)
+    check('远程模块第二次加载命中磁盘缓存', JSON.parse(two.stdout || '{}').tag === 'cached', two.stderr)
+    check('lib.js 只被网络请求一次', hits === 1, 'hits=' + hits)
+  } finally {
+    cacheSrvProc.kill()
   }
 
   console.log('')

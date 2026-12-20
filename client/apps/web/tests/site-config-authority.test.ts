@@ -21,7 +21,7 @@ describe('配置权威：基线幽灵站不再下发', () => {
   it('记录配置里的站点 key（csp_ 与 js 两种分支）', () => {
     expect(J).toContain('CONFIG_SITE_KEYS')
     // 非 csp 分支
-    expect(J).toMatch(/takenKey\.put\(useKey, api\);[\s\S]{0,120}CONFIG_SITE_KEYS\.add\(useKey\)/)
+    expect(J).toMatch(/takenKey\.put\(useKey, sig\);[\s\S]{0,120}CONFIG_SITE_KEYS\.add\(useKey\)/)
     // csp 分支
     expect(J).toMatch(/SITES\.put\(key, cleanSiteName[\s\S]{0,80}CONFIG_SITE_KEYS\.add\(key\)/)
   })

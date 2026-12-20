@@ -133,11 +133,14 @@ function stopLibraryPoll() {
     window.clearInterval(tx.libraryPollTimer)
     tx.libraryPollTimer = undefined
   }
+  tx.libraryPollBusy = false
 }
 
 function pollTranscodeProgress(params: Record<string, string>) {
   stopLibraryPoll()
   tx.libraryPollTimer = window.setInterval(async () => {
+    if (tx.libraryPollBusy) return
+    tx.libraryPollBusy = true
     try {
       const q = new URLSearchParams({ ...params, mode: 'status' })
       const r = await fetch(`${apiBase()}/api/transcode?${q}`)
@@ -157,6 +160,8 @@ function pollTranscodeProgress(params: Record<string, string>) {
       if (j.state === 'ready' || j.state === 'failed' || j.state === 'cancelled') stopLibraryPoll()
     } catch {
       /* 单次失败继续 */
+    } finally {
+      tx.libraryPollBusy = false
     }
   }, 5000)
 }
@@ -171,11 +176,9 @@ function isTranscodeUnavailableText(s: string | null | undefined): boolean {
   return !!s && /找不到\s*ffmpeg|ffmpeg/i.test(s)
 }
 
-/** 本端没有转码能力的主文案（按端说人话；建议句由模板单独给） */
+/** 本端没有转码能力的主文案（当前只支持 Linux 桌面，无需按端分支） */
 function transcodeUnavailableMain(): string {
-  return false
-    ? '这个格式本机播不了：iOS 端没有转码能力'
-    : '这个格式本机播不了：当前后端没有 ffmpeg'
+  return '这个格式本机播不了：当前后端没有 ffmpeg'
 }
 
 /**
@@ -194,7 +197,7 @@ const errorMainText = computed(() =>
 /** 错误页第二行：命中转码缺失时给可执行的下一步，否则照旧显示技术原因 */
 const errorSubText = computed(() => {
   if (isTranscodeUnavailableText(error.value) || isTranscodeUnavailableText(hopError.value)) {
-    return '换 MP4/HLS 源，或用装了 ffmpeg 的端播放（桌面端装「影视后端」插件即可转码）'
+    return '换 MP4/HLS 源，或用装了 ffmpeg 的端播放（桌面端装「TV 后端」插件即可转码）'
   }
   return hopError.value
 })

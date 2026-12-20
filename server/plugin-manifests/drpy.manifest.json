@@ -4,7 +4,7 @@
   "capability": "runtime",
   "required": false,
   "fatal": false,
-  "version": "0.1.13",
+  "version": "0.1.15",
   "pluginApi": 1,
   "compatId": "tv.drpy.v1",
   "capabilities": ["js", "park", "hgx"],

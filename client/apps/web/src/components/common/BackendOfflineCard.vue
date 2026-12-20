@@ -61,7 +61,7 @@ const primary = computed<{ action: OfflineAction; label: string }>(() => {
     const installed = props.pluginInstalled ?? store.pluginInstalled
     return installed
       ? { action: 'plugin', label: '打开本机插件' }
-      : { action: 'install', label: '去安装影视后端' }
+      : { action: 'install', label: '去安装 TV 后端' }
   }
   return { action: 'retry', label: '重试' }
 })

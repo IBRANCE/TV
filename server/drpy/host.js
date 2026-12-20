@@ -11,6 +11,7 @@
 'use strict'
 
 const fs = require('fs')
+const os = require('os')
 const path = require('path')
 const vm = require('vm')
 const crypto = require('crypto')
@@ -274,6 +275,32 @@ function extractFrom($, el, extract) {
  */
 const ASSET_ROOT = path.join(__dirname, 'lib')
 const moduleCache = new Map()
+/** 正在求值的模块地址（URL 或本地路径），供 `./x.js` 相对导入解析。 */
+let evalBase = ''
+/** 当前源脚本的 vm 上下文；模块也在这个 realm 里求值（见 evalModule）。 */
+let evalContext = null
+/** 相对导入的求值栈，只为拦循环导入（A→B→A 在 vm 里会无限递归）。 */
+const loadingModules = new Set()
+
+function withBase(base, fn) {
+  const prev = evalBase
+  evalBase = base || ''
+  try {
+    return fn()
+  } finally {
+    evalBase = prev
+  }
+}
+
+function withContext(ctx, fn) {
+  const prev = evalContext
+  evalContext = ctx || null
+  try {
+    return fn()
+  } finally {
+    evalContext = prev
+  }
+}
 
 /**
  * 引擎兼容补丁（drpy2 3.9.x）。
@@ -317,6 +344,24 @@ function convertEsm(code) {
   const ID = '([^' + WS + ',{}*]+)'
 
   const f = (fn) => fn
+  /*
+   * 命名导出要挂到 module.exports，否则 `import {gbkTool} from '../lib/gbk.js'`
+   * 拿到 undefined。踩过（2026-12-20）：qist 的 _shanglei.js 顶层
+   * `const GBK = gbkTool()`，报 gbkTool is not a function——转换只删了 export，
+   * 名字仍在函数作用域但没导出。
+   * shortcut: 只认单个 declarator（`export const a=1,b=2` 只导出 a），
+   *           遇上再补 declarator 解析。
+   */
+  const namedExports = []
+  const AS = new RegExp('^([^' + WS + ']+)' + WS + '+as' + WS + '+([^' + WS + ']+)$')
+  const collectNamed = (list) => {
+    for (const raw of list.split(',')) {
+      const part = raw.trim()
+      if (!part) continue
+      const m = part.match(AS)
+      namedExports.push(m ? [m[2], m[1]] : [part, part])
+    }
+  }
   const rules = [
     // import {a, b as c} from "spec"
     // **必须排在 `import x from "..."` 之前**：那条的标识符正则
@@ -339,14 +384,19 @@ function convertEsm(code) {
     // （没有空格），要求至少一个空格会漏掉，表现为 Unexpected token export。
     [new RegExp(SEP + WS + '*export' + WS + '+default' + WS + '*', 'g'),
       (m, sep) => sep + 'module.exports.default = '],
-    // export {...} 抹掉（标识符仍在作用域，我们只关心 __JS_SPIDER__）
-    [new RegExp('export' + WS + '*{[^}]*}' + WS + '*;?', 'g'), () => ';'],
-    // export const/let/var/function/class
-    [new RegExp('export' + WS + '+(const|let|var|function|class)' + WS + '+', 'g'), (m, kw) => kw + ' '],
+    // export {a, b as c}  → 记下映射，末尾统一挂 module.exports
+    [new RegExp('export' + WS + '*{([^}]*)}' + WS + '*;?', 'g'), (m, list) => { collectNamed(list); return ';' }],
+    // export const/let/var/function/class，以及 `export async function`
+    // （实测 qist 的 lib/dual.js 用后者；漏掉会残留 `export` → 整站 eval 失败）
+    [new RegExp('export' + WS + '+(async' + WS + '+function|const|let|var|function|class)' + WS + '+([A-Za-z_$][A-Za-z0-9_$]*)', 'g'),
+      (m, kw, name) => { namedExports.push([name, name]); return kw + ' ' + name }],
   ]
 
   let out = code
   for (const [re, fn] of rules) out = out.replace(re, fn)
+  if (namedExports.length) {
+    out += NL + namedExports.map(([exp, local]) => 'module.exports[' + JSON.stringify(exp) + '] = ' + local + ';').join(NL) + NL
+  }
   return out
 }
 
@@ -449,6 +499,37 @@ function requireModule(rawSpec) {
   }
 
   /*
+   * 相对导入（`./mod.js`）按"发起 import 的模块地址"解析。
+   *
+   * 踩过（2026-12-20 实测）：以前它落到下面的裸模块白名单直接报
+   * `module not allowed`，24 个降级源（alist / apiv379 / node-rsa 等）全卡在这里。
+   * 相对路径只能落在配置脚本自己的仓库内，与主脚本同一信任级；
+   * 绝对 http 导入仍受 DRPY_ALLOW_REMOTE 管控 —— 那条防的是 drpy2 混进来的
+   * 第三方混淆脚本，与这里不是一回事。
+   */
+  if (spec.startsWith('./') || spec.startsWith('../')) {
+    let abs = ''
+    if (/^https?:\/\//i.test(evalBase)) {
+      abs = new URL(spec, evalBase).href
+    } else if (evalBase && !evalBase.startsWith('js:')) {
+      abs = path.resolve(path.dirname(evalBase), spec)
+    }
+    if (!abs) throw new Error('relative import without base: ' + spec)
+    if (moduleCache.has(abs)) return moduleCache.get(abs)
+    if (loadingModules.has(abs)) throw new Error('circular import: ' + spec)
+    loadingModules.add(abs)
+    try {
+      const mod = /^https?:\/\//i.test(abs)
+        ? evalModule(fetchRemoteModule(abs), abs)
+        : evalModule(fs.readFileSync(abs, 'utf8'), abs)
+      moduleCache.set(abs, mod)
+      return mod
+    } finally {
+      loadingModules.delete(abs)
+    }
+  }
+
+  /*
    * ★ 裸模块名必须走白名单（2026-10-30 安全审计修的 C1 逃逸路径）。
    *
    * 原来这里直接 `require(spec)`，而沙箱把 `requireModule` 暴露成了 `__req`
@@ -459,6 +540,17 @@ function requireModule(rawSpec) {
    * 现在只放行规则真正会用到的库，其余一律抛错。新增依赖要走白名单，
    * 不能靠"反正 require 得到"。
    */
+  /*
+   * `catvod` 是 Fongmi/CatVod 壳内置的模块，我们没有实现。dual.js 这类脚本
+   * 会先试它、再退回同仓库的 `./catvod.js` 垫片，所以给空模块即可
+   * （实测 qist 系 14 个源靠这一条才加载得下去，2026-12-20）。
+   */
+  if (spec === 'catvod') {
+    const empty = {}
+    moduleCache.set(spec, empty)
+    return empty
+  }
+
   if (!ALLOWED_BARE_MODULES.has(spec)) {
     throw new Error('module not allowed: ' + spec
       + '（drpy 只允许 ' + Array.from(ALLOWED_BARE_MODULES).join(' / ') + '）')
@@ -527,15 +619,87 @@ function withJinja2(cheerio) {
   return out
 }
 
+/*
+ * 远程模块源码落盘缓存。
+ *
+ * 踩过（2026-12-20）：qist 系一个源要串行拉 4~5 个 lib（每个 1~3s），首次加载
+ * 7~19s，超过 drpy 6s 任务超时 → worker 被杀 → 下次从零再拉，永远起不来。
+ * 落盘后重试只需毫秒级，源才有机会真正可用。
+ * shortcut: 固定 1 小时 TTL、不做 ETag；库更新不频繁，过期自然重拉。
+ */
+const MODULE_CACHE_DIR = path.join(os.tmpdir(), 'tv-drpy-modules')
+const MODULE_CACHE_TTL_MS = 60 * 60 * 1000
+const MODULE_CACHE_MAX = 200
+
+function cacheFile(url) {
+  return path.join(MODULE_CACHE_DIR, crypto.createHash('sha1').update(url).digest('hex') + '.js')
+}
+
+function readModuleCache(file) {
+  try {
+    if (Date.now() - fs.statSync(file).mtimeMs > MODULE_CACHE_TTL_MS) return null
+    return fs.readFileSync(file, 'utf8')
+  } catch (e) {
+    return null
+  }
+}
+
+function writeModuleCache(file, text) {
+  try {
+    fs.mkdirSync(MODULE_CACHE_DIR, { recursive: true })
+    const tmp = file + '.' + process.pid + '-' + Math.random().toString(36).slice(2) + '.tmp'
+    fs.writeFileSync(tmp, text)
+    fs.renameSync(tmp, file)
+    // 顺手清过期项，避免 tmp 目录无限涨；单个 worker 并发无妨，删不存在的文件会抛错被吞掉。
+    const entries = fs.readdirSync(MODULE_CACHE_DIR).filter((n) => n.endsWith('.js'))
+    if (entries.length > MODULE_CACHE_MAX) {
+      entries.sort((a, b) => fs.statSync(path.join(MODULE_CACHE_DIR, a)).mtimeMs - fs.statSync(path.join(MODULE_CACHE_DIR, b)).mtimeMs)
+      for (const name of entries.slice(0, entries.length - MODULE_CACHE_MAX)) {
+        try { fs.unlinkSync(path.join(MODULE_CACHE_DIR, name)) } catch (e) { /* 已被别的 worker 删了 */ }
+      }
+    }
+  } catch (e) {
+    // 缓存写失败不影响本次加载，下次再试
+  }
+}
+
+/** 拉取远程模块源码。相对导入走这里；8 秒与 drpy 任务超时同量级。 */
+function fetchRemoteModule(url) {
+  const file = cacheFile(url)
+  const cached = readModuleCache(file)
+  if (cached !== null) return cached
+  const res = syncRequest(url, { timeout: 8000 })
+  if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + url)
+  const text = res.text()
+  writeModuleCache(file, text)
+  return text
+}
+
 function evalModule(source, name) {
   // 必须先过 convertEsm：`assets://js/lib/gbk.js` 这类自托管库本身就是 ES 模块
   // （`export function gbkTool(){...}`），直接 new Function 会抛
   // `Unexpected token 'export'`。lib/ 里的文件是可信的，转换后照常执行。
   const code = convertEsm(source)
   const mod = { exports: {} }
-  const fn = new Function('module', 'exports', '__req', '__filename', code)
-  fn(mod, mod.exports, requireModule, name)
-  return mod.exports
+  /*
+   * 在源脚本的 vm 上下文里求值，而不是宿主 realm 的 new Function。
+   *
+   * 踩过（2026-12-20）：dual.js 的垫片靠全局 `req` 判断旧式壳
+   * （`typeof req === 'function'`），宿主 realm 里没有这个全局，于是走
+   * `net.req unavailable`。顺带把宿主的 process/fetch 也挡在模块外。
+   * 上下文只在加载期存在；运行期动态 `__req` 仍退回宿主 realm。
+   */
+  const fn = evalContext
+    ? vm.runInContext(
+      '(function(module, exports, __req, __filename){\n' + code + '\n})',
+      evalContext,
+      { filename: name },
+    )
+    : new Function('module', 'exports', '__req', '__filename', code)
+  return withBase(name, () => {
+    fn(mod, mod.exports, requireModule, name)
+    return mod.exports
+  })
 }
 
 /** 简单 JSONPath 风格取值：`a.b[0].c` */
@@ -825,7 +989,7 @@ ${code}
 ; return module.exports;
 })`,
       context, { filename: api, timeout: 15000 })
-    const returned = fn(mod, mod.exports, requireModule, api)
+    const returned = withContext(context, () => withBase(api, () => fn(mod, mod.exports, requireModule, api)))
     exported = sandbox.__JS_SPIDER__
     if (!exported && returned && Object.keys(returned).length) {
       const e = returned
@@ -854,7 +1018,7 @@ ${code}
 ;   return typeof spider.__jsEvalReturn==='function' ? spider.__jsEvalReturn() : spider;
 ; }
 ; return null})`, context)
-      exported = wrapped(requireModule)
+      exported = withContext(context, () => withBase(api, () => wrapped(requireModule)))
     }
   } catch (e) {
     throw new Error('script eval failed: ' + e.message)
@@ -899,19 +1063,28 @@ ${code}
  *   所以这里不能只用 fetch —— 实测 1.5.8 的 iPhone 上整站报
  *   `{"code":-1,"msg":"fetch is not defined"}`，所有走 URL 的 .js 源全空。
  *   sync-fetch 与 sandbox.req 是同一套实现，桌面/端内都能跑。
+ *
+ * ★ 所以 syncRequest 是主通道，fetch 只是兜底。实测（2026-12-20，本机带代理）
+ *   同一个 raw.githubusercontent.com 地址，Node 全局 fetch 会偶发连续 3 次
+ *   20s 超时；sync-fetch 稳定 1–3s。反过来先 fetch 会把脚本加载预算耗光，
+ *   整站报 timeout。
  */
 async function httpGetText(url, timeoutMs) {
-  if (typeof fetch === 'function') {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-      signal: AbortSignal.timeout(timeoutMs),
-    })
+  let firstErr
+  try {
+    const res = syncRequest(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: timeoutMs })
     if (!res.ok) throw new Error('HTTP ' + res.status)
-    return await res.text()
+    return res.text()
+  } catch (e) {
+    firstErr = e
   }
-  const res = syncRequest(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: timeoutMs })
+  if (typeof fetch !== 'function') throw firstErr
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(timeoutMs),
+  })
   if (!res.ok) throw new Error('HTTP ' + res.status)
-  return res.text()
+  return await res.text()
 }
 
 /** 取远端文本（规则文件用）。失败返回 ''，由调用方决定降级。 */

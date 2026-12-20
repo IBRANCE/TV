@@ -96,7 +96,7 @@ watch(
           class="min-w-[16rem] max-sm:min-w-[10rem] flex-1 rounded-md border border-line bg-field px-2.5 py-1.5 font-mono text-xs outline-none transition focus:border-accent"
           :title="
             apiManagedByPlugin
-              ? '当前由「影视后端」插件自动分配；填入别的地址即切到远端'
+              ? '当前由「TV 后端」插件自动分配；填入别的地址即切到远端'
               : '手填的后端地址；点右侧「用插件」可恢复自动'
           "
           @input="apiDirty = true"
@@ -163,7 +163,7 @@ watch(
       </p>
       <!-- PC 端：地址由插件决定，强调不要写死 -->
       <p v-else-if="apiManagedByPlugin" class="mt-1.5 text-[11px] leading-relaxed text-ink-3">
-        留空时地址由「影视后端」插件自动分配，端口冲突会顺延；要连别的机器（NAS /
+        留空时地址由「TV 后端」插件自动分配，端口冲突会顺延；要连别的机器（NAS /
         自建远程后端），扫描或直接填上面的地址再点「保存并重连」。
       </p>
       <!--
@@ -254,7 +254,7 @@ watch(
               <p class="mt-1.5 text-[11px] leading-relaxed text-ink-3">
                 {{
                   desktop
-                    ? '留空表示由「影视后端」插件自动分配；填了就切到那台后端。'
+                    ? '留空表示由「TV 后端」插件自动分配；填了就切到那台后端。'
                     : '留空 = 同源 /api；填了就切到那台后端。'
                 }}
               </p>

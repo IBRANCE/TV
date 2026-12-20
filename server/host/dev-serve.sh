@@ -67,8 +67,11 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/java}"
 [ -n "${JAVA:-}" ] && [ -x "$JAVA" ] || JAVA="$(command -v java || true)"
 [ -n "$JAVA" ] || { echo "找不到 java（JAVA_HOME 或 PATH）" >&2; exit 1; }
 
-if [ ! -f "$HOST_DIR/classes/ApiServer.class" ]; then
-  echo "[dev-serve] classes/ 缺失，直接 javac 编译"
+# 踩过：只判缺失会一直跑旧字节码——改了源码但 classes/ 还在，实例看起来是新的，
+# 实测行为却是旧版（2026-12-20 排查 liveAll 时被坑）。按源码时间戳判过期。
+STALE="$(find "$HOST_DIR/src" -name '*.java' -newer "$HOST_DIR/classes/ApiServer.class" -print -quit 2>/dev/null || true)"
+if [ ! -f "$HOST_DIR/classes/ApiServer.class" ] || [ -n "$STALE" ]; then
+  echo "[dev-serve] classes/ 缺失或过期，javac 编译"
   mkdir -p "$HOST_DIR/classes"
   ( cd "$HOST_DIR" && find src -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -cp 'libs/*' -d classes )
 fi

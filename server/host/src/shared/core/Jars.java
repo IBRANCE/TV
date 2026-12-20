@@ -17,6 +17,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 外部 spider jar 加载器（CatVod 生态），**仅 JVM 生效**。
@@ -797,6 +803,23 @@ public final class Jars {
         }
     }
 
+    /*
+     * companion 调用是同步阻塞且可能卡死；探测/播放不能无限等，也不该每次新建线程。
+     * 共享有界 daemon 池 + 硬超时，超时给错误 JSON（不能被当作空结果继续回退）。
+     */
+    private static final long GUARD_TIMEOUT_MS = 15_000L;
+    private static final String GUARD_TIMEOUT = "{\"code\":-1,\"msg\":\"guard 转发超时\"}";
+    private static final String GUARD_BUSY = "{\"code\":-1,\"msg\":\"guard 转发繁忙\"}";
+    private static final String GUARD_INTERRUPTED = "{\"code\":-1,\"msg\":\"guard 转发中断\"}";
+    private static final java.util.concurrent.ExecutorService GUARD_POOL =
+            new ThreadPoolExecutor(2, 4, 60L, TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(8),
+                    r -> {
+                        Thread t = new Thread(r, "tv-guard");
+                        t.setDaemon(true);
+                        return t;
+                    });
+
     /**
      * guard 站点转发到 companion；非 guard 返回 null。
      *
@@ -814,10 +837,31 @@ public final class Jars {
         if (base.isEmpty()) return null;
         Class<?> c = loadForSite(base, "com.github.catvod.spider." + base);
         if (c == null || !isGuardPayloadClass(c)) return null;
+        Future<?> f;
         try {
-            return (String) g.getMethod("forward", Class.class, String.class, String.class,
-                            String.class, String.class)
-                    .invoke(null, c, site, action, body, ext == null ? "" : ext);
+            f = GUARD_POOL.submit(() -> g.getMethod("forward", Class.class, String.class,
+                            String.class, String.class, String.class)
+                    .invoke(null, c, site, action, body, ext == null ? "" : ext));
+        } catch (RejectedExecutionException re) {
+            return GUARD_BUSY;
+        } catch (Throwable t) {
+            LogBuffer.warn("jar", "guard 转发失败：" + t);
+            return null;
+        }
+        try {
+            return (String) f.get(GUARD_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException te) {
+            f.cancel(true);
+            LogBuffer.warn("jar", "guard 转发超时：" + site + "/" + action);
+            return GUARD_TIMEOUT;
+        } catch (InterruptedException ie) {
+            f.cancel(true);
+            Thread.currentThread().interrupt();
+            return GUARD_INTERRUPTED;
+        } catch (ExecutionException ee) {
+            Throwable cause = ee.getCause() == null ? ee : ee.getCause();
+            LogBuffer.warn("jar", "guard 转发失败：" + cause);
+            return null;
         } catch (Throwable t) {
             LogBuffer.warn("jar", "guard 转发失败：" + t);
             return null;

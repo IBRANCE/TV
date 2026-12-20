@@ -1333,7 +1333,7 @@ const threadOptions = [4, 8, 12, 16, 24].map((v) => ({ value: v, label: `${v} �
           {{ healthMsg }}
         </p>
         <p v-if="sourceProbing" class="shrink-0 px-2.5 pt-1 text-[11px] text-accent">
-          源探测中（{{ depthLabel(sourceProbeTask?.depth || sourceProbeDepth) }}）：已完成 {{ sourceProbeTask?.finished || 0 }}/{{ sourceProbeTask?.total || 0 }}，其中 {{ sourceProbeTask?.normal || 0 }} 正常…
+          源探测中（{{ depthLabel(sourceProbeTask?.depth || sourceProbeDepth) }}）：已完成 {{ sourceProbeTask?.finished || 0 }}/{{ sourceProbeTask?.total || 0 }}，其中 {{ sourceProbeTask?.normal || 0 }} 通过…
         </p>
         <div
           tabindex="0"

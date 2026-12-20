@@ -52,7 +52,9 @@ import {
   sourceProbeDepth,
   sourceProbeTask,
   sourceProbing,
+  sourceProbeMap,
   probeBadge,
+  probeBadgeTip,
   startSourceProbeTask,
   cancelSourceProbeTask,
   stopSourceProbePoll,
@@ -269,6 +271,101 @@ describe('P1 源探测：目标语义、失败态与任务深度', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(probeMocks.fetchSourceProbeTask).toHaveBeenCalledWith('remote')
     expect(sourceProbing.value).toBe(true)
+  })
+
+  it('state.runningTask 的 id/depth/total/finished 能接回轮询进度（running 为空也生效）', async () => {
+    probeMocks.fetchSourceProbeState.mockResolvedValue({
+      ok: true, at: 1, durationMs: 0, total: 2, normal: 0, abnormal: 0, running: '',
+      runningTask: {
+        id: 'rt1', depth: 'sample', total: 2, finished: 1,
+        startedAt: 100, elapsedMs: 500, cancelled: false,
+      },
+      results: [
+        { ...probeResult('demo1', true), depth: 'sample', scope: 'sample', verified: false },
+      ],
+    })
+    probeMocks.fetchSourceProbeTask.mockResolvedValue({
+      ...runningTask('rt1'), depth: 'sample', total: 2, finished: 1, startedAt: 100,
+    })
+    initSourceState()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(probeMocks.fetchSourceProbeTask).toHaveBeenCalledWith('rt1')
+    expect(sourceProbing.value).toBe(true)
+    expect(sourceProbeTask.value?.depth).toBe('sample')
+    expect(sourceProbeTask.value?.total).toBe(2)
+    expect(sourceProbeTask.value?.finished).toBe(1)
+    expect(sourceProbeTask.value?.startedAt).toBe(100)
+  })
+
+  it('脱敏隐私源结果按 maskedKey 保留，不因空 site 互相覆盖也不冒充真实站点', async () => {
+    probeMocks.fetchSourceProbeState.mockResolvedValue({
+      ok: true, at: 1, durationMs: 1, total: 2, normal: 2, abnormal: 0, running: '',
+      results: [
+        {
+          site: '', name: '', privacy: true, masked: true, maskedKey: 'm-aaa',
+          ok: true, at: 1, ms: 1, depth: 'full', scope: 'full', verified: true,
+          checks: [], problems: [],
+        },
+        {
+          site: '', name: '', privacy: true, masked: true, maskedKey: 'm-bbb',
+          ok: true, at: 1, ms: 1, depth: 'sample', scope: 'sample', verified: false,
+          note: '抽检模式：只验证随机 1 集，不等同全量', checks: [], problems: [],
+        },
+      ],
+    })
+    initSourceState()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.keys(sourceProbeMap.value).sort()).toEqual(['m-aaa', 'm-bbb'])
+    expect(sourceProbeMap.value['m-bbb'].masked).toBe(true)
+    expect((probeBadge as any)({ key: 'demo1', name: 'demo1', api: 'csp_demo1' }).label).toBe('未测')
+  })
+
+  it('抽检/未完整验证结果角标不显示「正常」，提示可直接看到 note', async () => {
+    probeMocks.fetchSourceProbeState.mockResolvedValue({
+      ok: true, at: 1, durationMs: 1, total: 1, normal: 1, abnormal: 0, running: '',
+      results: [{
+        ...probeResult('demo1', true),
+        depth: 'sample',
+        scope: 'sample',
+        verified: false,
+        note: '抽检模式：只验证随机 1 集，不等同全量',
+      }],
+    })
+    initSourceState()
+    await vi.advanceTimersByTimeAsync(0)
+    const site = { key: 'demo1', name: 'demo1', api: 'csp_demo1' } as any
+    expect(probeBadge(site).label).toBe('抽检')
+    expect(probeBadge(site).label).not.toBe('正常')
+    expect(probeBadgeTip(site)).toContain('抽检模式')
+  })
+
+  it('完成文案用「可用」并提示未完整验证数', async () => {
+    probeMocks.startSourceProbe.mockResolvedValue({ ok: true, taskId: 'mixed', total: 2, depth: 'full' })
+    probeMocks.fetchSourceProbeTask.mockResolvedValue({
+      ...doneTask('mixed'),
+      total: 2,
+      normal: 2,
+      abnormal: 0,
+      results: [
+        {
+          ...probeResult('demo1', true),
+          depth: 'full', scope: 'full', verified: true,
+        },
+        {
+          ...probeResult('demo2', true),
+          depth: 'sample', scope: 'sample', verified: false,
+          note: '抽检模式：只验证随机 1 集，不等同全量',
+        },
+      ],
+    })
+    probeMocks.fetchSourceProbeState.mockResolvedValue({
+      ok: true, at: 9, durationMs: 1, total: 0, normal: 0, abnormal: 0, running: '', results: [],
+    })
+    await startSourceProbeTask(['demo1'])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(healthMsg.value).toContain('2/2 可用')
+    expect(healthMsg.value).toContain('1 个未完整验证')
+    expect(healthMsg.value).not.toContain('正常')
   })
 
   it('运行期就把新结果并入角标表，不必等任务 done', async () => {

@@ -310,56 +310,140 @@ GET  → {"ok":true,"cached":true,"index":"…","active":"…","probedAt":…,
 
 ### 2.11 源探测 `/api/source-probe`
 
-把「源在 TV 里能不能用」拆成三条件逐层验证：**探活 → tab/列表/剧集 → 逐集播放**。
-三条全过才 `ok:true`（正常源）；否则 `checks[].ok=false` 的项就是坏点，`problems` 是一句人话。
+把「源在 TV 里能不能用」拆成三层逐层验证：**探活 → tab/列表/剧集 → 播放**。
+`checks[].ok=false` 的项就是坏点，`problems` 是一句人话。结论看四个字段，不能只看 `ok`：
 
-- `POST /api/source-probe`：body `sites` / `site`（站 key；都省略 = 全部已实现源，**含锁定中的隐私源**；对外站点表 / health 仍隐藏隐私源）、
-  `depth`（`alive` 只探活 / `display` 到剧集 / `full` 默认逐集播放 /
-  `sample` 每站覆盖但随机抽一个 tab 下一部剧的一集）、
-  `maxEpisodes`（每站最多验多少集；0 或不填 = 全部）、
-  `rounds`（多轮探活：1–5，默认 1；>1 时同站独立探 N 轮——任一轮通过即算通过防误杀，
-  全失败取多数坏点轮，轮间结论分歧在结果里标 `unstable`/`note`）、`async`。
-  同步回 `{"ok":true,"total":N,"normal":N,"results":[…]}`；
-  `async:true`（默认 targets>1）回 `{"ok":true,"taskId":"…","total":N}`。
-- `GET /api/source-probe/task/{id}` → `{taskId,done,total,finished,normal,abnormal,cancelled,results}`（边跑边看部分结果）
+- `ok`：本次执行到的最深一层通过（`full`/`sample` 为播放项全过，`alive`/`display` 为浅层通过）。
+- `scope`：本次结论覆盖范围——`full` 完整逐集 / `sample` 随机抽检 / `partial` 截断抽验 /
+  `alive` 只探活 / `display` 到剧集。`full` 因 `maxEpisodes`/上限截断时降为 `partial`。
+- `verified`：**只有** `scope=full`、未截断、所有播放项通过、且多轮稳定时才是 `true`；
+  `sample`/`partial`/`alive`/`display`、多轮不稳、取消/预算耗尽一律 `false`。
+- `note`：后端生成的结论说明（抽检、截断、多轮抖动/漂移、取消原因），前端直接展示。
+  预算/取消/异常中断时后端会补一个失败 `check`（当前档），不会让前端误显示成「未测」；
+  前端对旧数据里“有 note/problems 但没有失败 check”的结果显示「中断」，并直接展示原因。
+
+兼容统计 `normal`/`abnormal`：后端 `isNormalResult()` 统计 `ok=true` 且 `depth` 不是
+`alive`/`display` 的结果（即 `full` 与 `sample` 都可能计入 `normal`），所以抽检、截断或
+多轮不稳仍可能被算进 `normal`；判断是否「完整验证」必须同时看 `verified` 与 `scope`。
+前端角标把 `sample` 标为「抽检」、其他未完整验证标为「未全验」，不冒充正常源。
+
+- `POST /api/source-probe`：body 字段
+  - `sites` / `site`：站 key；**都不传**或 `all:true` = 全部已实现源（`allSiteKeys`，
+    **含锁定中的隐私源**；对外站点表 / health 仍隐藏隐私源）。显式传 `sites: []` 表示空目标，
+    直接回 `total:0`，不会退回全量。
+  - `depth`：`alive` / `display` / `full`（默认）/ `sample`；未知值按 `full`。
+    `sample` 每站覆盖，但随机抽一个 tab 下一部剧的一集。
+  - `maxEpisodes`：每站最多验多少集。`full` 不传或 `0` 用上限 **50**，传 >50 也截到 50
+    （不是“全部”）；`sample` 恒为 1。截断时 `scope=partial`、`play.limited:true`、`verified:false`。
+  - `maxItems`：兼容保留字段，默认 1；当前探测主体不按它截断列表/搜索结果。
+  - `rounds`：多轮复跑轮数 1–5（默认 1，自动夹到范围内）。同站独立跑 N 轮、**共享单站总预算**：
+    任一轮通过取首个通过轮作为结论并带 `rounds`/`okRounds`，但若并非每轮都通过则标
+    `unstable:true`、`verified:false`，`note` 写「复跑 N 轮仅 K 轮通过…」；
+    全失败取多数坏点轮，`rounds`/`okRounds:0`、`verified:false`；各轮坏点不同时再标
+    `unstable:true` 并追加坏点漂移 `note`/problem。预算耗尽提前结束时退化为实际跑过的轮数
+    （通常 `rounds:1`）。
+  - `async`：不传时 `targets>1` 默认异步。
+  同步回 `{"ok":true,"total":N,"normal":N,"depth":"…","results":[publicResult…]}`；
+  异步回 `{"ok":true,"taskId":"…","total":N,"depth":"…"}`。
+- `GET /api/source-probe/task/{id}` → `{ok,taskId,done,depth,total,finished,startedAt,endedAt,cancelled,normal,abnormal,results}`（边跑边看部分结果；结果同样过 `publicResult`）
 - `POST /api/source-probe/task/{id}/cancel` → `{ok:true,taskId,cancelled:true}`；只停后续检查，已返回结果保留；任务不存在/过期回 404
-- `GET /api/source-probe/state` → 最近一次盘点 `{at,durationMs,total,normal,abnormal,running,results}`；
-  **只包含当前已实现站点**（`allSiteKeys`，含锁定隐私源，出口仍 `masked`）的结果，
+- `GET /api/source-probe/state` → 最近一次盘点 `{ok,at,durationMs,total,normal,abnormal,results,running,runningTask}`；
+  `running` 是运行中任务 id 或空串；`runningTask` **始终存在**——没在跑时为 `{}`，在跑时
+  `{id,depth,total,finished,startedAt,elapsedMs,cancelled}`，刷新/重启后的前端靠它接回进度。
+  `results` **只包含当前已实现站点**（`allSiteKeys`，含锁定隐私源，出口仍 `masked`）的结果，
   配置删站/改名留下的历史结果不再出口，`total/normal/abnormal` 与 `results` 同口径
   （2026-12-18 验收实测：文件里曾累积 897 条历史，而当前只有 101 源/100 配置）
-- `DELETE /api/source-probe/state` → 清空
+- `DELETE /api/source-probe/state` → `{"ok":true}`；清空结果、取消运行中任务并递增状态代数，
+  旧任务晚到的结果不会写回。
 
-结果项（`results[i]`）：
+结果项（`results[i]`，未脱敏）：
 
 ```json
 {"site":"…","name":"…","ok":false,"privacy":false,"at":1797432498735,"ms":4321,
+ "depth":"full","scope":"full","verified":false,"rounds":2,"okRounds":1,"unstable":true,
+ "note":"复跑 2 轮仅 1 轮通过（坏点：play→play），单轮结论有抖动",
  "checks":[{"id":"alive","ok":true,"detail":"home 正常（300ms）"},
            {"id":"tab","ok":true,"detail":"分类 8 个：…"},
            {"id":"list","ok":true,"detail":"分类列表 14 条 / 首页 0 条"},
            {"id":"episode","ok":true,"detail":"《…》28 集"},
-           {"id":"play","ok":false,"detail":"0/28 集可播，2 集失败"}],
+           {"id":"play","ok":false,"detail":"0/28 集应用内可播，2 集失败"}],
  "problems":["不能播放：2/28 集失败（第01集 HTTP 404）"],
- "play":{"total":28,"checked":2,"okCount":0,"failCount":2,
-         "failed":[{"index":1,"name":"第01集","error":"HTTP 404"}],"ms":2315}}
+ "play":{"total":28,"checked":2,"okCount":0,"failCount":2,"external":0,"limited":false,
+         "failed":[{"index":1,"name":"第01集","error":"HTTP 404"}],"ms":2315},
+ "sample":{"mode":"full","tabId":"…","tabName":"…","tabs":[],"listFrom":"category",
+           "vodId":"…","vodName":"…","episodes":28,"lines":1}}
 ```
 
-判据：`alive`=home 非空且不是 `code<0` 错误包（`msg` 有值而 class/list 都空也算错误）；
-`tab`=home.class 非空；`list`=首个 tab 的 category list 或 home.list 非空；
-`episode`=detail 的 `vod_play_url` 能拆出剧集；`play`=每集逐线 play（需要时走与
-`/api/parse` 同源的解析）→ HTTP 2xx/3xx/416（HLS 再验 `#EXTM3U` + 首个分片）。
-超时/私网按 unknown 放行（与 `/api/line/probe` 同判据）。
+`sample` 还可能带 `searchOnly:true`（纯搜索源）、`episodeIndex`/`episodeName`（`sample` 抽中的集）。
+`play.limited:true` 表示只验了前 `checked` 集（被 `maxEpisodes` 或 50 集上限截断）。
+`play.checked`/`okCount`/`failCount` 是应用内链路验证后的统计；`failed[].error` 是直接可读的坏点原因。
+`play.external` 是失败集里「链接有效、但只能在网盘应用打开」的条数；`external===checked===failCount`
+时前端角标标「外部」而不是红色「播不了」，链接本身失效（浅检不可达）不计入 `external`。
+
+判据：`alive`=home 非空、合法 JSON 且不是错误包（`code<0`，或 `class`/`list` 都空但 `msg` 有值，
+实测 Bili 会把内部异常吞成这种包）；`tab`=home.class 非空；`list`=首个 tab 的 category list 或
+home.list 非空；`episode`=detail 的 `vod_play_url` 能拆出剧集；`play`=每集逐线 play（需要时走与
+`/api/parse` 同源的解析），再按**应用页面实际使用的链路**验证。
+
+**播放判据 = 应用内可播**（用户点播放后网页播放器真的能拿到媒体，而不是源站直链单独能打开）：
+
+- http(s) 视频：回环调用 `GET /api/proxy/stream?url=…&referer=…&ua=…&headers=…&site=…`，
+  与前端 `proxyStream()` 同形。这样 pyrt 代理解包、hosts 映射、代理出口/直连重试、m3u8 重写、
+  本机 jar 分片代理（19979–19989）都按真实播放路径生效。源站直链私网会被 SSRF 挡住，
+  但应用内通过本机代理能播的网盘分片仍判可播。
+- HLS：读代理**重写后**的清单；master 跟一个变体，媒体清单再验首个 `#EXT-X-KEY`/`#EXT-X-MAP`
+  与首个真实分片都能经同一代理取到字节。分片请求不带 `Range`（hls.js 也不带），避免把
+  「源站不认 Range」误判成死链。
+- DASH：Guard 的 `proxy://do=…` 由前端映射成 `/proxy/<do>.mpd`；探测调同一端点，并验 MPD
+  的首个 `BaseURL`。Guard 的 BaseURL 已被重写成 `/api/proxy/stream?…`，分片仍走应用代理；
+  直链 `.mpd` 的绝对 BaseURL 按浏览器行为直连验证（CORS 由浏览器决定，服务端无法代替）。
+- 图集：前端 `<img>` 走 `/api/proxy/image?url=…&referer=…&ua=…`；探测调同一端点并只认
+  `image/*`/图片魔数，绝不把网页当图。
+- 网盘分享页（`parse=0` 且命中已知网盘域名）：只浅检链接可达，**不算应用内可播**；
+  `play` 项失败并写「网盘分享链接有效，但只能在网盘应用里打开，应用内不能播放」，
+  同时计入 `play.external`，前端标「外部」；浅检不可达则是真坏点，不计入 `external`、标「播不了」。
+- 需要解析的地址（`parse!=0` 或非 http URL）解析结果必须是 `http(s)`，否则失败
+  `解析返回无效地址：…`。
+- CDN 出口差异仍由代理自身处理（403/404/451 或连接级失败直连重试一次），探测不再另写一套。
+
+底层媒体预检（`probeMediaUrl*`）仍保留给网盘分享页可达性判断与自测/未启动宿主的兜底；
+它**不再是** `play` 的最终判据——拿不到应用内链路的确定证据就判失败，超时/未知/未验证一律按不可播计。
+
 三个特例（2026-12-17 抽检实测）：① 纯搜索源——home 无分类/列表的聚合源改用一次真实搜索验证，
-搜得到就按搜索链路走 detail/play，`checks` 记"以搜索代替"、结果标 `sample.searchOnly:true`；
-② 图集源——`manga://`/`pics://` 播放地址按 `normalizePlay` 同口径抽验图片直链可达，不再丢给解析器；
-③ 探测专用解析回退——包内无 parses 时借顶层表做一次验证性解析（播放路径的包隔离不变），
-命中标 `fallback:true`、播放明细加回退注记，这类站应补包内 parses 而不是当源坏。
-多轮探测的结果额外带 `rounds`/`okRounds`。
+搜得到就按搜索链路走 detail/play，`checks` 记「以搜索代替」、结果标 `sample.searchOnly:true`；
+② 图集源——按上述应用内图片代理验首图，不再误报解析失败；③ 探测专用解析回退——包内无服务端解析器时借顶层表
+做一次验证性解析（播放路径的包隔离不变），播放明细加注记「包内无服务端解析器，探测回退顶层表解析验证」，
+这类站应补包内 parses 而不是当源坏。
+
+`parsePlayLines` 与前端 `api/index.ts` 同规则（后端 `SourceProbeRoutes.parsePlayLines`）：
+`vod_play_from` / `vod_play_url` 任一为空返回空；都按 `$$$` 拆线路、线路数以 froms 为准（不合成「线路N」，
+缺失 group 为空）；每行按 `#` 拆集、跳过空段；单个 `$` 第一次出现处分名称/地址，没有 `$` 则名称和地址都取原串。
+
+**锁定隐私源的脱敏出口**（`publicResult`，按**输出时当前锁定态**判断，解锁后旧结果恢复可见）：
+输出恒为
+`{"site":"","name":"","privacy":true,"masked":true,"maskedKey":"m-…","ok":…,"at":…,"ms":…,"depth":"…",…}`，
+不泄露 site/name/剧名/tab/坏点上下文：
+
+- `maskedKey` = `"m-"` + `SHA-256("source-probe:"+site)` 前 6 字节十六进制，同一源稳定不变；
+  前端按它（缺省时按数组下标）做结果 map 的 key，不能用空 `site` 合并，否则多个脱敏源会互相覆盖。
+  仍照常计入 `total/normal/abnormal` 统计，但只展示「隐私源结果已隐藏」，不对应任何真实站点。
+- 仅保留 `ok/at/ms/depth`，若存在则保留 `scope/verified/rounds/okRounds/unstable`；
+  `play` 只保留 `{total,checked,okCount,failCount,external,limited,ms}`（**不含 `failed` 明细**）；
+  `sample` 只保留 `{mode,searchOnly?,episodes,lines}`；`checks:[]`、`problems:[]`。
+- `note` 不直接透传，由匿名 `scope`/`unstable` 重建：`sample`→「抽检模式」、`partial`→「截断抽验」，
+  不稳时追加「多轮结论不稳」，避免泄漏源名/剧名。
+
+探测与生产链路**隔离**：探测调用经 `callProbe` 带线程级探针标记，`callInner` 对探针调用跳过
+`HealthRoutes` 健康分记录、慢源/不支持标记、脚本运行时熔断与状态写入、`runtime` 告警日志，
+ 也不走搜索/缓存包装；不会因为一次盘点把正常源降档或让全站搜索误判运行时熔断。
+ 应用内播放自检的回环请求带进程内 `X-TV-Internal` 令牌，只跳过代理/解析限流；
+ `/api/proxy/stream` 对这些请求不写 `stream/proxy/ads` 日志、`EgressStats` 与 trace，
+ 避免探测失败被诊断页当成生产播放故障。
 结果写 `data/source-probe.json`，重启可读回；读取出口与落盘都按当前站点集合收敛，
 不会把已删除站点的旧结果一直带下去。
 
-> 探测是运维全量视角：默认覆盖所有已实现源，包括锁定中的隐私源；结果项用 `privacy:true` 标记。
-> 这不改变 `/api/sites`、`health`、聚合搜索与直播对隐私源的隐藏口径。
-
+> 探测是运维全量视角：默认覆盖所有已实现源，包括锁定中的隐私源；未锁定结果用 `privacy:true` 标记，
+> 锁定中的结果在出口脱敏。这不改变 `/api/sites`、`health`、聚合搜索与直播对隐私源的隐藏口径。
 ---
 
 ## 第三章 内容接口

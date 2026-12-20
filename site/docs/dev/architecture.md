@@ -724,13 +724,19 @@ SSRF 最经典的打点（`302 → 169.254.169.254` 读云凭据），容忍它�
 排查时不用重启后端。
 
 **完整源探测**（`routes/SourceProbeRoutes`，`/api/source-probe`）与上面的健康分是两件事：
-它按「探活 → tab → 列表 → 剧集 → 逐集播放」逐层验，三条全过才 `ok:true`（**正常源**），
-否则 `checks`/`problems` 给出坏点。`/api/health/probe` 只调一次 home，回答不了
-「有 tab 没列表」「详情有集但每集都是死链」。逐集播放的 URL 预检与 `/api/line/probe` 同判据。
-默认全量目标来自 `allImplementedSiteKeys()`（含锁定中的隐私源；结果标 `privacy:true`），对外站点表/health 仍继续隐藏隐私源。
+它按「探活 → tab → 列表 → 剧集 → 应用内播放」逐层验：播放项回环调用应用自己的
+`/api/proxy/stream`、`/api/proxy/image`、`/proxy/<do>.mpd`，验代理重写后的清单/首个分片/首个 BaseURL
+（**未验证即失败**，不沿用 `/api/line/probe` 的 unknown 放行口径）；源站直链私网不算数，网盘分享页
+即使链接有效也判“应用内不可播”。`checks`/`problems` 给出坏点。`/api/health/probe` 只调一次 home，
+回答不了「有 tab 没列表」「详情有集但每集都是死链」。探针调用与生产链路隔离，不写健康分/慢源/熔断/运行时日志；
+回环自检带进程内令牌，只跳过代理/解析限流，不放宽 SSRF/鉴权。
+默认全量目标来自 `allImplementedSiteKeys()`（含锁定中的隐私源；未锁定标 `privacy:true`，锁定结果出口脱敏并带
+`maskedKey`），对外站点表/health 仍继续隐藏隐私源。
 
-`depth=sample` 是全量快速盘点模式：每站都覆盖，但只随机抽一个 tab、该 tab 下一部剧、那部剧的一集做播放验证，
-结果与 full 共用同一套三层判据与坏点格式；full 仍保留用于单站深挖。结果写 `data/source-probe.json`。对外语义见 api-contract §2.11。
+`scope` 区分 `full`/`sample`/`partial`/`alive`/`display`；只有未截断、多轮稳定且播放全过的 full 才
+`verified:true`。`depth=sample` 是全量快速盘点模式：每站都覆盖，但只随机抽一个 tab、该 tab 下一部剧、
+那部剧的一集做播放验证，`ok:true` 可计入后端 `normal` 兼容统计但 `verified:false`，前端标「抽检」。
+结果写 `data/source-probe.json`。对外语义见 api-contract §2.11。
 
 ### 6.4 日志与诊断
 

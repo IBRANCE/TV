@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PROBE_STATUS_META,
+  probeResultKey,
   probeStatusDetail,
   probeStatusOf,
   type SourceProbeResult,
@@ -19,19 +20,80 @@ function result(checks: Array<{ id: string; ok: boolean; detail?: string }>, ok 
 }
 
 describe('源列表角标：主状态与浅层通过', () => {
-  it('枚举覆盖完整/浅层通过/失败/隐藏/未测，短标不超 3 字', () => {
+  it('枚举覆盖完整/抽检/未全验/浅层/失败/隐藏/未测，短标不超 3 字', () => {
     expect(Object.keys(PROBE_STATUS_META)).toEqual([
-      'normal', 'aliveOnly', 'displayOnly', 'unreachable', 'display', 'play', 'masked', 'untested',
+      'normal', 'sample', 'unverified', 'aliveOnly', 'displayOnly',
+      'unreachable', 'display', 'play', 'external', 'masked', 'incomplete', 'untested',
     ])
     for (const meta of Object.values(PROBE_STATUS_META)) {
       expect(meta.label.length).toBeLessThanOrEqual(3)
     }
   })
 
-  it('三层全过是 normal，没有结果是 untested', () => {
+  it('三层全过是 normal（旧结果无新字段也兼容），没有结果是 untested', () => {
     expect(probeStatusOf(result([], true))).toBe('normal')
     expect(probeStatusOf(null)).toBe('untested')
     expect(probeStatusOf(undefined)).toBe('untested')
+  })
+
+  it('预算/取消/异常中断有说明时是 incomplete，不冒充「未测」', () => {
+    const r = result([{ id: 'alive', ok: true }], false)
+    r.note = '单站预算耗尽'
+    expect(probeStatusOf(r)).toBe('incomplete')
+    expect(probeStatusDetail(r)).toBe('单站预算耗尽')
+    r.problems = ['探测被取消']
+    expect(probeStatusDetail(r)).toBe('探测被取消')
+    const empty = result([{ id: 'alive', ok: true }], false)
+    expect(probeStatusOf(empty)).toBe('untested')
+  })
+
+  it('抽检通过不等于完整验证：sample 状态、文案与 note', () => {
+    const sample = result([], true)
+    sample.depth = 'sample'
+    sample.scope = 'sample'
+    sample.verified = false
+    sample.rounds = 1
+    sample.okRounds = 1
+    sample.note = '抽检模式：只验证随机 1 集，不等同全量'
+    expect(probeStatusOf(sample)).toBe('sample')
+    expect(PROBE_STATUS_META.sample.full).toBe('抽检通过（未完整验证）')
+    expect(probeStatusDetail(sample)).toBe('抽检模式：只验证随机 1 集，不等同全量')
+  })
+
+  it('full 截断/verified=false/play.limited/多轮不稳都标未全验，不冒充正常', () => {
+    const partial = result([], true)
+    partial.depth = 'full'
+    partial.scope = 'partial'
+    partial.verified = false
+    partial.play = { total: 120, checked: 50, okCount: 50, failCount: 0, limited: true, ms: 1 }
+    partial.note = '截断抽验：最多验 50 集，共 120 集'
+    expect(probeStatusOf(partial)).toBe('unverified')
+    expect(PROBE_STATUS_META.unverified.full).toBe('未完整验证')
+    expect(probeStatusDetail(partial)).toBe('截断抽验：最多验 50 集，共 120 集')
+
+    const fallbackLimited = result([], true)
+    fallbackLimited.depth = 'full'
+    fallbackLimited.verified = false
+    fallbackLimited.play = { total: 120, checked: 50, okCount: 50, failCount: 0, limited: true, ms: 1 }
+    expect(probeStatusDetail(fallbackLimited)).toBe('截断抽验：已验 50 集，共 120 集')
+
+    const unstable = result([], true)
+    unstable.depth = 'full'
+    unstable.scope = 'full'
+    unstable.verified = false
+    unstable.unstable = true
+    unstable.rounds = 3
+    unstable.okRounds = 1
+    expect(probeStatusOf(unstable)).toBe('unverified')
+    expect(probeStatusDetail(unstable)).toBe('复跑 3 轮仅 1 轮通过')
+
+    const verified = result([], true)
+    verified.depth = 'full'
+    verified.scope = 'full'
+    verified.verified = true
+    verified.rounds = 1
+    verified.okRounds = 1
+    expect(probeStatusOf(verified)).toBe('normal')
   })
 
   it('alive/display 成功不算正常源，各有独立状态与文案', () => {
@@ -48,7 +110,9 @@ describe('源列表角标：主状态与浅层通过', () => {
 
     const sample = result([], true)
     sample.depth = 'sample'
-    expect(probeStatusOf(sample)).toBe('normal')
+    sample.scope = 'sample'
+    sample.verified = false
+    expect(probeStatusOf(sample)).toBe('sample')
   })
 
   it('锁定隐私源的脱敏结果不冒充正常源，也不暴露身份字段', () => {
@@ -57,8 +121,26 @@ describe('源列表角标：主状态与浅层通过', () => {
     masked.site = ''
     masked.name = ''
     masked.privacy = true
+    masked.maskedKey = 'm-0123456789ab'
+    masked.depth = 'full'
+    masked.scope = 'full'
+    masked.verified = true
     expect(probeStatusOf(masked)).toBe('masked')
     expect(probeStatusDetail(masked)).toBe('隐私源结果已隐藏')
+    expect(probeResultKey(masked)).toBe('m-0123456789ab')
+  })
+
+  it('probeResultKey 区分脱敏结果：空 site 不互相覆盖，缺 maskedKey 退回下标', () => {
+    const a = { ...result([], true), masked: true, site: '', name: '', maskedKey: 'm-aaa' }
+    const b = { ...result([], true), masked: true, site: '', name: '', maskedKey: 'm-bbb' }
+    const noKey = { ...result([], true), masked: true, site: '', name: '' }
+    expect(probeResultKey(result([], true))).toBe('s')
+    expect(probeResultKey(a)).toBe('m-aaa')
+    expect(probeResultKey(b)).toBe('m-bbb')
+    expect(new Set([probeResultKey(a), probeResultKey(b)]).size).toBe(2)
+    expect(probeResultKey(noKey, 1)).toBe('masked-1')
+    expect(probeResultKey({ ...noKey }, 2)).toBe('masked-2')
+    expect(probeResultKey(null)).toBe('')
   })
 
   it('优先级：探活失败 > 展示异常 > 播放失败', () => {
@@ -101,10 +183,15 @@ describe('搜索型源：无分类走搜索，不算展示层失败', () => {
     ], ok)
   }
 
-  it('搜索验证通过的搜索型源是 normal（2026-12-17 报告误报「不展示 tab」）', () => {
+  it('搜索验证通过的搜索型源：旧结果 normal；抽检结果仍标 sample', () => {
     const r = searchOnlyResult(true)
     r.sample = { searchOnly: true } as SourceProbeResult['sample']
     expect(probeStatusOf(r)).toBe('normal')
+    r.depth = 'sample'
+    r.scope = 'sample'
+    r.verified = false
+    r.note = '抽检模式：只验证随机 1 集，不等同全量'
+    expect(probeStatusOf(r)).toBe('sample')
   })
 
   it('站点真挂了（class 空且搜索也空）维持展示异常，不能被误判成搜索型', () => {
@@ -116,36 +203,36 @@ describe('搜索型源：无分类走搜索，不算展示层失败', () => {
 })
 
 describe('网盘分享链接与连接级直连重验（宿主探测层 2026-12-17 新行为）', () => {
-  /** 宿主 judgePlay 对网盘分享页（parse=0）降级预检后的 play 明细形状。 */
-  function netdiskResult(pass: boolean): SourceProbeResult {
+  /** 宿主 judgePlay 对网盘分享页（parse=0）的 play 明细形状。 */
+  function netdiskResult(reason: string, external: number): SourceProbeResult {
     const r = result([
       { id: 'alive', ok: true, detail: 'home 正常（800ms）' },
       { id: 'tab', ok: true, detail: '2 类' },
       { id: 'list', ok: true, detail: '2 条' },
       { id: 'episode', ok: true, detail: '2 集' },
-      {
-        id: 'play',
-        ok: pass,
-        detail: pass
-          ? '2/2 集可播（含网盘分享链接 2 条，降级预检）'
-          : '2/2 集可播，2 集失败',
-      },
-    ], pass)
-    if (!pass) {
-      r.problems = ['不能播放：2/2 集失败（第01集 网盘分享链接不可达：HTTP 404）']
-      r.checks = r.checks.map((c) => (c.id === 'play' ? { ...c, ok: false, detail: '网盘分享链接不可达：HTTP 404' } : c))
+      { id: 'play', ok: false, detail: reason },
+    ])
+    r.play = {
+      total: 2, checked: 2, okCount: 0, failCount: 2,
+      external, limited: false, ms: 1,
     }
+    r.problems = [external === 2
+      ? '应用内不能播放：2 集为网盘分享链接，需在网盘应用里打开'
+      : `不能播放：2/2 集失败（第01集 ${reason}）`]
     return r
   }
 
-  it('网盘源 play 降级预检通过（不再报「返回的是网页而非媒体」）是 normal', () => {
-    expect(probeStatusOf(netdiskResult(true))).toBe('normal')
+  it('链接有效的网盘分享页是「外部」，不冒充应用内可播也不当成源坏了', () => {
+    const r = netdiskResult('网盘分享链接有效，但只能在网盘应用里打开，应用内不能播放', 2)
+    expect(probeStatusOf(r)).toBe('external')
+    expect(PROBE_STATUS_META.external.full).toContain('应用内不可播')
+    expect(probeStatusDetail(r)).toContain('网盘分享链接')
   })
 
-  it('分享链接真失效（网盘分享链接不可达）仍是 play 档，tooltip 给出降级原因', () => {
-    const r = netdiskResult(false)
+  it('分享链接真失效是真坏点，仍标「播不了」并给可达性原因', () => {
+    const r = netdiskResult('网盘分享链接不可达：HTTP 404', 0)
     expect(probeStatusOf(r)).toBe('play')
-    expect(probeStatusDetail(r)).toBe('不能播放：2/2 集失败（第01集 网盘分享链接不可达：HTTP 404）')
+    expect(probeStatusDetail(r)).toContain('网盘分享链接不可达')
   })
 
   it('代理出口 SSL/连接抖动经直连重验通过后不算坏点', () => {

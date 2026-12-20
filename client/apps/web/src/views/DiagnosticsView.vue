@@ -22,6 +22,8 @@ import {
   probeSourceSites,
   PROBE_STATUS_META,
   probeStatusOf,
+  probeStatusDetail,
+  probeResultKey,
   type SourceProbeState,
   type SourceProbeTask,
   type SourceProbeResult,
@@ -95,9 +97,36 @@ const probeVisible = computed(() => {
   const kw = probeKeyword.value.trim().toLowerCase()
   return (probeState.value?.results || [])
     .filter((r) => (!probeOnlyBad.value || !r.ok))
-    .filter((r) => !kw || r.site.toLowerCase().includes(kw) || (r.name || '').toLowerCase().includes(kw))
+    .filter((r) => {
+      if (!kw) return true
+      if (r.masked) {
+        return (r.maskedKey || '').toLowerCase().includes(kw)
+          || PROBE_STATUS_META.masked.full.toLowerCase().includes(kw)
+      }
+      return (r.site || '').toLowerCase().includes(kw) || (r.name || '').toLowerCase().includes(kw)
+    })
     .slice()
-    .sort((a, b) => Number(a.ok) - Number(b.ok) || a.site.localeCompare(b.site))
+    .sort((a, b) => Number(a.ok) - Number(b.ok) || probeResultKey(a).localeCompare(probeResultKey(b)))
+})
+
+const probeSummary = computed(() => {
+  const st = probeState.value
+  if (!st) return '未探测'
+  const rs = st.results || []
+  const masked = rs.filter((r) => r.masked).length
+  const external = rs.filter((r) => probeStatusOf(r) === 'external').length
+  const incomplete = rs.filter((r) => probeStatusOf(r) === 'incomplete').length
+  const unverified = rs.filter((r) => {
+    const s = probeStatusOf(r)
+    return s === 'sample' || s === 'unverified'
+  }).length
+  const hints = [
+    masked ? `隐藏 ${masked} 个` : '',
+    external ? `外部链接 ${external} 个` : '',
+    incomplete ? `中断 ${incomplete} 个` : '',
+    unverified ? `未完整验证 ${unverified} 个` : '',
+  ].filter(Boolean)
+  return `${st.normal}/${st.total} 可用${hints.length ? `（${hints.join('，')}）` : ''} · ${clock(st.at)}`
 })
 
 async function loadProbeState(): Promise<void> {
@@ -105,12 +134,16 @@ async function loadProbeState(): Promise<void> {
     const st = await fetchSourceProbeState()
     probeState.value = st
     probeError.value = ''
-    // 刷新/重启后前端任务实例没了，后端 state.running 仍在：接回同一任务。
-    const running = st.running || ''
+    // 刷新/重启后前端任务实例没了，后端 state.running/runningTask 仍在：接回同一任务。
+    const rt = st.runningTask
+    const running = rt?.id || st.running || ''
     if (running && (!probeTask.value || probeTask.value.done || probeTask.value.taskId !== running)) {
       probeTask.value = {
-        ok: true, taskId: running, done: false, total: st.total, finished: 0,
-        normal: 0, abnormal: 0, startedAt: Date.now(), endedAt: 0, results: [],
+        ok: true, taskId: running, done: false,
+        depth: rt?.depth,
+        total: rt?.total ?? st.total ?? 0,
+        finished: rt?.finished || 0,
+        normal: 0, abnormal: 0, startedAt: rt?.startedAt || Date.now(), endedAt: 0, results: [],
       }
       probeBusy.value = true
       startProbePoll()
@@ -134,7 +167,8 @@ function probeStatusMeta(r: SourceProbeResult) {
 function probeStatusTextClass(r: SourceProbeResult): string {
   const s = probeStatusOf(r)
   if (s === 'normal') return 'text-ok'
-  if (s === 'aliveOnly' || s === 'displayOnly') return 'text-warn'
+  if (s === 'sample' || s === 'unverified' || s === 'aliveOnly'
+    || s === 'displayOnly' || s === 'incomplete' || s === 'external') return 'text-warn'
   if (s === 'masked' || s === 'untested') return 'text-ink-3'
   return 'text-hot'
 }
@@ -656,9 +690,7 @@ watch(
         >
           刷新
         </button>
-        <span class="text-ink-3">
-          {{ probeState ? `${probeState.normal}/${probeState.total} 正常 · ${clock(probeState.at)}` : '未探测' }}
-        </span>
+        <span class="text-ink-3">{{ probeSummary }}</span>
         <input
           v-model="probeKeyword"
           class="rounded-md border border-line bg-card px-2 py-1 text-[11px] text-ink"
@@ -680,15 +712,15 @@ watch(
       </div>
       <div
         v-for="(r, i) in probeVisible"
-        :key="r.site || 'masked-' + i"
+        :key="probeResultKey(r, i)"
         class="rounded-lg border border-line bg-card px-3 py-2 text-[11px]"
       >
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-block h-1.5 w-1.5 rounded-full" :class="probeStatusMeta(r).dot" />
-          <span class="font-medium text-ink">{{ r.masked ? '隐私源（已隐藏）' : r.name || r.site }}</span>
+          <span class="font-medium text-ink">{{ r.masked ? '隐私源结果已隐藏' : r.name || r.site }}</span>
           <span v-if="r.privacy && !r.masked" class="rounded bg-hot/10 px-1 text-hot">隐私</span>
           <span v-if="!r.masked" class="text-ink-3">{{ r.site }}</span>
-          <span :class="probeStatusTextClass(r)" :title="probeStatusMeta(r).full">
+          <span :class="probeStatusTextClass(r)" :title="probeStatusDetail(r)">
             {{ probeStatusMeta(r).label }}
           </span>
           <span class="ml-auto text-ink-3">{{ durText(r.ms) }}</span>
@@ -711,6 +743,7 @@ watch(
           </span>
           <span v-if="r.problems?.length" class="text-hot">{{ r.problems.join('；') }}</span>
         </div>
+        <div v-if="r.note && !(r.problems || []).includes(r.note)" class="mt-1 text-ink-3">{{ r.note }}</div>
         <div v-if="!r.ok && !r.masked" class="mt-1 text-ink-3">
           <span v-for="c in (r.checks || []).filter((c) => !c.ok && c.detail)" :key="'d' + c.id">
             {{ probeCheckLabel(c.id) }}：{{ c.detail }}&nbsp;

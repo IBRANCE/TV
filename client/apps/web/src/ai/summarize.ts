@@ -218,6 +218,25 @@ const SUMMARY: Record<string, (data: unknown) => unknown> = {
     }
   },
   tv_source_probe: (d) => {
+    interface ProbeCheckLike {
+      id?: string
+      ok?: boolean
+      detail?: string
+    }
+    interface ProbeResultLike {
+      site?: string
+      name?: string
+      ok?: boolean
+      masked?: boolean
+      scope?: string
+      verified?: boolean
+      rounds?: number
+      okRounds?: number
+      unstable?: boolean
+      note?: string
+      checks?: ProbeCheckLike[]
+      problems?: string[]
+    }
     const o = d as {
       taskId?: string
       done?: boolean
@@ -225,14 +244,21 @@ const SUMMARY: Record<string, (data: unknown) => unknown> = {
       finished?: number
       normal?: number
       abnormal?: number
-      results?: any[]
+      results?: ProbeResultLike[]
     }
     const list = o?.results || []
-    const brief = list.slice(0, 10).map((r: any) => ({
+    const brief = list.slice(0, 10).map((r) => ({
       site: r.site,
       name: r.name,
       ok: r.ok,
-      checks: (r.checks || []).map((c: any) => `${c.id}:${c.ok ? '✓' : '✗'} ${c.detail}`),
+      masked: r.masked || undefined,
+      scope: r.scope,
+      verified: r.verified,
+      rounds: r.rounds,
+      okRounds: r.okRounds,
+      unstable: r.unstable || undefined,
+      note: r.note,
+      checks: (r.checks || []).map((c) => `${c.id}:${c.ok ? '✓' : '✗'} ${c.detail}`),
       problems: r.problems || [],
     }))
     return {

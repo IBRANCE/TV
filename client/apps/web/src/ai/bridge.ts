@@ -98,6 +98,7 @@ const TOOL_IMPL = {
       all: a.all !== undefined ? String(a.all) : undefined,
       depth: a.depth ? String(a.depth) : undefined,
       maxEpisodes: typeof a.maxEpisodes === 'number' ? a.maxEpisodes : undefined,
+      rounds: typeof a.rounds === 'number' ? a.rounds : undefined,
     }),
   /*
    * tv_act 只暴露可逆动作；confirm 级在 runAction 里就被拦下（返回

@@ -80,7 +80,7 @@ schema，`bridge.ts` 的 `TOOL_IMPL` 暴露给外部 MCP。**后端不参与工�
 | `tv_trace` | `GET /api/trace` + 本地 `@/trace` | 一次用户动作的完整树（搜索→源→详情→线路→解析→拉流→起播）。本地与后端合并：本地有意图/设备，后端有代理与源站状态 |
 | `tv_doctor` | 上述端点组合 | 固定 10 项体检（后端可达/请求池/搜索池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路），一次给 pass/fail |
 | `tv_act` | `@/actions/registry` | **唯一写工具**，只执行 danger=none 的可逆动作（换线/重试/切集）；confirm 级返回 needsConfirm 交用户 |
-| `tv_source_probe` | `POST /api/source-probe` + `/api/source-probe/state` + `/api/source-probe/task/{id}` | 源探测：探活 → tab/列表/剧集 → 播放，全过才 ok；`depth=sample` 每站覆盖但随机抽一个 tab/一部剧/一集；默认含隐私源并标 `privacy:true` |
+| `tv_source_probe` | `POST /api/source-probe` + `/api/source-probe/state` + `/api/source-probe/task/{id}` | 源探测：探活 → tab/列表/剧集 → **应用内可播**（代理链路验清单/分片/DASH BaseURL；网盘分享页不算），播放预检未验证即失败；读 `scope/verified/note` 区分完整验证与抽检/截断/多轮不稳，默认含隐私源（结果脱敏按 `maskedKey` 区分） |
 
 **规模 16 个**（3 必用 + 6 常用 + 3 体验 + 4 观测/动作）。再多会稀释选择——模型在 20 个
 相近工具里挑，准确率明显下降。观测类（trace / doctor / logs）与执行（act）按需加这几个：

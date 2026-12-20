@@ -73,7 +73,8 @@ curl -s -X POST http://127.0.0.1:9339/mcp \
 
 另有 13 个业务工具：`tv_state`、`tv_logs`、`tv_diagnose`、`tv_search`、
 `tv_play`、`tv_sources`、`tv_library`、`tv_live`、`tv_danmaku`、`tv_cache`、`tv_doctor`、`tv_trace`、
-`tv_source_probe`（源探测：探活 → tab/列表/剧集 → 播放；`depth=sample` 每站覆盖、随机抽检一集）。
+`tv_source_probe`（源探测：探活 → tab/列表/剧集 → 应用内可播；`depth=sample` 每站覆盖、随机抽检一集；
+网盘分享页只算链接可达，不算应用内可播）。
 建议任何任务先调 `tv_state` 建立上下文。
 
 ## 给 AI 安装 Skill

@@ -33,8 +33,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.GZIPOutputStream;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 影视仓 Web/PC 后端。
@@ -56,6 +60,26 @@ public class ApiServer {
 
     private static volatile int port = 9979;
 
+    /**
+     * 源探测自检的内部令牌。
+     *
+     * <p>探测要按“应用内播放”验一遍代理链路，而代理有 240 次/10 秒的限流。
+     * 全量探测几十个源、每源几十集，几轮就能把自己限成 429（看起来像源坏了）。
+     * 这个令牌只在本进程生成、只经 Host 交给探测线程，外部拿不到；命中后只跳过
+     * 代理/解析的限流，不放宽任何 SSRF/鉴权校验。
+     */
+    private static final String INTERNAL_TOKEN = java.util.UUID.randomUUID().toString();
+
+    /** 探测自检的基址：绑定通配地址时走回环，绑定了具体地址时用绑定地址。 */
+    private static String selfBase() {
+        String b = BIND_ADDR == null ? "" : BIND_ADDR.trim();
+        if (b.isEmpty() || "0.0.0.0".equals(b) || "::".equals(b) || "*".equals(b)) {
+            b = "127.0.0.1";
+        } else if ("localhost".equalsIgnoreCase(b)) {
+            b = "127.0.0.1";
+        }
+        return "http://" + (b.contains(":") ? "[" + b + "]" : b) + ":" + port;
+    }
 
     /** 站点 key -> 显示名。按 config 的 29 个唯一 api 注册。 */
     private static final Map<String, String> SITES = new LinkedHashMap<>();
@@ -338,6 +362,11 @@ public class ApiServer {
             }
 
             @Override
+            public String callProbe(String site, String action, String body) throws Exception {
+                return ApiServer.callProbe(site, action, body);
+            }
+
+            @Override
             public java.util.List<String> siteKeys() {
                 return implementedSiteKeys();
             }
@@ -361,6 +390,16 @@ public class ApiServer {
             @Override
             public org.json.JSONObject parseForProbe(String site, String webUrl, String flag) {
                 return ApiServer.parseForProbe(site, webUrl, flag);
+            }
+
+            @Override
+            public String appBase() {
+                return ApiServer.selfBase();
+            }
+
+            @Override
+            public String internalToken() {
+                return INTERNAL_TOKEN;
             }
         });
         routes.CacheRoutes.bindPolicy(() -> loadPolicy().optString("cacheDir", ""));
@@ -927,6 +966,24 @@ public class ApiServer {
      * ——超过这个时间用户已经在怀疑"是不是卡住了"。
      */
     private static final int PARSE_TIMEOUT_MS = 15_000;
+
+    /*
+     * 反射调用 jar 解析器可能永久卡住；探测/解析总预算必须能甩开它，
+     * 用独立有界 daemon 池 submit + get(remaining) 硬约束，不能占住请求线程。
+     */
+    private static final ExecutorService PARSE_REFLECT_POOL =
+            new ThreadPoolExecutor(4, 4, 30L, TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(16),
+                    r -> {
+                        Thread t = new Thread(r, "tv-parse-ref");
+                        t.setDaemon(true);
+                        return t;
+                    });
+
+    private static long remainingMs(long deadline) {
+        if (deadline <= 0) return Integer.MAX_VALUE;
+        return Math.max(0L, deadline - System.currentTimeMillis());
+    }
     /**
      * 后端版本；健康检查与前端能力协商用。
      *
@@ -1841,7 +1898,9 @@ public class ApiServer {
         }
         // 代理与解析端点的 query 完全由调用方给，等于半个开放正向代理；
         // 被刷时先耗尽的是源站配额和我们的线程池，所以在路由前就挡住。
-        if (path.equals("/api/parse") || path.startsWith("/api/proxy/")) {
+        // 源探测自检是进程内回环请求（带不可猜测的内部令牌），不能占外部限流额度。
+        boolean internalCall = INTERNAL_TOKEN.equals(ex.getRequestHeaders().getFirst("X-TV-Internal"));
+        if (!internalCall && (path.equals("/api/parse") || path.startsWith("/api/proxy/"))) {
             boolean isParse = path.equals("/api/parse");
             int limit = rateLimitFor(isParse ? "parse" : "proxy");
             if (limit > 0 && rateLimited(clientIp(ex), isParse ? "parse" : "proxy", limit, rateWindowMs())) {
@@ -3544,6 +3603,28 @@ public class ApiServer {
         }
     }
 
+    /*
+     * 源探测专用标记：探测调用与生产调用走同一分派，但不能写健康分/慢源/熔断/
+     * 未生效状态，否则一次后台探测就能让全站搜索误判运行时熔断。
+     */
+    private static final ThreadLocal<Boolean> PROBE_CALL = new ThreadLocal<>();
+    private static boolean isProbeCall() {
+        return Boolean.TRUE.equals(PROBE_CALL.get());
+    }
+
+    private static String callProbe(String site, String action, String body) throws Exception {
+        core.SiteCtx.set(site, packOf(site));
+        Boolean prev = PROBE_CALL.get();
+        PROBE_CALL.set(Boolean.TRUE);
+        try {
+            return callInner(site, action, body);
+        } finally {
+            if (prev == null) PROBE_CALL.remove();
+            else PROBE_CALL.set(prev);
+            core.SiteCtx.clear();
+        }
+    }
+
     private static String callInner(String site, String action, String body) throws Exception {
         long t0 = System.currentTimeMillis();
         /*
@@ -3552,7 +3633,8 @@ public class ApiServer {
          * 被当成源站故障累计，连续失败还会在搜索里被跳过（实测 2026-12-20：
          * 近半数脚本源的 fail 全是 "unknown action: live"）。
          */
-        boolean trackHealth = !"live".equals(action);
+        boolean probeCall = isProbeCall();
+        boolean trackHealth = !"live".equals(action) && !probeCall;
         try {
             /*
              * 原生源（sources/*）：宿主自己实现、**不依赖 spider.jar** 的站点。
@@ -3633,6 +3715,17 @@ public class ApiServer {
                  * line/probe。统一走和 jar 路径同一份 normalizePlay。
                  */
                 if ("play".equals(action)) out = normalizePlay(out);
+                if (trackHealth) {
+                    boolean ok = !isErrorPayload(out);
+                    int count = 0;
+                    try {
+                        JSONArray list = new JSONObject(out).optJSONArray("list");
+                        if (list != null) count = list.length();
+                    } catch (Throwable ignored) {
+                    }
+                    routes.HealthRoutes.record(site, ok, ok ? null : "empty payload",
+                            System.currentTimeMillis() - t0, count);
+                }
                 return out;
             }
 
@@ -3718,11 +3811,11 @@ public class ApiServer {
                  */
                 boolean slowFail = !hasPayload && cost >= SCRIPT_RUNTIME_FAST_TIMEOUT_MS;
                 if (trackHealth && (timedOut || slowFail)) markScriptSiteSlow(site);
-                recordScriptRuntime(!runtimeFault);
+                if (!probeCall) recordScriptRuntime(!runtimeFault);
                 // ★ 错误信息要传进去：`jsRuntime 未配置` 这类要能归到 unsupported，
                 //   否则会被当成源站失败累计 streak（见 HealthRoutes.classify）
                 if (trackHealth) recordHealth(site, ok, cost, ok ? null : firstLine(out));
-                if (ok) PROBE_DIAG.remove(site);
+                if (ok && !probeCall) PROBE_DIAG.remove(site);
                 return out;
             }
             Object o;
@@ -3751,8 +3844,8 @@ public class ApiServer {
                         ? known : friendlySourceError(unwrap(t));
                 // 运行期失败也要进「未生效」分组（issue #10 第 3 项）：
                 // 类存在但 clinit/构造失败的站，导入期看不出来，只能在这里记住。
-                if (known == null || known.isEmpty()) markUnsupported(site, friendly);
-                core.LogBuffer.warn("api", site + " 实例化失败：" + describeError(t)
+                if (!probeCall && (known == null || known.isEmpty())) markUnsupported(site, friendly);
+                if (!probeCall) core.LogBuffer.warn("api", site + " 实例化失败：" + describeError(t)
                         + "（缺失类：" + missingClassOf(t) + "）");
                 return new JSONObject().put("code", -1)
                         .put("msg", friendly)
@@ -3783,7 +3876,7 @@ public class ApiServer {
              * 「缺少类」；之后 jar 就绪、站点正常返回分类，「未生效」里却还挂着
              * 它 —— 那是导入时的快照，不是现状。让成功覆盖旧结论，列表才会自愈。
              */
-            if (ok) SITE_UNSUPPORTED.remove(site);
+            if (ok && !probeCall) SITE_UNSUPPORTED.remove(site);
             /*
              * 但**慢到离谱的空结果**要单独标记。
              *
@@ -3796,7 +3889,7 @@ public class ApiServer {
              * 历史耗时记下来 —— 收尾预算按最慢源算，超预算就先返回，
              * 让它自然落到长尾里。见 searchAll 的 waitBudget。
              */
-            if (ok && cost >= 5_000L && isEmptyList(out)) {
+            if (!probeCall && ok && cost >= 5_000L && isEmptyList(out)) {
                 core.LogBuffer.warn("search", "slow-empty " + site + " " + cost + "ms");
             }
             return out;
@@ -6290,11 +6383,15 @@ public class ApiServer {
     private static boolean looksLikeRuntimeFault(String out) {
         if (out == null) return true;
         String s = out;
+        String low = s.toLowerCase(Locale.ROOT);
         return s.contains("js runtime HTTP 5") || s.contains("js runtime HTTP 502")
                 || s.contains("js runtime HTTP 503") || s.contains("js runtime HTTP 504")
                 || s.contains("Connection refused") || s.contains("Read timed out")
-                || s.contains("connect timed out") || s.contains("connect timed out")
-                || s.contains("SocketTimeoutException");
+                || s.contains("connect timed out")
+                || s.contains("SocketTimeoutException")
+                // drpy 任务超时 / worker 被杀是运行时故障，不是源站没内容
+                || low.contains("drpy task timeout") || low.contains("task timeout after")
+                || low.contains("worker killed");
     }
 
     /**
@@ -6954,11 +7051,11 @@ public class ApiServer {
              * 此时改发 node —— 用户选 quickjs 是省内存，不是放弃能力。
              */
             if (isJs && !drpyFirst && !drpyBase.isEmpty() && needsNode(out)) {
-                core.LogBuffer.warn("runtime", "QuickJS 判定需要 Node（" + site + "）→ 改发 drpy");
+                if (!isProbeCall()) core.LogBuffer.warn("runtime", "QuickJS 判定需要 Node（" + site + "）→ 改发 drpy");
                 try {
                     return postToScriptRuntime(drpyBase, site, api, action, body);
                 } catch (java.net.ConnectException ce) {
-                    clearDrpyRuntimeState();
+                    if (!isProbeCall()) clearDrpyRuntimeState();
                     return "{\"code\":-1,\"msg\":"
                             + JSONObject.quote("该源需要 Node 运行时，但 drpy 不可达（" + drpyBase
                             + "）；请到 设置→本机插件 检查 Node 运行时")
@@ -6995,8 +7092,8 @@ public class ApiServer {
                 if (drpyFirst) {
                     String q = jsBase.replaceAll("/$", "");
                     if (!q.isEmpty() && !sameRuntime(q, drpyBase)) {
-                        core.LogBuffer.warn("runtime", "drpyRuntimeAddr 不可达（" + drpyBase + "）→ 回落 jsRuntime");
-                        clearDrpyRuntimeState();
+                        if (!isProbeCall()) core.LogBuffer.warn("runtime", "drpyRuntimeAddr 不可达（" + drpyBase + "）→ 回落 jsRuntime");
+                        if (!isProbeCall()) clearDrpyRuntimeState();
                         try {
                             return postToScriptRuntime(jsBase, site, api, action, body);
                         } catch (java.net.ConnectException ce2) {
@@ -7006,11 +7103,11 @@ public class ApiServer {
                         }
                     }
                 } else if (!drpyBase.isEmpty() && !sameRuntime(drpyBase, jsBase)) {
-                    core.LogBuffer.warn("runtime", "jsRuntime 不可达（" + jsBase + "）→ 改发 drpy");
+                    if (!isProbeCall()) core.LogBuffer.warn("runtime", "jsRuntime 不可达（" + jsBase + "）→ 改发 drpy");
                     try {
                         return postToScriptRuntime(drpyBase, site, api, action, body);
                     } catch (java.net.ConnectException ce2) {
-                        clearDrpyRuntimeState();
+                        if (!isProbeCall()) clearDrpyRuntimeState();
                         return "{\"code\":-1,\"msg\":"
                                 + JSONObject.quote("script runtime Connection refused: " + String.valueOf(ce2.getMessage()))
                                 + "}";
@@ -7020,7 +7117,7 @@ public class ApiServer {
             // 独立 Python 引擎不可达 → 回落 jsRuntime 再试一次（老部署 pyrt 在 jsRuntime 上）
             String jsNorm = jsBase.replaceAll("/$", "");
             if (usePy && !jsNorm.isEmpty() && !jsNorm.equals(base)) {
-                core.LogBuffer.warn("runtime", "pyRuntimeAddr 不可达（" + base + "）→ 回落 jsRuntime");
+                if (!isProbeCall()) core.LogBuffer.warn("runtime", "pyRuntimeAddr 不可达（" + base + "）→ 回落 jsRuntime");
                 try {
                     return postToScriptRuntime(jsBase, site, api, action, body);
                 } catch (java.net.ConnectException ce2) {
@@ -7058,7 +7155,8 @@ public class ApiServer {
              *   - 源**一个都不跳过**，只是"快速证明它现在不可用"，
              *     运行时一旦恢复，下一次调用就能在 1 秒内成功并自动闭合熔断
              */
-            boolean open = scriptRuntimeBreakerOpen() || scriptSiteSlow(site);
+            // 探测必须拿到真实超时结果，不能因生产熔断/慢源被压成快速超时
+            boolean open = !isProbeCall() && (scriptRuntimeBreakerOpen() || scriptSiteSlow(site));
             int t = open ? SCRIPT_RUNTIME_FAST_TIMEOUT_MS : SCRIPT_RUNTIME_TIMEOUT_MS;
             c.setConnectTimeout(Math.min(t, 3_000));
             c.setReadTimeout(t);
@@ -7105,6 +7203,7 @@ public class ApiServer {
         if (out == null) return false;
         String t = out.trim();
         if (t.isEmpty()) return false;
+        if (isErrorPayload(t)) return false;
         if ("search".equals(action)) {
             try {
                 JSONArray list = new JSONObject(t).optJSONArray("list");
@@ -7714,6 +7813,7 @@ public class ApiServer {
             sendJson(ex, 403, "{\"code\":-1,\"msg\":\"url not allowed\"}");
             return;
         }
+        long parseDeadline = System.currentTimeMillis() + PARSE_TIMEOUT_MS;
 
         List<ParseEntry> siteParses = loadParses(site);
         /*
@@ -7740,8 +7840,9 @@ public class ApiServer {
         if (candidates.isEmpty()) {
             // 苹果CMS 播放页（parse=1 + 普通网页）不需要外部解析器；
             // 页面嗅探能找到直链时直接给，避免没配 parses 表就整线失败。
-            JSONObject sniff = tryBuiltinSniff(webUrl);
+            JSONObject sniff = tryBuiltinSniff(webUrl, parseDeadline);
             if (sniff != null && sniff.optBoolean("ok", false)) {
+                if (fallbackParses) sniff.put("fallback", true);
                 sendJson(ex, 200, sniff.toString());
                 return;
             }
@@ -7769,10 +7870,10 @@ public class ApiServer {
         java.util.concurrent.Semaphore gate = new java.util.concurrent.Semaphore(Math.min(4, candidates.size()));
         List<Future<JSONObject>> futures = new ArrayList<>();
         for (ParseEntry e : candidates) {
-            futures.add(burstSubmit(gate, () -> tryParse(e, webUrl, flag, all, site)));
+            futures.add(burstSubmit(gate, () -> tryParse(e, webUrl, flag, all, site, parseDeadline)));
         }
         JSONObject lastError = null;
-        long deadline = System.currentTimeMillis() + PARSE_TIMEOUT_MS;
+        long deadline = parseDeadline;
         for (Future<JSONObject> f : futures) {
             long left = deadline - System.currentTimeMillis();
             if (left <= 0) break;
@@ -7791,8 +7892,9 @@ public class ApiServer {
         }
         // 解析器都失败后再给页面嗅探一次机会，与 parseForProbe 对齐：
         // 源检测显示"能解析"、播放页却失败的场景就是这里漏了兜底。
-        JSONObject sniff = tryBuiltinSniff(webUrl);
+        JSONObject sniff = tryBuiltinSniff(webUrl, parseDeadline);
         if (sniff != null && sniff.optBoolean("ok", false)) {
+            if (fallbackParses) sniff.put("fallback", true);
             sendJson(ex, 200, sniff.toString());
             return;
         }
@@ -7822,6 +7924,7 @@ public class ApiServer {
     private static JSONObject parseForProbe(String site, String webUrl, String flag) {
         JSONObject out = new JSONObject();
         try {
+            long deadline = System.currentTimeMillis() + PARSE_TIMEOUT_MS;
             List<ParseEntry> all = loadParses(site);
             /*
              * 站点所属包没带 parses 时借顶层表解析，/api/parse 与这里同口径：
@@ -7847,18 +7950,20 @@ public class ApiServer {
             }
             if (candidates.isEmpty()) {
                 // 探测链和 /api/parse 同一个兜底：播放页能嗅出直链就不算源坏。
-                JSONObject sniff = tryBuiltinSniff(webUrl);
-                if (sniff != null && sniff.optBoolean("ok", false)) return sniff;
+                JSONObject sniff = tryBuiltinSniff(webUrl, deadline);
+                if (sniff != null && sniff.optBoolean("ok", false)) {
+                    if (fallbackParses) sniff.put("fallback", true);
+                    return sniff;
+                }
                 out.put("ok", false).put("msg", "配置里没有可用于服务端的解析器");
                 return out;
             }
-            long deadline = System.currentTimeMillis() + PARSE_TIMEOUT_MS;
             JSONObject last = null;
             for (ParseEntry e : candidates) {
                 long left = deadline - System.currentTimeMillis();
                 if (left <= 0) break;
                 try {
-                    JSONObject r = tryParse(e, webUrl, flag, all, site);
+                    JSONObject r = tryParse(e, webUrl, flag, all, site, deadline);
                     if (r != null && r.optBoolean("ok", false)) {
                         if (fallbackParses) r.put("fallback", true);
                         return r;
@@ -7874,7 +7979,7 @@ public class ApiServer {
              * 原来不试嗅探，实测会把"解析器连不上但播放页嗅得出直链"的源误杀
              * 成"解析失败"（2026-12-17 jinyingzy.com 抽检）。/api/parse 也已对齐。
              */
-            JSONObject sniff = tryBuiltinSniff(webUrl);
+            JSONObject sniff = tryBuiltinSniff(webUrl, deadline);
             if (sniff != null && sniff.optBoolean("ok", false)) {
                 if (fallbackParses) sniff.put("fallback", true);
                 return sniff;
@@ -7904,12 +8009,12 @@ public class ApiServer {
      * 没有配置任何服务端解析器时的兜底：抓播放页按特征找直链。
      * 只处理安全 http(s) 地址；失败返回 null，让调用方保留原有错误文案。
      */
-    private static JSONObject tryBuiltinSniff(String webUrl) {
+    private static JSONObject tryBuiltinSniff(String webUrl, long deadline) {
         if (webUrl == null || webUrl.trim().isEmpty()) return null;
         if (!core.UrlSafety.isSafeHttpUrl(webUrl)) return null;
         ParseEntry e = new ParseEntry();
         e.name = "内置嗅探";
-        return tryPageSniff(e, webUrl);
+        return tryPageSniff(e, webUrl, deadline);
     }
 
     /**
@@ -7920,15 +8025,18 @@ public class ApiServer {
      * 同时把响应里的 ua/referer/cookie 收进 header 带回播放器——
      * 解析出的地址大多需要和解析服务一致的 Referer 才能播。
      */
-    private static JSONObject tryOneParse(ParseEntry e, String webUrl) {
+    private static JSONObject tryOneParse(ParseEntry e, String webUrl, long deadline) {
         JSONObject out = new JSONObject();
         HttpURLConnection c = null;
         try {
             out.put("from", e.name);
+            long left = remainingMs(deadline);
+            if (left <= 0) return parseFail(out, "解析超时");
             String target = e.url + webUrl; // CatVod 是字符串直拼，不是 URL 编码
             c = (HttpURLConnection) new URL(target).openConnection();
-            c.setConnectTimeout(6_000);
-            c.setReadTimeout(10_000);
+            int wait = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, left));
+            c.setConnectTimeout(Math.min(6_000, wait));
+            c.setReadTimeout(Math.min(10_000, wait));
             c.setRequestProperty("User-Agent", "Mozilla/5.0");
             java.util.Iterator<String> hk = e.header.keys();
             while (hk.hasNext()) {
@@ -7962,11 +8070,11 @@ public class ApiServer {
 
     /** 按 type 分派：1 走 HTTP 直连，2/3 反射 jar 里的 parser 类，0 走页面嗅探。 */
     private static JSONObject tryParse(ParseEntry e, String webUrl, String flag,
-                                       List<ParseEntry> all, String site) {
-        if (e.type == 2) return tryJsonExt(e, webUrl, all, site);
-        if (e.type == 3) return tryJsonMix(e, webUrl, flag, all, site);
-        if (e.type == 0) return tryPageSniff(e, webUrl);
-        return tryOneParse(e, webUrl);
+                                       List<ParseEntry> all, String site, long deadline) {
+        if (e.type == 2) return tryJsonExt(e, webUrl, all, site, deadline);
+        if (e.type == 3) return tryJsonMix(e, webUrl, flag, all, site, deadline);
+        if (e.type == 0) return tryPageSniff(e, webUrl, deadline);
+        return tryOneParse(e, webUrl, deadline);
     }
 
     /**
@@ -7979,13 +8087,14 @@ public class ApiServer {
      *
      * <p>返回的 header 带 Referer=页面地址：这类地址几乎都校验 Referer。
      */
-    private static JSONObject tryPageSniff(ParseEntry e, String webUrl) {
+    private static JSONObject tryPageSniff(ParseEntry e, String webUrl, long deadline) {
         JSONObject out = new JSONObject();
         try {
             out.put("from", e.name);
+            if (remainingMs(deadline) <= 0) return parseFail(out, "解析超时");
             String page = e.url.isEmpty() ? webUrl : e.url + webUrl; // 与 startWeb 的拼接方式一致
             if (!core.UrlSafety.isSafeHttpUrl(page)) return parseFail(out, "播放页地址不被允许");
-            String[] got = fetchText(page, webUrl, 2);
+            String[] got = fetchText(page, webUrl, 2, deadline);
             if (got == null) return parseFail(out, "播放页抓取失败");
             String[] hit = sniffMediaUrls(got[0], got[1]);
             if (hit == null) return parseFail(out, "页面里没有找到可播放地址（可能需要 JS 渲染）");
@@ -7999,7 +8108,7 @@ public class ApiServer {
              *
              * 只多跟一层：再深就不是嗅探，是把别人的站当爬虫代理了。
              */
-            String resolved = resolveSniffedMedia(hit[0], got[1], 1);
+            String resolved = resolveSniffedMedia(hit[0], got[1], 1, deadline);
             if (resolved == null) {
                 return parseFail(out, "播放页没有给出媒体地址（可能是加密或需要 JS 渲染）");
             }
@@ -8033,13 +8142,15 @@ public class ApiServer {
      * <p>返回 {@code {html, finalUrl}}，finalUrl 用来把相对地址补全、并作为 Referer。
      * 每跳都过严格 SSRF 校验：iframe 的地址来自对方页面，不能无条件信任。
      */
-    private static String[] fetchText(String url, String referer, int depth) {
+    private static String[] fetchText(String url, String referer, int depth, long deadline) {
         HttpURLConnection c = null;
         try {
+            if (remainingMs(deadline) <= 0) return null;
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(6_000);
-            c.setReadTimeout(8_000);
+            int wait = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, remainingMs(deadline)));
+            c.setConnectTimeout(Math.min(6_000, wait));
+            c.setReadTimeout(Math.min(8_000, wait));
             c.setRequestProperty("User-Agent", "Mozilla/5.0");
             c.setRequestProperty("Referer", referer);
             int code = c.getResponseCode();
@@ -8048,7 +8159,7 @@ public class ApiServer {
                 String next = new URL(new URL(url), location).toString();
                 if (!core.UrlSafety.isSafeHttpUrl(next)) return null;
                 c.disconnect();
-                return fetchText(next, referer, depth - 1);
+                return fetchText(next, referer, depth - 1, deadline);
             }
             if (code < 200 || code >= 300) return null;
             String text = readLimited(c.getInputStream(), 600_000);
@@ -8057,7 +8168,7 @@ public class ApiServer {
             String iframe = firstIframe(text, base);
             if (iframe != null && depth > 0 && sameOrigin(iframe, base)
                     && core.UrlSafety.isSafeHttpUrl(iframe)) {
-                String[] inner = fetchText(iframe, base, depth - 1);
+                String[] inner = fetchText(iframe, base, depth - 1, deadline);
                 if (inner != null && sniffMediaUrls(inner[0], inner[1]) != null) return inner;
             }
             return new String[]{text, base};
@@ -8189,19 +8300,20 @@ public class ApiServer {
      * 而不是把网页/base64 当播放地址交给播放器（那样报的是 manifest 解析失败，
      * 用户永远等不到换线）。
      */
-    private static String resolveSniffedMedia(String url, String base, int depth) {
+    private static String resolveSniffedMedia(String url, String base, int depth, long deadline) {
         if (url == null || url.isEmpty()) return null;
+        if (remainingMs(deadline) <= 0) return null;
         if (looksLikeMediaUrl(url)) return url;
         String dec = decodeBase64Media(url);
         if (dec != null) return dec;
         if (depth <= 0) return null;
         if (url.equals(base)) return null;
         if (!core.UrlSafety.isSafeHttpUrl(url)) return null;
-        String[] page = fetchText(url, base, 1);
+        String[] page = fetchText(url, base, 1, deadline);
         if (page == null) return null;
         String[] inner = sniffMediaUrls(page[0], page[1]);
         if (inner == null) return null;
-        return resolveSniffedMedia(inner[0], page[1], depth - 1);
+        return resolveSniffedMedia(inner[0], page[1], depth - 1, deadline);
     }
 
     /**
@@ -8309,8 +8421,30 @@ public class ApiServer {
      * <p>入参 {@code jxs} 是「解析器名 → 解析器地址」，地址里要带上 {@code cat_ext}
      * （base64 后的 ext），parser 靠它才知道用哪个 header / flag。
      */
+    private static JSONObject invokeParser(Method m, Object[] args, long deadline) throws Throwable {
+        if (remainingMs(deadline) <= 0) throw new TimeoutException("parse timeout");
+        Future<JSONObject> f;
+        try {
+            f = PARSE_REFLECT_POOL.submit(() -> (JSONObject) m.invoke(null, args));
+        } catch (RejectedExecutionException re) {
+            throw new IllegalStateException("parser pool busy");
+        }
+        try {
+            return f.get(remainingMs(deadline), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException te) {
+            f.cancel(true);
+            throw te;
+        } catch (ExecutionException ee) {
+            throw ee.getCause() == null ? ee : ee.getCause();
+        } catch (InterruptedException ie) {
+            f.cancel(true);
+            Thread.currentThread().interrupt();
+            throw ie;
+        }
+    }
+
     private static JSONObject tryJsonExt(ParseEntry e, String webUrl, List<ParseEntry> all,
-                                         String site) {
+                                         String site, long deadline) {
         JSONObject out = new JSONObject();
         try {
             out.put("from", e.name);
@@ -8320,7 +8454,7 @@ public class ApiServer {
             }
             Class<?> cls = loadClassForSite(site, "com.github.catvod.parser.Json" + e.url);
             java.lang.reflect.Method m = cls.getMethod("parse", LinkedHashMap.class, String.class);
-            JSONObject r = (JSONObject) m.invoke(null, jxs, webUrl);
+            JSONObject r = invokeParser(m, new Object[]{jxs, webUrl}, deadline);
             if (r == null) {
                 out.put("ok", false).put("msg", "解析器 " + e.url + " 没有返回结果");
                 return out;
@@ -8328,6 +8462,8 @@ public class ApiServer {
             return resultFromParser(r, e.header, e.name);
         } catch (ClassNotFoundException nf) {
             return parseFail(out, "jar 里没有 Json" + e.url + "（可用的：Basic/Parallel/Sequence）");
+        } catch (TimeoutException te) {
+            return parseFail(out, "解析器 " + e.url + " 超时");
         } catch (Throwable t) {
             return parseFail(out, "解析器 " + e.url + " 执行失败：" + t.getClass().getSimpleName());
         }
@@ -8340,7 +8476,7 @@ public class ApiServer {
      * 另外单独传站点名与 flag —— 同一条线路在不同站点下要选不同的解析器。
      */
     private static JSONObject tryJsonMix(ParseEntry e, String webUrl, String flag,
-                                         List<ParseEntry> all, String site) {
+                                         List<ParseEntry> all, String site, long deadline) {
         JSONObject out = new JSONObject();
         try {
             out.put("from", e.name);
@@ -8350,7 +8486,7 @@ public class ApiServer {
             }
             Class<?> cls = loadClassForSite(site, "com.github.catvod.parser.Mix" + e.url);
             java.lang.reflect.Method m = cls.getMethod("parse", LinkedHashMap.class, String.class, String.class, String.class);
-            JSONObject r = (JSONObject) m.invoke(null, jxs, e.name, flag == null ? "" : flag, webUrl);
+            JSONObject r = invokeParser(m, new Object[]{jxs, e.name, flag == null ? "" : flag, webUrl}, deadline);
             if (r == null) {
                 out.put("ok", false).put("msg", "解析器 " + e.url + " 没有返回结果");
                 return out;
@@ -8358,6 +8494,8 @@ public class ApiServer {
             return resultFromParser(r, e.header, e.name);
         } catch (ClassNotFoundException nf) {
             return parseFail(out, "jar 里没有 Mix" + e.url + "（可用的：Demo/Web）");
+        } catch (TimeoutException te) {
+            return parseFail(out, "解析器 " + e.url + " 超时");
         } catch (Throwable t) {
             return parseFail(out, "解析器 " + e.url + " 执行失败：" + t.getClass().getSimpleName());
         }
@@ -9723,6 +9861,9 @@ public class ApiServer {
     }
 
     private static void handleStreamInner(HttpExchange ex) throws IOException {
+        // 源探测自检会回环调这个端点；它的失败已经写进探测报告，不能再当生产
+        // 播放故障写日志/出口统计，否则诊断页会被探测流量污染。
+        boolean internal = INTERNAL_TOKEN.equals(ex.getRequestHeaders().getFirst("X-TV-Internal"));
         Map<String, String> q = query(ex);
         String url = q.get("url");
         if (url == null || url.isEmpty()) {
@@ -9753,7 +9894,7 @@ public class ApiServer {
         if (!ownProxy && !core.UrlSafety.isSafeMediaUrl(url)) {
             // 记一条 warn：诊断层要靠它判「分片被 SSRF 防线挡了」。
             // url 先 scrub 再落库，避免把带 token 的源地址写进日志面板。
-            core.LogBuffer.warn("stream", "blocked ssrf " + core.LogBuffer.scrub(url));
+            if (!internal) core.LogBuffer.warn("stream", "blocked ssrf " + core.LogBuffer.scrub(url));
             sendJson(ex, 403, "{\"code\":-1,\"msg\":\"url not allowed\"}");
             return;
         }
@@ -9785,7 +9926,7 @@ public class ApiServer {
                 pre = awaitPrefetch(url, 8_000);
             }
             if (pre != null) {
-                core.Trace.count("stream.prefetch", true, 1, null);
+                if (!internal) core.Trace.count("stream.prefetch", true, 1, null);
                 applyCors(ex);
                 Headers preOut = ex.getResponseHeaders();
                 preOut.set("Content-Type", fragContentType(url));
@@ -9844,7 +9985,7 @@ public class ApiServer {
                         } catch (Exception ignored) {
                         }
                         directRetry = true;
-                        core.LogBuffer.warn("stream", "代理连接失败，改直连重试 "
+                        if (!internal) core.LogBuffer.warn("stream", "代理连接失败，改直连重试 "
                                 + core.LogBuffer.scrub(current) + " -> " + sslErr);
                         continue;
                     }
@@ -9917,7 +10058,7 @@ public class ApiServer {
                     } catch (Exception ignored) {
                     }
                     directRetry = true;
-                    core.LogBuffer.warn("stream", "代理回 " + code + "，改直连重试 "
+                    if (!internal) core.LogBuffer.warn("stream", "代理回 " + code + "，改直连重试 "
                             + core.LogBuffer.scrub(current));
                     continue;
                 }
@@ -9938,8 +10079,10 @@ public class ApiServer {
                 }
                 String next = resolveUrl(current, loc);
                 if (!core.UrlSafety.isSafeHttpUrl(next)) {
-                    System.out.println("[proxy] blocked redirect " + current + " -> " + next);
-                    core.LogBuffer.warn("proxy", "blocked redirect " + core.LogBuffer.scrub(current) + " -> " + core.LogBuffer.scrub(next));
+                    if (!internal) {
+                        System.out.println("[proxy] blocked redirect " + current + " -> " + next);
+                        core.LogBuffer.warn("proxy", "blocked redirect " + core.LogBuffer.scrub(current) + " -> " + core.LogBuffer.scrub(next));
+                    }
                     sendJson(ex, 403, "{\"code\":-1,\"msg\":\"redirect target not allowed\"}");
                     return;
                 }
@@ -9947,10 +10090,12 @@ public class ApiServer {
             }
         } catch (IOException e) {
             // 代理失败必须留痕：否则"偶尔进不去播放页"永远查不到原因
-            core.LogBuffer.warn("stream", "代理失败 " + core.LogBuffer.scrub(url) + " -> " + e);
-            // 播放/直播拉流也按 host:port 记一笔：这两个场景的"黑屏"最容易被
-            // 误判成播放器问题，其实常常是出站端口被拦（见 EgressStats 的注释）
-            core.EgressStats.recordFromUrl(current, e, "播放");
+            if (!internal) {
+                core.LogBuffer.warn("stream", "代理失败 " + core.LogBuffer.scrub(url) + " -> " + e);
+                // 播放/直播拉流也按 host:port 记一笔：这两个场景的"黑屏"最容易被
+                // 误判成播放器问题，其实常常是出站端口被拦（见 EgressStats 的注释）
+                core.EgressStats.recordFromUrl(current, e, "播放");
+            }
             sendJson(ex, 502, "{\"code\":-1,\"msg\":" + JSONObject.quote(String.valueOf(e)) + "}");
             return;
         }
@@ -10032,12 +10177,12 @@ public class ApiServer {
                     double orig = playlistDuration(text);
                     int removed = playlistSegments(text) - cut.segs;
                     if (cut.segs == 0 || (orig > 0 && cut.keptDur < orig * 0.5)) {
-                        core.LogBuffer.warn("ads", "规则「" + ad.name + "」删得过多（剩 "
+                        if (!internal) core.LogBuffer.warn("ads", "规则「" + ad.name + "」删得过多（剩 "
                                 + cut.segs + " 片 / " + Math.round(cut.keptDur)
                                 + "s），已回退原清单");
                     } else if (removed > 0) {
                         po = cut;
-                        core.LogBuffer.info("ads", "规则「" + ad.name + "」删除 " + removed
+                        if (!internal) core.LogBuffer.info("ads", "规则「" + ad.name + "」删除 " + removed
                                 + " 个分片（保留 " + Math.round(cut.keptDur) + "s）");
                     }
                 }
@@ -10064,7 +10209,7 @@ public class ApiServer {
         // 判据用请求的扩展名而不是"猜内容"：只有 .ts/.m4s/.mp4 这类**明确是视频**
         // 的请求才做这个检查，避免把正常的海报请求误判。
         if (ct != null && ct.toLowerCase().startsWith("image/") && looksVideoUrl(current)) {
-            core.LogBuffer.warn("proxy", "fake stream: " + core.LogBuffer.scrub(current)
+            if (!internal) core.LogBuffer.warn("proxy", "fake stream: " + core.LogBuffer.scrub(current)
                     + " -> " + ct);
             // 手工拼 JSON：android-json 的 put 抛受检 JSONException，
             // 在这条 path 上再加 try/catch 只会把代码弄乱（sendError 同理）。
@@ -10383,7 +10528,7 @@ public class ApiServer {
      *   · 私网/非法 URL → unknown（不放行 SSRF，也不判死）
      *
      * <p>不跟 302：预检只判断"这个地址活着"，跟随会白拉一次跳转目标；
-     * 播放器自己会跟。也不解析播放列表，只看状态码。
+     * 播放器自己会跟。清单会再看一层首个分片/变体（见 probeLineOnce）。
      *
      * <p><b>必须和拉流走同一条出口</b>（{@code Outbound.open}）：分片代理是带
      * policy.json 代理的，预检若直连就成了"代理能播、预检判死"。实测
@@ -10445,8 +10590,18 @@ public class ApiServer {
      *
      * <p>超时判 unknown 而不是 dead：移动网络/并发拉分片时 2 秒很容易撞上，
      * 误判会让前端把本来能播的线路切掉（见 handleLineProbe 的注释）。
+     *
+     * <p>命中清单/网页时继续往下看一层（最多 2 层）：只验状态码会把
+     * “清单 200、分片 404”的线路判活（实测下饭秒播默认线路首/中/尾分片全 404），
+     * 用户起播后才看到「分片已不存在（404）」；把 parse=0 的网页当媒体交给
+     * 播放器则只会报解码失败（实测影视 建安的 qq 线路）。分片超时仍判 unknown，
+     * 只有分片明确 4xx/5xx 才算 dead。
      */
     private static JSONObject probeLineOnce(String url, String header, boolean direct) throws Exception {
+        return probeLineOnce(url, header, direct, 0);
+    }
+
+    private static JSONObject probeLineOnce(String url, String header, boolean direct, int depth) throws Exception {
         JSONObject out = new JSONObject();
         long t0 = System.currentTimeMillis();
         java.net.HttpURLConnection c = null;
@@ -10458,7 +10613,8 @@ public class ApiServer {
             c.setConnectTimeout(2000);
             c.setReadTimeout(2000);
             c.setRequestMethod("GET");
-            c.setRequestProperty("Range", "bytes=0-1");
+            // 64KB 是为了读完整个清单（master 变体地址可能在 1KB 之后）；单个媒体文件只读这一小段
+            c.setRequestProperty("Range", "bytes=0-65535");
             c.setRequestProperty("Accept", "*/*");
             // 源站要的 UA/Referer（与转码同一份头；只取白名单键）
             applyProbeHeaders(c, header);
@@ -10468,6 +10624,33 @@ public class ApiServer {
             boolean ok = (code >= 200 && code < 400) || code == 416;
             out.put("ok", ok).put("state", ok ? "ok" : "dead")
                     .put("status", code).put("ms", ms);
+            if (!ok) return out;
+            String text = "";
+            try (java.io.InputStream in = c.getInputStream()) {
+                byte[] buf = new byte[8192];
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                int n;
+                while (bo.size() < 65536 && (n = in.read(buf)) != -1) {
+                    bo.write(buf, 0, Math.min(n, 65536 - bo.size()));
+                }
+                text = new String(bo.toByteArray(), StandardCharsets.UTF_8).trim();
+                if (text.startsWith("\uFEFF")) text = text.substring(1).trim();
+            } catch (Exception ignored) {
+                // 状态码已经 ok，正文读不到（慢链/提前断开）不据此判死
+            }
+            if (depth < 2 && text.startsWith("#EXTM3U")) {
+                String child = firstHlsUri(text, url);
+                if (!child.isEmpty()) {
+                    JSONObject sg = probeLineOnce(child, header, direct, depth + 1);
+                    if ("dead".equals(sg.optString("state", ""))) {
+                        out.put("ok", false).put("state", "dead")
+                                .put("status", sg.optInt("status", code))
+                                .put("reason", "HLS 分片不可达：" + sg.optString("reason", ""));
+                    }
+                }
+            } else if (depth == 0 && text.startsWith("<")) {
+                out.put("ok", false).put("state", "dead").put("reason", "返回的是网页而非媒体");
+            }
         } catch (java.net.SocketTimeoutException te) {
             long ms = System.currentTimeMillis() - t0;
             out.put("ok", true).put("state", "unknown").put("ms", ms)
@@ -10487,6 +10670,20 @@ public class ApiServer {
         return out;
     }
 
+    /** m3u8 里第一个非注释行（master 是变体、媒体清单是分片），相对解析。 */
+    private static String firstHlsUri(String text, String baseUrl) {
+        for (String raw : text.split("\\r?\\n")) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            try {
+                return new java.net.URL(new java.net.URL(baseUrl), line).toString();
+            } catch (Exception e) {
+                return line;
+            }
+        }
+        return "";
+    }
+
     /** 预检请求头：只透传播放链路上常见的防盗链键（与代理/转码白名单同口径）。 */
     private static void applyProbeHeaders(java.net.HttpURLConnection c, String headerJson) {
         // 与真实播放同一口径：代理流在没 UA 时会兜底 Mozilla/5.0（见 handleStream 的 ua），
@@ -10494,19 +10691,13 @@ public class ApiServer {
         // 实测 2026-12-17：dytt/天堂系地址无 UA 403、带 UA 206。显式 header 仍可覆盖。
         c.setRequestProperty("User-Agent", "Mozilla/5.0");
         if (headerJson == null || headerJson.isEmpty()) return;
-        try {
-            JSONObject h = new JSONObject(headerJson);
-            java.util.Iterator<String> it = h.keys();
-            while (it.hasNext()) {
-                String k = it.next();
-                String lower = k.toLowerCase();
-                if (!(lower.equals("user-agent") || lower.equals("referer")
-                        || lower.equals("cookie") || lower.equals("origin")
-                        || lower.equals("authorization") || lower.equals("accept"))) continue;
-                String v = h.optString(k, "");
-                if (!v.isEmpty()) c.setRequestProperty(k, v);
+        // 与代理/转码共用 HeaderPass 黑名单：保留自定义鉴权头，禁 Range/Host/换行注入
+        for (Map.Entry<String, String> e : core.HeaderPass.parseHeaderMap(headerJson).entrySet()) {
+            try {
+                c.setRequestProperty(e.getKey(), e.getValue());
+            } catch (Throwable ignored) {
+                /* 非法头名跳过，不影响其余头 */
             }
-        } catch (Exception ignored) {
         }
     }
 

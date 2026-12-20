@@ -854,6 +854,13 @@ function needsParse(r: PlayResult): boolean {
    * —— 飞球体育实测（2026-12-13）。
    */
   if (/^(rtmps?|rtsp):/i.test(url)) return false
+  /*
+   * parse=0 也可能是播放页：实测「影视 建安」的 qq 线路返回
+   * `{parse:0, url:"https://v.qq.com/x/cover/.../p410314lrd4.html"}`。
+   * 当媒体交给播放器只会解码失败，还会把同集可播的 bilibili 线路挡在外面
+   * （媒体类错误优先转码、不换线）。有 .html 后缀就按网页解析。
+   */
+  if (/\.s?html?(?:[?#]|$)/i.test(url)) return true
   return !!url && !/^https?:/i.test(url)
 }
 

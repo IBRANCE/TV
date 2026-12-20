@@ -28,7 +28,7 @@ import {
 export { tvTrace, tvDoctor, tvAct }
 export type { TraceQuery, DoctorCheck, ActInput }
 import { fetchHealthState } from '@/api/health'
-import { fetchSourceProbeState, fetchSourceProbeTask, probeSourceSites, startSourceProbe, PROBE_STATUS_META, probeStatusOf } from '@/api/sourceProbe'
+import { fetchSourceProbeState, fetchSourceProbeTask, probeSourceSites, startSourceProbe, PROBE_STATUS_META, probeStatusOf, type SourceProbeResult } from '@/api/sourceProbe'
 import { fetchLibrary, listCache, listCacheGrouped, type CachedVod } from '@/api/library'
 import { getPrefs } from '@/stores/prefs'
 import { diagnose, collectSources, type Diagnosis, type DiagSources } from './diagnose'
@@ -1217,12 +1217,34 @@ export interface SourceProbeToolInput {
   /** alive / display / full / sample（随机抽检），默认 full */
   depth?: string
   maxEpisodes?: number
+  /** 每站复跑轮数（1–5，默认 1） */
+  rounds?: number
+}
+
+function describeProbeHints(results: SourceProbeResult[] | undefined): string {
+  const list = results || []
+  const masked = list.filter((r) => r.masked).length
+  const external = list.filter((r) => probeStatusOf(r) === 'external').length
+  const incomplete = list.filter((r) => probeStatusOf(r) === 'incomplete').length
+  const unverified = list.filter((r) => {
+    const s = probeStatusOf(r)
+    return s === 'sample' || s === 'unverified'
+  }).length
+  const parts = [
+    masked ? `隐藏 ${masked} 个` : '',
+    external ? `外部链接 ${external} 个` : '',
+    incomplete ? `中断 ${incomplete} 个` : '',
+    unverified ? `未完整验证 ${unverified} 个` : '',
+  ].filter(Boolean)
+  return parts.length ? `（${parts.join('，')}）` : ''
 }
 
 /**
- * 源探测：把一个源按「探活 → 展示(tab/列表/剧集) → 逐集播放」三层全验一遍。
+ * 源探测：把一个源按「探活 → 展示(tab/列表/剧集) → 逐集在应用内播放」三层全验一遍。
  *
- * <p>用户问「这个源能不能用」「为什么这个源用不了」时用；结果里 problems 是
+ * <p>播放不是“源站链接能打开”，而是应用页面实际链路（/api/proxy/stream、
+ * /api/proxy/image、/proxy/<do>.mpd）能取到清单与首个分片；网盘分享页不算可播。
+ * 用户问「这个源能不能用」「为什么这个源用不了」时用；结果里 problems 是
  * 可直接念给用户的坏点。全量探测耗时长（异步），先传 all=1 拿 taskId 再查。
  */
 export async function tvSourceProbe(input: SourceProbeToolInput = {}): Promise<ToolResult<unknown>> {
@@ -1231,13 +1253,14 @@ export async function tvSourceProbe(input: SourceProbeToolInput = {}): Promise<T
       ? input.depth
       : 'full') as 'alive' | 'display' | 'full' | 'sample'
     const maxEpisodes = typeof input.maxEpisodes === 'number' ? input.maxEpisodes : undefined
+    const rounds = typeof input.rounds === 'number' ? input.rounds : undefined
     if (input.taskId) {
       const t = await fetchSourceProbeTask(input.taskId)
       if (!t || !t.taskId) return fail('探测任务不存在或已过期')
       const depth = t.depth === 'alive' ? '仅探活' : t.depth === 'display' ? '仅展示'
         : t.depth === 'sample' ? '抽检' : '完整'
       const s = t.done
-        ? `源探测完成（${depth}）：${t.normal}/${t.total} 正常`
+        ? `源探测完成（${depth}）：${t.normal}/${t.total} 可用${describeProbeHints(t.results)}`
         : `探测中（${depth}）${t.finished}/${t.total}`
       return ok(t, s)
     }
@@ -1246,7 +1269,7 @@ export async function tvSourceProbe(input: SourceProbeToolInput = {}): Promise<T
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
-      const r = await probeSourceSites(sites, { depth, maxEpisodes })
+      const r = await probeSourceSites(sites, { depth, maxEpisodes, rounds })
       const first = r.results && r.results[0]
       const status = first ? probeStatusOf(first) : 'untested'
       const label = PROBE_STATUS_META[status].full
@@ -1256,18 +1279,19 @@ export async function tvSourceProbe(input: SourceProbeToolInput = {}): Promise<T
           ? first.masked
             ? '隐私源结果已隐藏'
             : first.ok
-              ? `「${firstText}」${label}`
+              ? `「${firstText}」${label}${first.note ? `（${first.note}）` : ''}`
               : `「${firstText}」${label}：${(first.problems || []).join('；')}`
-          : `源探测 ${r.total} 个：${r.normal} 正常 / ${r.total - r.normal} 异常`
+          : `源探测 ${r.total} 个：${r.normal} 可用 / ${r.total - r.normal} 异常`
+            + describeProbeHints(r.results)
       return ok(r, summary)
     }
     if (input.all === '1' || input.all === 'true') {
-      const r = await startSourceProbe(undefined, { depth, maxEpisodes })
+      const r = await startSourceProbe(undefined, { depth, maxEpisodes, rounds })
       if (!r || !r.taskId) return fail('没有可探测的源')
       return ok(r, `已启动全量源探测（${r.total} 个），taskId=${r.taskId}，用它查进度`)
     }
     const st = await fetchSourceProbeState()
-    return ok(st, st.at ? `上次源探测：${st.normal}/${st.total} 正常` : '还没有做过源探测')
+    return ok(st, st.at ? `上次源探测：${st.normal}/${st.total} 可用${describeProbeHints(st.results)}` : '还没有做过源探测')
   } catch (e) {
     return fail(e instanceof Error ? e.message : String(e))
   }
@@ -1296,7 +1320,7 @@ export const TOOL_DEFS = [
   { name: 'tv_live', desc: '直播频道与坏台情况。', args: [] },
   { name: 'tv_trace', desc: '查链路（一次用户动作的完整树：搜索→源→详情→线路→解析→拉流→起播，每段带耗时/成功/失败码）。用户问「刚才那次为什么失败/卡在哪/换了几次线」，或 tv_diagnose 说不清时用它。不传 traceId 就列最近链路；stage 可按阶段过滤（如 stream.frag）。', args: ['traceId?', 'scene?', 'stage?', 'failedOnly?', 'limit?', 'detail?'] },
   { name: 'tv_doctor', desc: '体检：后端/请求池/内存/源健康/脚本运行时/转码/弹幕能力/日志/链路，一次给出 pass/fail。用户问「整体是不是坏了/帮我检查一下/为什么都用不了」时先用它。', args: [] },
-  { name: 'tv_source_probe', desc: '源探测：判一个源是不是正常源——探活→展示 tab/列表/剧集→播放，全过才 ok，否则 problems 给坏点。depth=sample 表示每站覆盖、随机抽一个 tab 下一部剧的一集；默认含隐私源并标 privacy:true。用户问「这个源行不行/为什么这个源用不了/测一下这个源」时用它。', args: ['site?', 'taskId?', 'all?', 'depth?', 'maxEpisodes?'] },
+  { name: 'tv_source_probe', desc: '源探测：判一个源是否可用——探活→展示 tab/列表/剧集→应用内播放，失败看 problems/checks。播放按 /api/proxy/stream、/api/proxy/image、/proxy/<do>.mpd 验，源站直链能开不算；网盘分享页不算应用内可播。只有未截断、未抖动且播放项全过的 full 才 verified=true；depth=sample 每站随机抽一集，ok 但 verified=false 并带 note，不能当完整验证。默认含隐私源；锁源结果脱敏为 masked/privacy:true 且 site/name 为空，用稳定 maskedKey 区分。结果含 scope/verified/note/play.limited/rounds/okRounds/unstable。用户问「这个源行不行/为什么这个源用不了/测一下这个源」时用它。', args: ['site?', 'taskId?', 'all?', 'depth?', 'maxEpisodes?', 'rounds?'] },
   { name: 'tv_act', desc: '执行界面动作（唯一写工具，仅限可逆动作）：不传 action 列出当前可用动作；传 action 执行。播放页支持 play.switch_line（换线）、play.retry（重试）、play.switch_episode（切集）。带 verify 的动作会复测是否真的起播；不得把 needsConfirm 当成功。', args: ['action?', 'args?'] },
 ] as const
 

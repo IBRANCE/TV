@@ -36,7 +36,7 @@ import {
   type SearchCacheStats,
   type SourceUpdateResult,
 } from '@/api'
-import { cancelSourceProbe, fetchSourceProbeState, fetchSourceProbeTask, startSourceProbe, PROBE_STATUS_META, probeStatusOf, probeStatusDetail, type ProbeDepth, type SourceProbeResult, type SourceProbeTask } from '@/api/sourceProbe'
+import { cancelSourceProbe, fetchSourceProbeState, fetchSourceProbeTask, startSourceProbe, PROBE_STATUS_META, probeStatusOf, probeStatusDetail, probeResultKey, type ProbeDepth, type SourceProbeResult, type SourceProbeTask } from '@/api/sourceProbe'
 import { setSitePrivacy } from '@/api/privacy'
 import { fetchHealthState, probeSites, resetHealth, setSitesDisabled } from '@/api/health'
 import type { Site } from '@/api/types'
@@ -78,7 +78,7 @@ function storeOf(): ReturnType<typeof useAppStore> {
 export function initSourceState() {
   storeOf()
   resumeSourceProbePoll()
-  // 刷新/重启后模块级任务丢了，只有 /api/source-probe/state 的 running 知道后端还在跑。
+  // 刷新/重启后模块级任务丢了，只有 /api/source-probe/state 的 running/runningTask 知道后端还在跑。
   void loadSourceProbeState()
   void loadDepotCache()
   void loadCfgBackup()
@@ -598,31 +598,41 @@ function depthLabel(d: ProbeDepth): string {
   return d === 'sample' ? '抽检' : d === 'full' ? '完整'
     : d === 'display' ? '仅展示' : '仅探活'
 }
-/** 最近一次探测盘点按 site 建索引：弹层行内状态角标用（同 SitePickerDialog） */
+/** 最近一次探测盘点按稳定键建索引：弹层行内状态角标用（同 SitePickerDialog） */
 const sourceProbeMap = ref<Record<string, SourceProbeResult>>({})
 /** 任务进行中每拉到一个结果就并入角标表，别等 done 才整批刷新。 */
 function mergeProbeResults(results: SourceProbeResult[]) {
   if (!results.length) return
   const next = { ...sourceProbeMap.value }
-  for (const r of results) if (r.site) next[r.site] = r
+  results.forEach((r, i) => {
+    const key = probeResultKey(r, i)
+    if (key) next[key] = r
+  })
   sourceProbeMap.value = next
 }
 async function loadSourceProbeState() {
   try {
     const st = await fetchSourceProbeState()
     const map: Record<string, SourceProbeResult> = {}
-    for (const r of st.results || []) map[r.site] = r
+    ;(st.results || []).forEach((r, i) => {
+      const key = probeResultKey(r, i)
+      if (key) map[key] = r
+    })
     sourceProbeMap.value = map
-    // 刷新/重启后模块级任务没了，但后端 state.running 还在：接回同一任务，
+    // 刷新/重启后模块级任务没了，但后端 state.running/runningTask 还在：接回同一任务，
     // 否则进度停住、按钮虽然能再点却会起第二个任务。
-    const running = st.running || ''
+    const rt = st.runningTask
+    const running = rt?.id || st.running || ''
     if (
       running
       && (!sourceProbeTask.value || sourceProbeTask.value.done || sourceProbeTask.value.taskId !== running)
     ) {
       sourceProbeTask.value = {
-        ok: true, taskId: running, done: false, total: st.total || 0, finished: 0,
-        normal: 0, abnormal: 0, startedAt: Date.now(), endedAt: 0, results: [],
+        ok: true, taskId: running, done: false,
+        depth: rt?.depth,
+        total: rt?.total ?? st.total ?? 0,
+        finished: rt?.finished || 0,
+        normal: 0, abnormal: 0, startedAt: rt?.startedAt || Date.now(), endedAt: 0, results: [],
       }
       resumeSourceProbePoll()
     }
@@ -702,9 +712,17 @@ async function pollSourceProbeTask() {
     if (t.done) {
       stopSourceProbePoll()
       const n = t.normal || 0
+      const unverified = (t.results || []).filter((r) => {
+        const s = probeStatusOf(r)
+        return s === 'sample' || s === 'unverified'
+      }).length
+      const incomplete = (t.results || []).filter((r) => probeStatusOf(r) === 'incomplete').length
+      const external = (t.results || []).filter((r) => probeStatusOf(r) === 'external').length
+      // backend 的 abnormal = total - normal，已包含中断/外部链接；这里减掉，避免同一源报两次。
+      const hardFail = Math.max(0, (t.abnormal || 0) - incomplete - external)
       healthMsgOk.value = !t.abnormal
       // 文案跟任务自己的深度走：运行中切 UI 深度不能改写已经启动任务的结论。
-      healthMsg.value = `源探测完成（${depthLabel(t.depth || sourceProbeDepth.value)}）：${n}/${t.total} 正常${t.abnormal ? `，${t.abnormal} 个异常` : ''}`
+      healthMsg.value = `源探测完成（${depthLabel(t.depth || sourceProbeDepth.value)}）：${n}/${t.total} 可用${unverified ? `（${unverified} 个未完整验证）` : ''}${external ? `，${external} 个外部链接` : ''}${incomplete ? `，${incomplete} 个中断` : ''}${hardFail ? `，${hardFail} 个异常` : ''}`
       await Promise.all([loadSourceProbeState(), storeOf().refreshSites()])
     }
   } catch (e: any) {
@@ -2138,7 +2156,7 @@ export {
   showSites, extCount, badCount, unsupportedCount, skippedCount, failedSkipCount, refreshPendingSites, toggleSites, closeSites, openSourceProbe, onSitesKey,
   siteFilter, siteKeyword, pendingSites, pendingFiltered, siteSel, siteFilterTabs, visibleSites, allVisibleSelected, selCount,
   toggleSel, toggleSelAll, clearSel, batchSetDisabled, disableAllVisible, probeSelected,
-  sourceProbeDepth, sourceProbeTask, sourceProbing, depthLabel, startSourceProbeTask, cancelSourceProbeTask, probeBadge, probeBadgeTip, stopSourceProbePoll, resumeSourceProbePoll, loadSourceProbeState,
+  sourceProbeDepth, sourceProbeTask, sourceProbing, sourceProbeMap, depthLabel, startSourceProbeTask, cancelSourceProbeTask, probeBadge, probeBadgeTip, stopSourceProbePoll, resumeSourceProbePoll, loadSourceProbeState,
   resetSourceUiState,
   healthBusy, removeSiteBusy, healthMsg, healthMsgOk, probing, loadHealthDetail, toggleSiteDisabled, removeSite, healthLabel, diagBadge, diagClass, healthClass, healthDetail, detailTip,
   privacyOpen, privacyBusy, openPrivacyDialog, toggleSitePrivacy, onPrivacyChanged,

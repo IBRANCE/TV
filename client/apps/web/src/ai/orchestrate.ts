@@ -298,16 +298,20 @@ const TOOLS: Record<string, ToolSpec> = {
   },
   tv_source_probe: {
     desc:
-      '源探测：判一个源是不是「正常源」——①探活 ②能不能展示 tab/列表/剧集 ③每一集能不能播，' +
-      '全过才 ok，否则 problems 里给坏点。用户问「这个源行不行/为什么这个源用不了/帮我测一下这个源」时用它。' +
+      '源探测：判一个源是不是「正常源」——①探活 ②能不能展示 tab/列表/剧集 ③每一集在应用内能不能真的播，' +
+      '播放按 /api/proxy/stream（视频）、/api/proxy/image（图集）、/proxy/<do>.mpd（加密源）验证；' +
+      '全过才 ok，否则 problems 里给坏点。网盘分享页只能在网盘应用打开，不算应用内可播。' +
+      '用户问「这个源行不行/为什么这个源用不了/帮我测一下这个源」时用它。' +
       '传 site（源 key，tv_sources 的 key）做单站探测；传 taskId 查全量探测进度；' +
-      '传 all=1 启动全量探测（异步，返回 taskId）；depth=sample 是每站覆盖、随机抽一个 tab 下一部剧的一集（适合快速盘点）；默认含隐私源并标 privacy:true；不传看上一次探测盘点。',
+      '传 all=1 启动全量探测（异步，返回 taskId）；depth=sample 是每站覆盖、随机抽一个 tab 下一部剧的一集（适合快速盘点）；' +
+      '只有 full、未截断、多轮稳定且播放全过才 verified=true；锁源结果 masked 且 site/name 为空；不传看上一次探测盘点。',
     params: {
       site: { type: 'string', desc: '要探测的源 key（来自 tv_sources；多个用逗号分隔）' },
       taskId: { type: 'string', desc: '全量探测任务 id，查进度/结果' },
       all: { type: 'string', desc: '传 1 启动全部源的异步探测' },
       depth: { type: 'string', desc: 'alive 只探活 / display 到剧集 / full 完整 / sample 随机抽检（默认 full）' },
       maxEpisodes: { type: 'number', desc: '每站最多验多少集（默认 0=全部）' },
+      rounds: { type: 'number', desc: '每站复跑轮数（1–5，默认 1；多轮不稳标未全验）' },
     },
     run: (a) =>
       tvSourceProbe({
@@ -316,6 +320,7 @@ const TOOLS: Record<string, ToolSpec> = {
         all: a.all ? String(a.all) : undefined,
         depth: a.depth ? String(a.depth) : undefined,
         maxEpisodes: typeof a.maxEpisodes === 'number' ? a.maxEpisodes : undefined,
+        rounds: typeof a.rounds === 'number' ? a.rounds : undefined,
       }),
   },
   tv_act: {

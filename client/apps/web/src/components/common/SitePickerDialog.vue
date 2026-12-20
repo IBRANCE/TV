@@ -21,6 +21,7 @@ import {
   fetchSourceProbeState,
   probeStatusOf,
   probeStatusDetail,
+  probeResultKey,
   PROBE_STATUS_META,
   type SourceProbeResult,
 } from '@/api/sourceProbe'
@@ -129,7 +130,10 @@ async function loadProbeState(restoreFocus = true): Promise<void> {
   try {
     const state = await fetchSourceProbeState()
     const map: Record<string, SourceProbeResult> = {}
-    for (const item of state.results || []) map[item.site] = item
+    ;(state.results || []).forEach((item, i) => {
+      const key = probeResultKey(item, i)
+      if (key) map[key] = item
+    })
     probeResults.value = map
   } catch {
     probeResults.value = {}

@@ -952,7 +952,8 @@ export async function fetchPlay(
 }
 
 /**
- * 起播前线路预检（#16）：后端 GET Range: bytes=0-1，2 秒判死活。
+ * 起播前线路预检（#16）：后端 GET Range: bytes=0-65535，2 秒判死活；
+ * 命中清单/网页时继续看首个分片（最多两层），清单 200 但分片 404 会判 dead。
  *
  * <p>为什么不让浏览器直接 fetch 源站：源站基本不给 CORS，跨域请求一律
  * TypeError，分不出"死链"和"没带 CORS 的活链"。后端探活只看状态码，

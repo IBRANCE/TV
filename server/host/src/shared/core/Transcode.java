@@ -57,15 +57,6 @@ public final class Transcode {
          * 转码是后端自己拉流，必须替前端把这份头带上，否则"浏览器能播、转码 404"。
          */
         String header = "";
-        /**
-         * 本次是否绕开 policy 里的 HTTP 代理（ffprobe/ffmpeg 直连）。
-         *
-         * <p>实测 2026-12-18（115 原画）：代理出口偶尔回 403，而同一地址直连 206。
-         * `/api/proxy/stream` 有「代理被拒改直连」重试，转码链路没有，ffprobe 探不到、
-         * ffmpeg 拿到错误页 → 用户看到「格式不支持或地址已失效」。探测/起转失败一次后
-         * 改直连重试，成功就记住这个标记，后续 ffmpeg 也不再套代理。
-         */
-        boolean noProxy = false;
         public String state = "idle"; // idle|running|ready|failed|canceled
         public String error = "";
         public long startedAt = System.currentTimeMillis();
@@ -792,22 +783,12 @@ public final class Transcode {
          * 现在共用 hlsCommand()，点播自动获得 copy/hw/回退/预判。
          */
         j.phase = "probe";
-        j.noProxy = false;
         /*
          * remux 时先把母清单解析成"最高档变体"：ffmpeg 对 master 只取第一个
          * 变体（实测 1080p），直接 copy 会把 4K 降成 1080p。
          */
         String playSrc = preferCopy ? bestVariant(sourceUrl, headerJson) : sourceUrl;
         Probe probe = probe(ff, playSrc, headerJson);
-        if (probe == null && Outbound.enabled()) {
-            Probe direct = probe(ff, playSrc, headerJson, true);
-            if (direct != null) {
-                probe = direct;
-                j.noProxy = true;
-                LogBuffer.warn("transcode", "代理探测失败，改直连探测成功 "
-                        + LogBuffer.scrub(playSrc));
-            }
-        }
         if (preferCopy) applyCopyPreference(probe);
         if (repair && probe != null) {
             // repair 必须重编码：不能被 probe 默认的"能 copy 就 copy"带走
@@ -1483,14 +1464,10 @@ public final class Transcode {
     }
 
     private static Probe probe(String ff, String source) {
-        return probe(ff, source, "", false);
+        return probe(ff, source, "");
     }
 
     private static Probe probe(String ff, String source, String header) {
-        return probe(ff, source, header, false);
-    }
-
-    private static Probe probe(String ff, String source, String header, boolean noProxy) {
         String fp = ffprobeOf(ff);
         if (fp.isEmpty()) return null;
         try {
@@ -1512,7 +1489,7 @@ public final class Transcode {
             v.add(source);
             // 设备忙（4K 转码在跑）时 ffprobe 读 SMB 会明显变慢；10 秒会误判成
             // "探测失败" → 直接退软解（4K 从 2.0x 掉到 0.025x）。给到 30 秒。
-            String vo = runCapture(v, 30, noProxy);
+            String vo = runCapture(v, 30);
             if (vo == null) return null;
             String[] vf = vo.trim().split("[,\\s]+");
             if (vf.length < 3) return null;
@@ -1530,7 +1507,7 @@ public final class Transcode {
             a.add("-of"); a.add("csv=p=0");
             addHttpInputOptions(a, source, header);
             a.add(source);
-            String ao = runCapture(a, 30, noProxy);
+            String ao = runCapture(a, 30);
             // 总时长：pump 用它判断"exit 0 但只转了一小段"（输入被截断时会出现）
             List<String> d = new ArrayList<>();
             d.add(fp);
@@ -1540,7 +1517,7 @@ public final class Transcode {
             addHttpInputOptions(d, source, header);
             d.add(source);
             // 这条只影响进度条总长（UI）与修复码率，不值得拖慢起播：12 秒拿不到就用 0
-            String dOut = runCapture(d, 12, noProxy);
+            String dOut = runCapture(d, 12);
             double dur = 0;
             long srcBitRate = 0;
             if (dOut != null) {
@@ -1596,15 +1573,10 @@ public final class Transcode {
 
     /** 跑一条只读命令拿 stdout（带真超时：读线程独立，主线程只等时钟）。 */
     private static String runCapture(List<String> cmd, int timeoutSec) {
-        return runCapture(cmd, timeoutSec, false);
-    }
-
-    private static String runCapture(List<String> cmd, int timeoutSec, boolean noProxy) {
         Process p = null;
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
-            if (noProxy) Outbound.clearEnv(pb);
-            else Outbound.applyEnv(pb);
+            Outbound.applyEnv(pb);
             p = pb.start();
             final Process proc = p;
             final java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -1678,8 +1650,9 @@ public final class Transcode {
                 j.allowHevc);
         java.nio.file.Files.createDirectories(dirOf(j.id));
         ProcessBuilder pb = new ProcessBuilder(cmd);
-        if (j.noProxy) Outbound.clearEnv(pb);
-        else Outbound.applyEnv(pb);
+        // 2026-12-20 实测：ffmpeg 直连拉流会 SIGSEGV（ff_dca_lbr_filter_frame）；
+        // 转码链路必须沿用 policy 代理，不要再加「代理失败改直连」回退。
+        Outbound.applyEnv(pb);
         pb.redirectErrorStream(true);
         j.proc = pb.start();
         /*
@@ -2564,32 +2537,6 @@ public final class Transcode {
                 return;
             } catch (Exception e) {
                 System.err.println("[transcode] retry failed to start: " + e);
-            }
-        }
-        /*
-         * 代理出口被 115 CDN 拒绝（实测：代理 403、直连 206）时，ffprobe/ffmpeg
-         * 会拿到错误页而报 invalid data。这里补一次直连重试，与 /api/proxy/stream
-         * 的「代理回 403 改直连」同一策略；只重试一次，由 noProxy 标记兜住。
-         */
-        if (!j.noProxy && Outbound.enabled()
-                && (j.source.startsWith("http://") || j.source.startsWith("https://"))) {
-            String low0 = tailText.toLowerCase();
-            boolean retryDirect = low0.contains("403") || low0.contains("404")
-                    || low0.contains("http error") || low0.contains("invalid data")
-                    || low0.contains("moov atom") || low0.contains("could not find codec")
-                    || low0.contains("connection timed out") || low0.contains("etimedout");
-            if (retryDirect) {
-                j.noProxy = true;
-                System.err.println("[transcode] proxy path failed, retry direct: " + j.id);
-                LogBuffer.warn("transcode", "代理拉流失败，改直连重试 "
-                        + LogBuffer.scrub(j.source));
-                cleanSegments(j.id);
-                try {
-                    startFfmpeg(j, j.ffPath, j.source, false);
-                    return;
-                } catch (Exception e) {
-                    System.err.println("[transcode] direct retry failed to start: " + e);
-                }
             }
         }
         j.state = "failed";

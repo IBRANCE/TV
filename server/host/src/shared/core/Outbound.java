@@ -235,26 +235,6 @@ public final class Outbound {
     }
 
     /**
-     * 清掉子进程继承来的代理环境变量（真直连重试用）。
-     *
-     * <p>只跳过 {@link #applyEnv} 不够：桌面应用是从带 {@code HTTP_PROXY} 的
-     * shell 启动的，Java 进程本身继承了一份；子进程不清掉照样走代理。
-     * 2026-12-18 实测（115 原画）："直连重试"仍被代理 403，就是这个原因。
-     */
-    public static void clearEnv(ProcessBuilder pb) {
-        if (pb == null) return;
-        try {
-            java.util.Map<String, String> env = pb.environment();
-            for (String k : new String[]{"ALL_PROXY", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY",
-                    "http_proxy", "https_proxy", "NO_PROXY", "no_proxy"}) {
-                env.remove(k);
-            }
-        } catch (Throwable ignored) {
-            // 取不到子进程环境时不影响主流程
-        }
-    }
-
-    /**
      * 代理 URL 的展示用脱敏：密码替换为 {@code ***}。
      *
      * <p>只用于 GET /api/policy 回给前端；真正连接永远用原始 URL。

@@ -10683,7 +10683,10 @@ public class ApiServer {
         cmd.add("pipe:1");
         Process proc;
         try {
-            proc = new ProcessBuilder(cmd).start();
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            // 与转码同一条约束：ffmpeg 直连拉流会 SIGSEGV，必须沿用 policy 代理。
+            core.Outbound.applyEnv(pb);
+            proc = pb.start();
         } catch (IOException e) {
             sendJson(ex, 500, "{\"code\":-1,\"msg\":\"ffmpeg start failed\"}");
             return;
